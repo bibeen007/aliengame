@@ -1,8 +1,10 @@
 """Check a CMake portable installation and complete its distribution notices."""
 
+import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 
@@ -10,7 +12,26 @@ ROOT = Path(__file__).resolve().parents[1]
 BINARIES = ("teeworlds.exe", "teeworlds_srv.exe", "SDL2.dll", "freetype.dll")
 
 
+def check_characters(skins):
+    # Check the packaged presets against the atlas layout used by RenderTee.
+    sizes = {"body": (512, 512), "feet": (256, 128), "hands": (256, 128), "eyes": (256, 256)}
+    for name in ("ag_volt", "ag_rift", "ag_cortex", "ag_vesper"):
+        skin = json.loads((skins / (name + ".json")).read_text(encoding="utf-8"))["skin"]
+        for part, size in sizes.items():
+            eyes = "ag_iris" if name == "ag_vesper" else "ag_focus"
+            stem = eyes if part == "eyes" else name
+            if skin[part]["filename"] != stem or skin[part]["custom_colors"] is not False:
+                raise SystemExit(f"Unexpected skin component: {name}/{part}")
+            path = skins / part / (stem + ".png")
+            with path.open("rb") as png:
+                header = png.read(26)
+            if (header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR" or
+                    header[16:] != struct.pack(">IIBB", *size, 8, 6)):
+                raise SystemExit(f"Expected an 8-bit RGBA atlas of size {size}: {path}")
+
+
 def check_package(folder):
+    check_characters(folder / "data/skins")
     required = [
         *BINARIES, "license.txt", "storage.cfg", "config_directory.bat",
         "data/game.png", "data/fonts/index.json", "data/fonts/DejaVuSans.ttf",

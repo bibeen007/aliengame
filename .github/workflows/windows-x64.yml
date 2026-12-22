@@ -2,7 +2,7 @@ name: AlienGame Windows x64
 
 on:
   push:
-    branches: [master, codex/windows-portable]
+    branches: [master, codex/windows-portable, codex/alien-characters]
   pull_request:
     branches: [master]
   workflow_dispatch:
