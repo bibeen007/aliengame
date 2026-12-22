@@ -789,7 +789,7 @@ void CChat::OnRender()
 	const float Width = Height*Graphics()->ScreenAspect();
 	Graphics()->MapScreen(0.0f, 0.0f, Width, Height);
 	float x = 12.0f;
-	float y = Height-20.0f;
+	float y = Height-43.0f;
 	float LineWidth = 200.0f;
 
 	float CategoryWidth = 0;

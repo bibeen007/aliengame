@@ -8,6 +8,7 @@ class CHud : public CComponent
 {
 	float m_Width, m_Height;
 	float m_AverageFPS;
+	unsigned m_KnownWeapons;
 
 
 	int64 m_WarmupHideTick;
