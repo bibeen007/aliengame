@@ -80,6 +80,7 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 	vec2 Direction = Dir;
 	vec2 Position = Pos;
 	bool IsBot = pInfo->m_BotTexture.IsValid();
+	const int Flip = pInfo->m_Alien && Dir.x < 0.0f ? SPRITE_FLAG_FLIP_X : 0;
 
 	// first pass we draw the outline
 	// second pass we draw the filling
@@ -146,12 +147,12 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 				if(OutLine)
 				{
 					Graphics()->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
-					SelectSprite(SPRITE_TEE_BODY_OUTLINE, 0, 0, 0);
+					SelectSprite(SPRITE_TEE_BODY_OUTLINE, Flip);
 				}
 				else
 				{
 					Graphics()->SetColor(pInfo->m_aColors[SKINPART_BODY].r, pInfo->m_aColors[SKINPART_BODY].g, pInfo->m_aColors[SKINPART_BODY].b, pInfo->m_aColors[SKINPART_BODY].a);
-					SelectSprite(SPRITE_TEE_BODY, 0, 0, 0);
+					SelectSprite(SPRITE_TEE_BODY, Flip);
 				}
 				Item = BodyItem;
 				Graphics()->QuadsDraw(&Item, 1);
@@ -171,8 +172,8 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 					Graphics()->QuadsEnd();
 				}
 
-				// draw body (in front of marking)
-				if(!OutLine)
+				// Alien portraits already include shading and rim light.
+				if(!OutLine && !pInfo->m_Alien)
 				{
 					Graphics()->TextureSet(pInfo->m_aTextures[SKINPART_BODY]);
 					Graphics()->QuadsBegin();
@@ -203,25 +204,28 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 					switch (Emote)
 					{
 						case EMOTE_PAIN:
-							SelectSprite(SPRITE_TEE_EYES_PAIN, 0, 0, 0);
+							SelectSprite(SPRITE_TEE_EYES_PAIN, Flip);
 							break;
 						case EMOTE_HAPPY:
-							SelectSprite(SPRITE_TEE_EYES_HAPPY, 0, 0, 0);
+							SelectSprite(SPRITE_TEE_EYES_HAPPY, Flip);
 							break;
 						case EMOTE_SURPRISE:
-							SelectSprite(SPRITE_TEE_EYES_SURPRISE, 0, 0, 0);
+							SelectSprite(SPRITE_TEE_EYES_SURPRISE, Flip);
 							break;
 						case EMOTE_ANGRY:
-							SelectSprite(SPRITE_TEE_EYES_ANGRY, 0, 0, 0);
+							SelectSprite(SPRITE_TEE_EYES_ANGRY, Flip);
 							break;
 						default:
-							SelectSprite(SPRITE_TEE_EYES_NORMAL, 0, 0, 0);
+							SelectSprite(SPRITE_TEE_EYES_NORMAL, Flip);
 							break;
 					}
 
 					float EyeScale = BaseSize*0.60f;
 					float h = Emote == EMOTE_BLINK ? BaseSize*0.15f/2.0f : EyeScale/2.0f;
-					vec2 Offset = vec2(Direction.x*0.125f, -0.05f+Direction.y*0.10f)*BaseSize;
+					// Keep the eyes below the goggles and dome as the aim changes.
+					vec2 Offset = pInfo->m_Alien ?
+						vec2(Direction.x*0.065f, 0.02f+Direction.y*0.052f)*BaseSize :
+						vec2(Direction.x*0.125f, -0.05f+Direction.y*0.10f)*BaseSize;
 					IGraphics::CQuadItem QuadItem(BodyPos.x+Offset.x, BodyPos.y+Offset.y, EyeScale, h);
 					Graphics()->QuadsDraw(&QuadItem, 1);
 				}
@@ -268,7 +272,7 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 			if(OutLine)
 			{
 				Graphics()->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
-				SelectSprite(SPRITE_TEE_FOOT_OUTLINE, 0, 0, 0);
+				SelectSprite(SPRITE_TEE_FOOT_OUTLINE, Flip);
 			}
 			else
 			{
@@ -277,7 +281,7 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 				if(Indicate)
 					cs = 0.5f;
 				Graphics()->SetColor(pInfo->m_aColors[SKINPART_FEET].r*cs, pInfo->m_aColors[SKINPART_FEET].g*cs, pInfo->m_aColors[SKINPART_FEET].b*cs, pInfo->m_aColors[SKINPART_FEET].a);
-				SelectSprite(SPRITE_TEE_FOOT, 0, 0, 0);
+				SelectSprite(SPRITE_TEE_FOOT, Flip);
 			}
 
 			IGraphics::CQuadItem QuadItem(Position.x+pFoot->m_X*AnimScale, Position.y+pFoot->m_Y*AnimScale, w, h);
