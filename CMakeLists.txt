@@ -483,6 +483,7 @@ endif()
 ########################################################################
 
 set(EXPECTED_DATA
+  aliengame/alien_outpost.map
   audio/foley_body_impact-01.wv
   audio/foley_body_impact-02.wv
   audio/foley_body_impact-03.wv
@@ -924,6 +925,10 @@ set(EXPECTED_DATA
   languages/traditional_chinese.json
   languages/turkish.json
   languages/ukrainian.json
+  mapres/ao_hull.png
+  mapres/ao_relay.png
+  mapres/ao_sky.png
+  mapres/ao_spires.png
   mapres/bg_cloud1.png
   mapres/bg_cloud2.png
   mapres/bg_cloud3.png
@@ -1172,6 +1177,10 @@ set_glob(DATA GLOB_RECURSE "json;map;png;rules;ttc;ttf;txt;wv" datasrc ${EXPECTE
 
 foreach(datafile ${DATA})
   file(RELATIVE_PATH OUT ${PROJECT_SOURCE_DIR}/datasrc ${datafile})
+  # Keep local maps outside the upstream maps submodule.
+  if(OUT STREQUAL "aliengame/alien_outpost.map")
+    set(OUT "maps/alien_outpost.map")
+  endif()
   get_filename_component(DESTINATION data/${OUT} PATH)
   file(MAKE_DIRECTORY ${DESTINATION})
   file(COPY ${datafile} DESTINATION ${DESTINATION})
@@ -1725,6 +1734,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     io.cpp
     jsonparser.cpp
     jsonwriter.cpp
+    outpost.cpp
     packer.cpp
     sorted_array.cpp
     storage.cpp
