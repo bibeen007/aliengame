@@ -13,6 +13,13 @@
   cartes, les règles et les collisions restent identiques.
 - Contrôle du format des personnages dans le paquet Windows x64.
   [Rendu, captures, tests et limites](PERSONNAGES.md).
+## Mission 003 · Alien Outpost
+
+- Carte CTF distincte basée sur la couche Game inchangée de ctf5.
+- Quatre PNG réutilisables, trois profondeurs de parallaxe et un marquage
+  des surfaces au grappin. [Guide du kit](OUTPOST.md).
+- Test de géométrie et de grappin, paquet Windows et lanceur local.
+  [Captures et mesures](OUTPOST-TESTS.md).
 
 ## Jalon 0 · préparation Windows
 

@@ -43,6 +43,8 @@ def check_package(folder):
     for source in assets.rglob("*"):
         if source.suffix.lower() in {".png", ".wv", ".map", ".ttf", ".ttc", ".json"}:
             target = folder / "data" / source.relative_to(assets)
+            if source == assets / "aliengame/alien_outpost.map":
+                target = folder / "data/maps/alien_outpost.map"
             if not target.is_file() or source.read_bytes() != target.read_bytes():
                 raise SystemExit(f"Missing or changed asset: {target}")
 
@@ -62,6 +64,7 @@ def check_package(folder):
 def add_notices(folder):
     shutil.copyfile(ROOT / "datasrc/fonts/LICENSE", folder / "data/fonts/LICENSE")
     shutil.copy(ROOT / "docs/aliengame/LIRE-MOI.txt", folder)
+    shutil.copy(ROOT / "docs/aliengame/Alien-Outpost.bat", folder)
     notices = folder / "licences"
     notices.mkdir(exist_ok=True)
     external = ROOT / "src/engine/external"
@@ -83,7 +86,7 @@ def main():
         for dll in ("SDL2.dll", "freetype.dll"):
             ctypes.WinDLL(str(folder / dll))
         subprocess.run([str(folder / "teeworlds_srv.exe"), "bindaddr 127.0.0.1",
-                        "sv_register 0", "sv_map dm1", "shutdown"],
+                        "sv_register 0", "sv_gametype ctf", "sv_map alien_outpost", "shutdown"],
                        cwd=folder, check=True, timeout=30)
     else:
         print("Windows runtime checks skipped on this host.")
