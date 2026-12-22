@@ -1,0 +1,30 @@
+AlienGame — version de référence Teeworlds 0.7.5 pour Windows x64
+
+Extraire tout le ZIP dans un dossier. Lancer teeworlds.exe en conservant les
+DLL et le dossier data à côté. Le jeu utilise le profil Teeworlds existant
+dans %APPDATA% pour les réglages. Aucun compilateur requis.
+
+Pour jouer seul sur ce PC, ouvrir PowerShell dans le dossier des exécutables
+et démarrer le serveur local avec cette commande.
+
+.\teeworlds_srv.exe "bindaddr 127.0.0.1" "sv_register 0" "sv_map dm1"
+
+Garder cette fenêtre ouverte. Lancer teeworlds.exe, ouvrir la console avec
+F1, saisir connect 127.0.0.1:8303 et valider avec Entrée. Fermer la console
+avec F1. Fermer la fenêtre du serveur après avoir quitté la partie.
+
+Cette distribution technique conserve le gameplay et les ressources de
+Teeworlds, créé par Magnus Auvinen et ses contributeurs. Les règles et
+visuels de la future alpha AlienGame ne sont pas intégrés.
+
+Sources et crédits
+https://github.com/bibeen007/aliengame
+https://www.teeworlds.com/
+Consulter license.txt, les notices de data et le dossier licences.
+Les cartes, images, sons et traductions d’origine sont sous CC BY-SA 3.0.
+https://creativecommons.org/licenses/by-sa/3.0/
+Les polices ont leurs propres conditions dans data/fonts/LICENSE.
+Le client utilise SDL 2 (https://libsdl.org/) et FreeType.
+Ce logiciel repose en partie sur le travail de l’équipe FreeType.
+Portions of this software are copyright © The FreeType Project
+(www.freetype.org). All rights reserved.

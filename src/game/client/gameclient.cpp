@@ -346,6 +346,49 @@ void CGameClient::OnConsoleInit()
 	m_SuppressEvents = false;
 }
 
+// Replace whole sprite rectangles, including their transparent pixels, before upload.
+// Keep the original atlas for unrelated sprites and nonstandard texture sizes.
+static IGraphics::CTextureHandle LoadClientTexture(IGraphics *pGraphics, int Image, int Flags)
+{
+	const char *pName = g_pData->m_aImages[Image].m_pFilename;
+	CImageInfo Base;
+	if((Image != IMAGE_GAME && Image != IMAGE_PARTICLES) || !pGraphics->LoadPNG(&Base, pName, IStorage::TYPE_ALL))
+		return pGraphics->LoadTexture(pName, IStorage::TYPE_ALL, CImageInfo::FORMAT_AUTO, Flags);
+
+	const bool Game = Image == IMAGE_GAME;
+	CImageInfo Patch;
+	if(Base.m_Format == CImageInfo::FORMAT_RGBA && Base.m_Width == (Game ? 1024 : 512) && Base.m_Height == 512 &&
+		pGraphics->LoadPNG(&Patch, Game ? "arsenal/combat.png" : "arsenal/flux.png", IStorage::TYPE_ALL))
+	{
+		if(Patch.m_Format == Base.m_Format && Patch.m_Width == Base.m_Width && Patch.m_Height == Base.m_Height)
+		{
+			const int aSprites[] = {
+				SPRITE_WEAPON_HAMMER_BODY, SPRITE_WEAPON_GUN_BODY, SPRITE_WEAPON_GUN_PROJ,
+				SPRITE_WEAPON_GUN_MUZZLE1, SPRITE_WEAPON_GUN_MUZZLE2, SPRITE_WEAPON_GUN_MUZZLE3,
+				SPRITE_WEAPON_GRENADE_BODY, SPRITE_WEAPON_GRENADE_PROJ, SPRITE_HOOK_HEAD, SPRITE_HOOK_CHAIN,
+				SPRITE_STAR1, SPRITE_FLUX_FLASH, SPRITE_FLUX_ARC,
+				SPRITE_PART_BALL, SPRITE_PART_SHELL, SPRITE_PART_EMBER, SPRITE_PART_HIT01, SPRITE_PART_EXPL01,
+				SPRITE_PART_SPLAT01, SPRITE_PART_SPLAT02, SPRITE_PART_SPLAT03};
+			for(int Id : aSprites)
+			{
+				const CDataSprite &Sprite = g_pData->m_aSprites[Id];
+				if(Sprite.m_pSet->m_pImage != &g_pData->m_aImages[Image])
+					continue;
+				const int Cell = Base.m_Width / Sprite.m_pSet->m_Gridx;
+				for(int y = Sprite.m_Y * Cell; y < (Sprite.m_Y + Sprite.m_H) * Cell; ++y)
+				{
+					const int Offset = (y * Base.m_Width + Sprite.m_X * Cell) * 4;
+					mem_copy((unsigned char *)Base.m_pData + Offset, (unsigned char *)Patch.m_pData + Offset, Sprite.m_W * Cell * 4);
+				}
+			}
+		}
+		mem_free(Patch.m_pData);
+	}
+	IGraphics::CTextureHandle Texture = pGraphics->LoadTextureRaw(Base.m_Width, Base.m_Height, Base.m_Format, Base.m_pData, Base.m_Format, Flags);
+	mem_free(Base.m_pData);
+	return Texture;
+}
+
 void CGameClient::OnInit()
 {
 	m_pGraphics = Kernel()->RequestInterface<IGraphics>();
@@ -393,7 +436,7 @@ void CGameClient::OnInit()
 	// load textures
 	for(int i = 0; i < g_pData->m_NumImages; i++)
 	{
-		g_pData->m_aImages[i].m_Id = Graphics()->LoadTexture(g_pData->m_aImages[i].m_pFilename, IStorage::TYPE_ALL, CImageInfo::FORMAT_AUTO, g_pData->m_aImages[i].m_Flag ? IGraphics::TEXLOAD_LINEARMIPMAPS : 0);
+		g_pData->m_aImages[i].m_Id = LoadClientTexture(Graphics(), i, g_pData->m_aImages[i].m_Flag ? IGraphics::TEXLOAD_LINEARMIPMAPS : 0);
 		m_pMenus->RenderLoading(1);
 	}
 
