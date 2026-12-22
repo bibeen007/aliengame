@@ -220,11 +220,11 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 							break;
 					}
 
-					float EyeScale = BaseSize*0.60f;
+					float EyeScale = BaseSize*(pInfo->m_Alien ? 0.54f : 0.60f);
 					float h = Emote == EMOTE_BLINK ? BaseSize*0.15f/2.0f : EyeScale/2.0f;
 					// Keep the eyes below the goggles and dome as the aim changes.
 					vec2 Offset = pInfo->m_Alien ?
-						vec2(Direction.x*0.065f, 0.02f+Direction.y*0.052f)*BaseSize :
+						vec2(Direction.x*0.065f, -0.018f+Direction.y*0.042f)*BaseSize :
 						vec2(Direction.x*0.125f, -0.05f+Direction.y*0.10f)*BaseSize;
 					IGraphics::CQuadItem QuadItem(BodyPos.x+Offset.x, BodyPos.y+Offset.y, EyeScale, h);
 					Graphics()->QuadsDraw(&QuadItem, 1);
