@@ -1,21 +1,32 @@
-AlienGame — version de référence Teeworlds 0.7.5 pour Windows x64
+AlienGame — Alien Outpost sur Teeworlds 0.7.5 pour Windows x64
 
 Extraire tout le ZIP dans un dossier. Lancer teeworlds.exe en conservant les
 DLL et le dossier data à côté. Le jeu utilise le profil Teeworlds existant
 dans %APPDATA% pour les réglages. Aucun compilateur requis.
 
-Pour jouer seul sur ce PC, ouvrir PowerShell dans le dossier des exécutables
-et démarrer le serveur local avec cette commande.
+Pour essayer directement la nouvelle carte, lancer Alien-Outpost.bat après
+extraction du ZIP. Il ouvre le serveur CTF local puis connecte le client.
+Le port local 8303 doit être libre. Fermer le serveur après avoir joué.
+Pour un premier lancement, terminer d’abord l’accueil dans teeworlds.exe.
 
-.\teeworlds_srv.exe "bindaddr 127.0.0.1" "sv_register 0" "sv_map dm1"
+Rail turquoise continu = ancrage. Hachures orange et noires = aucun ancrage.
+Crâne rose = zone mortelle. Les grandes bannières marquent les bases.
+
+Autre possibilité, démarrer le serveur dans PowerShell depuis ce dossier.
+
+.\teeworlds_srv.exe "bindaddr 127.0.0.1" "sv_register 0" "sv_gametype ctf" "sv_map alien_outpost"
 
 Garder cette fenêtre ouverte. Lancer teeworlds.exe, ouvrir la console avec
 F1, saisir connect 127.0.0.1:8303 et valider avec Entrée. Fermer la console
 avec F1. Fermer la fenêtre du serveur après avoir quitté la partie.
 
-Cette distribution technique conserve le gameplay et les ressources de
-Teeworlds, créé par Magnus Auvinen et ses contributeurs. Les règles et
-visuels de la future alpha AlienGame ne sont pas intégrés.
+Alien Outpost reprend la géométrie et les entités de ctf5, par les
+contributeurs de Teeworlds, sous CC BY-SA 3.0. Le décor, les textures
+et les groupes de parallaxe ont été remplacés pour AlienGame avec
+assistance générative. Adaptation et ressources ao_* sous CC BY-SA 3.0.
+https://github.com/teeworlds/teeworlds-maps
+Le jeu conserve les personnages de la base validée Teeworlds 0.7.5,
+créé par Magnus Auvinen et ses contributeurs.
 
 Sources et crédits
 https://github.com/bibeen007/aliengame
