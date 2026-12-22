@@ -568,6 +568,10 @@ container.sprites.Add(Sprite("browser_b", set_browsericon, 0,1,1,1))
 container.sprites.Add(Sprite("timerclock_a", set_timerclock, 0,0,1,1))
 container.sprites.Add(Sprite("timerclock_b", set_timerclock, 0,1,1,1))
 
+container.sprites.Add(Sprite("flux_flash", set_game, 20,10,3,2))
+container.sprites.Add(Sprite("flux_arc", set_game, 20,12,4,4))
+container.sprites.Add(Sprite("part_ember", set_particles, 5,0,1,1))
+
 anim = Animation("base")
 anim.body.frames.Add(AnimKeyframe(0, 0, -4, 0))
 anim.back_foot.frames.Add(AnimKeyframe(0, 0, 10, 0))
