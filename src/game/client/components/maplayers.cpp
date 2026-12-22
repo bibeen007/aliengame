@@ -37,27 +37,7 @@ void CMapLayers::LoadBackgroundMap()
 {
 	const char *pMenuMap = Config()->m_ClMenuMap;
 	if(str_comp(pMenuMap, "auto") == 0)
-	{
-		switch(time_season())
-		{
-			case SEASON_SPRING:
-				pMenuMap = "heavens";
-				break;
-			case SEASON_SUMMER:
-				pMenuMap = "jungle";
-				break;
-			case SEASON_AUTUMN:
-				pMenuMap = "autumn";
-				break;
-			case SEASON_WINTER:
-				pMenuMap = "winter";
-				break;
-			case SEASON_NEWYEAR:
-				pMenuMap = "newyear";
-				break;
-		}
-	}
-
+		return; // The automatic theme uses the lightweight Outpost illustration.
 	const int HourOfTheDay = time_houroftheday();
 	const bool IsDaytime = HourOfTheDay >= 6 && HourOfTheDay < 18;
 

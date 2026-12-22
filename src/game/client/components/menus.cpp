@@ -117,10 +117,10 @@ bool CMenus::DoButton_Toggle(const void *pID, bool Checked, const CUIRect *pRect
 
 bool CMenus::DoButton_Menu(CButtonContainer *pButtonContainer, const char *pText, bool Checked, const CUIRect *pRect, const char *pImageName, int Corners, float Rounding, float FontFactor, vec4 ColorHot, bool TextFade)
 {
-	const float FadeVal = pButtonContainer->GetFade(Checked);
+	const float FadeVal = pButtonContainer->GetFade(Checked, 0.14f);
 
 	CUIRect Text = *pRect;
-	pRect->Draw(mix(vec4(0.0f, 0.0f, 0.0f, 0.25f), ColorHot, FadeVal), Rounding, Corners);
+	pRect->Draw(mix(vec4(0.08f, 0.16f, 0.24f, 0.95f), ColorHot, FadeVal), Rounding, Corners);
 
 	if(pImageName)
 	{
@@ -187,9 +187,9 @@ void CMenus::DoButton_KeySelect(CButtonContainer *pButtonContainer, const char *
 bool CMenus::DoButton_MenuTabTop(CButtonContainer *pButtonContainer, const char *pText, bool Checked, const CUIRect *pRect, float Alpha, float FontAlpha, int Corners, float Rounding, float FontFactor)
 {
 	const float ActualAlpha = UI()->MouseHovered(pRect) ? 1.0f : Alpha;
-	const float FadeVal = pButtonContainer->GetFade(Checked)*FontAlpha;
+	const float FadeVal = pButtonContainer->GetFade(Checked, 0.14f)*FontAlpha;
 
-	pRect->Draw(vec4(0.0f+FadeVal, 0.0f+FadeVal, 0.0f+FadeVal, Config()->m_ClMenuAlpha/100.0f*ActualAlpha+FadeVal*0.5f), Rounding, Corners);
+	pRect->Draw(mix(vec4(0.08f,0.16f,0.24f,0.85f*ActualAlpha), vec4(0.19f,0.92f,0.87f,1), FadeVal), Rounding, Corners);
 
 	CUIRect Label;
 	pRect->HMargin(pRect->h >= 20.0f ? 2.0f : 1.0f, &Label);
@@ -271,7 +271,7 @@ bool CMenus::DoButton_CheckBox(const void *pID, const char *pText, bool Checked,
 
 bool CMenus::DoButton_SpriteID(CButtonContainer *pButtonContainer, int ImageID, int SpriteID, bool Checked, const CUIRect *pRect, int Corners, float Rounding, bool Fade)
 {
-	const float FadeVal = Fade ? pButtonContainer->GetFade(Checked) : 0.0f;
+	const float FadeVal = Fade ? pButtonContainer->GetFade(Checked, 0.14f) : 0.0f;
 
 	CUIRect Icon = *pRect;
 
@@ -515,7 +515,7 @@ void CMenus::RenderMenubar(CUIRect Rect)
 
 		Right.VSplitRight(ButtonWidth, &Right, &Button);
 		static CButtonContainer s_SettingsButton;
-		if(DoButton_MenuTabTop(&s_SettingsButton, Localize("Settings"), m_GamePage == PAGE_SETTINGS, &Button) || CheckHotKey(KEY_S))
+		if(DoButton_MenuTabTop(&s_SettingsButton, Localize("Settings", "Navigation"), m_GamePage == PAGE_SETTINGS, &Button) || CheckHotKey(KEY_S))
 			NewPage = PAGE_SETTINGS;
 
 		Right.VSplitRight(Spacing, &Right, 0); // little space
@@ -533,81 +533,19 @@ void CMenus::RenderMenubar(CUIRect Rect)
 
 	if((Client()->State() == IClient::STATE_OFFLINE && m_MenuPage == PAGE_SETTINGS) || (Client()->State() == IClient::STATE_ONLINE && m_GamePage == PAGE_SETTINGS))
 	{
-		int NumButtons = 5;
-		float Spacing = 3.0f;
-		float ButtonWidth = (Box.w/NumButtons)-(Spacing*(NumButtons-1))/NumButtons;
-		float NotActiveAlpha = Client()->State() == IClient::STATE_ONLINE ? 0.5f : 1.0f;
-		int Corners = Client()->State() == IClient::STATE_ONLINE ? CUIRect::CORNER_T : CUIRect::CORNER_ALL;
-
-		// render header background
-		if(Client()->State() == IClient::STATE_OFFLINE)
-			RenderBackgroundShadow(&Box, false);
-
-		Box.HSplitBottom(25.0f, 0, &Box);
-
-		Box.VSplitLeft(ButtonWidth, &Button, &Box);
-		static CButtonContainer s_GeneralButton;
-		if(DoButton_MenuTabTop(&s_GeneralButton, Localize("General"), Client()->State() == IClient::STATE_OFFLINE && Config()->m_UiSettingsPage==SETTINGS_GENERAL, &Button,
-			Config()->m_UiSettingsPage == SETTINGS_GENERAL ? 1.0f : NotActiveAlpha, 1.0f, Corners))
+		const char *apNames[] = {Localize("General"), Localize("Character"), Localize("Mouse"), Localize("Controls", "Navigation"),
+			Localize("Graphics", "Navigation"), Localize("Sound", "Navigation"), Localize("Interface"), Localize("Network")};
+		const int aOrder[] = {SETTINGS_GENERAL, SETTINGS_PLAYER, SETTINGS_GRAPHICS, SETTINGS_SOUND,
+			SETTINGS_CONTROLS, SETTINGS_MOUSE, SETTINGS_INTERFACE, SETTINGS_NETWORK};
+		static CButtonContainer s_aTabs[SETTINGS_NETWORK+1];
+		Box.HSplitBottom(25, 0, &Box);
+		const float Width = Box.w / (SETTINGS_NETWORK+1);
+		for(int Page : aOrder)
 		{
-			m_pClient->m_pCamera->ChangePosition(CCamera::POS_SETTINGS_GENERAL);
-			Config()->m_UiSettingsPage = SETTINGS_GENERAL;
-		}
-
-		Box.VSplitLeft(Spacing, 0, &Box); // little space
-		Box.VSplitLeft(ButtonWidth, &Button, &Box);
-		{
-			static CButtonContainer s_PlayerButton;
-			if(DoButton_MenuTabTop(&s_PlayerButton, Localize("Player"), Client()->State() == IClient::STATE_OFFLINE && Config()->m_UiSettingsPage == SETTINGS_PLAYER, &Button,
-				Config()->m_UiSettingsPage == SETTINGS_PLAYER ? 1.0f : NotActiveAlpha, 1.0f, Corners))
-			{
-				m_pClient->m_pCamera->ChangePosition(CCamera::POS_SETTINGS_PLAYER);
-				Config()->m_UiSettingsPage = SETTINGS_PLAYER;
-			}
-		}
-
-
-		// TODO: replace tee page to something else
-		// Box.VSplitLeft(Spacing, 0, &Box); // little space
-		// Box.VSplitLeft(ButtonWidth, &Button, &Box);
-		// {
-		// 	static CButtonContainer s_TeeButton;
-		// 	if(DoButton_MenuTabTop(&s_TeeButton, Localize("TBD"), Client()->State() == IClient::STATE_OFFLINE && Config()->m_UiSettingsPage == SETTINGS_TBD, &Button,
-		// 		Config()->m_UiSettingsPage == SETTINGS_TBD ? 1.0f : NotActiveAlpha, 1.0f, Corners))
-		// 	{
-		// 		m_pClient->m_pCamera->ChangePosition(CCamera::POS_SETTINGS_TBD);
-		// 		Config()->m_UiSettingsPage = SETTINGS_TBD;
-		// 	}
-		// }
-
-		Box.VSplitLeft(Spacing, 0, &Box); // little space
-		Box.VSplitLeft(ButtonWidth, &Button, &Box);
-		static CButtonContainer s_ControlsButton;
-		if(DoButton_MenuTabTop(&s_ControlsButton, Localize("Controls"), Client()->State() == IClient::STATE_OFFLINE && Config()->m_UiSettingsPage==SETTINGS_CONTROLS, &Button,
-			Config()->m_UiSettingsPage == SETTINGS_CONTROLS ? 1.0f : NotActiveAlpha, 1.0f, Corners))
-		{
-			m_pClient->m_pCamera->ChangePosition(CCamera::POS_SETTINGS_CONTROLS);
-			Config()->m_UiSettingsPage = SETTINGS_CONTROLS;
-		}
-
-		Box.VSplitLeft(Spacing, 0, &Box); // little space
-		Box.VSplitLeft(ButtonWidth, &Button, &Box);
-		static CButtonContainer s_GraphicsButton;
-		if(DoButton_MenuTabTop(&s_GraphicsButton, Localize("Graphics"), Client()->State() == IClient::STATE_OFFLINE && Config()->m_UiSettingsPage==SETTINGS_GRAPHICS, &Button,
-			Config()->m_UiSettingsPage == SETTINGS_GRAPHICS ? 1.0f : NotActiveAlpha, 1.0f, Corners))
-		{
-			m_pClient->m_pCamera->ChangePosition(CCamera::POS_SETTINGS_GRAPHICS);
-			Config()->m_UiSettingsPage = SETTINGS_GRAPHICS;
-		}
-
-		Box.VSplitLeft(Spacing, 0, &Box); // little space
-		Box.VSplitLeft(ButtonWidth, &Button, &Box);
-		static CButtonContainer s_SoundButton;
-		if(DoButton_MenuTabTop(&s_SoundButton, Localize("Sound"), Client()->State() == IClient::STATE_OFFLINE && Config()->m_UiSettingsPage==SETTINGS_SOUND, &Button,
-			Config()->m_UiSettingsPage == SETTINGS_SOUND ? 1.0f : NotActiveAlpha, 1.0f, Corners))
-		{
-			m_pClient->m_pCamera->ChangePosition(CCamera::POS_SETTINGS_SOUND);
-			Config()->m_UiSettingsPage = SETTINGS_SOUND;
+			Box.VSplitLeft(Width, &Button, &Box);
+			Button.VMargin(1, &Button);
+			if(DoButton_MenuTabTop(&s_aTabs[Page], apNames[Page], Config()->m_UiSettingsPage == Page, &Button, 1, 1, CUIRect::CORNER_ALL, 4, 0.19f))
+				Config()->m_UiSettingsPage = Page;
 		}
 	}
 	else if((Client()->State() == IClient::STATE_OFFLINE && m_MenuPage >= PAGE_INTERNET && m_MenuPage <= PAGE_LAN) || (Client()->State() == IClient::STATE_ONLINE && m_GamePage >= PAGE_INTERNET && m_GamePage <= PAGE_LAN))
@@ -730,7 +668,7 @@ void CMenus::RenderLoading(int WorkedAmount)
 	Rect.y += 20;
 	TextRender()->TextColor(CUI::ms_DefaultTextColor);
 	TextRender()->TextSecondaryColor(CUI::ms_DefaultTextOutlineColor);
-	UI()->DoLabel(&Rect, "Teeworlds", 48.0f, TEXTALIGN_CENTER);
+	UI()->DoLabel(&Rect, GAME_DISPLAY_NAME, 48.0f, TEXTALIGN_CENTER);
 
 	const float Percent = m_LoadCurrent/(float)m_LoadTotal;
 	const float Spacing = 40.0f;
@@ -1183,7 +1121,7 @@ void CMenus::RenderMenu(CUIRect Screen)
 		}
 		else if(m_Popup == POPUP_FIRST_LAUNCH)
 		{
-			pTitle = Localize("Welcome to Teeworlds");
+			pTitle = GAME_DISPLAY_NAME;
 			NumOptions = 6;
 		}
 
@@ -1658,6 +1596,8 @@ bool CMenus::OnInput(IInput::CEvent e)
 	// special handle esc and enter for popup purposes
 	if(e.m_Flags&IInput::FLAG_PRESS && e.m_Key == KEY_ESCAPE)
 	{
+		if(!IsActive() && Client()->State() == IClient::STATE_ONLINE)
+			m_GamePage = PAGE_GAME;
 		SetActive(!IsActive());
 		UI()->OnInput(e);
 		return true;
@@ -1795,36 +1735,23 @@ bool CMenus::IsBackgroundNeeded() const
 	return !m_pClient->m_InitComplete || (Client()->State() != IClient::STATE_ONLINE && !m_pClient->m_pMapLayersBackGround->MenuMapLoaded());
 }
 
-void CMenus::RenderBackground(float Time)
+void CMenus::RenderBackground(float)
 {
-	const float ScreenHeight = 300.0f;
-	const float ScreenWidth = ScreenHeight * Graphics()->ScreenAspect();
-	Graphics()->MapScreen(0, 0, ScreenWidth, ScreenHeight);
-
-	// render the tiles
-	Graphics()->TextureClear();
-	Graphics()->QuadsBegin();
-		const float Size = 15.0f;
-		const float OffsetTime = fmod(Time*0.15f, 2.0f);
-		for(int y = -2; y < (int)(ScreenWidth/Size); y++)
-			for(int x = -2; x < (int)(ScreenHeight/Size); x++)
-			{
-				Graphics()->SetColor(0.0f, 0.0f, 0.0f, 0.045f);
-				IGraphics::CQuadItem QuadItem((x-OffsetTime)*Size*2+(y&1)*Size, (y+OffsetTime)*Size, Size, Size);
-				Graphics()->QuadsDrawTL(&QuadItem, 1);
-			}
-	Graphics()->QuadsEnd();
-
-	// render border fade
-	static IGraphics::CTextureHandle s_TextureBlob = Graphics()->LoadTexture("ui/blob.png", IStorage::TYPE_ALL, CImageInfo::FORMAT_AUTO, 0);
-	Graphics()->TextureSet(s_TextureBlob);
-	Graphics()->QuadsBegin();
-		Graphics()->SetColor(0,0,0,0.5f);
-		IGraphics::CQuadItem QuadItem = IGraphics::CQuadItem(-100, -100, ScreenWidth+200, ScreenHeight+200);
-		Graphics()->QuadsDrawTL(&QuadItem, 1);
-	Graphics()->QuadsEnd();
-
 	UI()->MapScreen();
+	CUIRect Screen = *UI()->Screen();
+	if(!Config()->m_ClShowMenuMap)
+	{
+		Screen.Draw(vec4(0.025f,0.05f,0.11f,1));
+		return;
+	}
+	static IGraphics::CTextureHandle s_Backdrop = Graphics()->LoadTexture("ui/outpost.png", IStorage::TYPE_ALL, CImageInfo::FORMAT_AUTO, 0);
+	Graphics()->TextureSet(s_Backdrop);
+	Graphics()->QuadsBegin();
+	IGraphics::CQuadItem Image(0, 0, Screen.w, Screen.h);
+	Graphics()->QuadsDrawTL(&Image, 1);
+	Graphics()->QuadsEnd();
+	if(!m_pClient->m_InitComplete || m_MenuPage != PAGE_START || m_Popup != POPUP_NONE)
+		Screen.Draw(vec4(0.018f,0.04f,0.09f,0.82f));
 }
 
 void CMenus::RenderBackgroundShadow(const CUIRect *pRect, bool TopToBottom, float Rounding)
@@ -1871,7 +1798,7 @@ void CMenus::SetMenuPage(int NewPage)
 		{
 		case PAGE_START: CameraPos = CCamera::POS_START; break;
 		case PAGE_DEMOS: CameraPos = CCamera::POS_DEMOS; break;
-		case PAGE_SETTINGS: CameraPos = CCamera::POS_SETTINGS_GENERAL+Config()->m_UiSettingsPage; break;
+		case PAGE_SETTINGS: CameraPos = CCamera::POS_SETTINGS_GENERAL+minimum(Config()->m_UiSettingsPage, (int)SETTINGS_SOUND); break;
 		case PAGE_INTERNET: CameraPos = CCamera::POS_INTERNET; break;
 		case PAGE_LAN: CameraPos = CCamera::POS_LAN;
 		}

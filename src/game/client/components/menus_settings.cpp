@@ -20,6 +20,7 @@
 #include <game/client/components/sounds.h>
 #include <game/client/components/stats.h>
 #include <game/client/ui.h>
+#include <game/version.h>
 #include <game/client/render.h>
 #include <game/client/gameclient.h>
 #include <game/client/animstate.h>
@@ -326,6 +327,19 @@ static CTeeRenderInfo SkinRenderInfo(const CSkins::CSkin *pSkin, const CSkins *p
 		}
 	}
 	return Info;
+}
+
+void CMenus::RenderHomeCharacter(vec2 Pos)
+{
+	CSkins *pSkins = m_pClient->m_pSkins;
+	int Index = pSkins->Find(Config()->m_PlayerSkin, false);
+	if(Index < 0)
+		return;
+	CTeeRenderInfo Info = SkinRenderInfo(pSkins->Get(Index), pSkins);
+	Info.m_Size = 136;
+	vec2 Aim(UI()->MouseX()-Pos.x, UI()->MouseY()-Pos.y);
+	RenderTools()->RenderTee(CAnimState::GetIdle(), &Info, EMOTE_NORMAL,
+		length(Aim) > 2 ? normalize(Aim) : vec2(-1,0), Pos);
 }
 
 void CMenus::RenderSkinSelection(CUIRect MainView)
@@ -1033,7 +1047,7 @@ void CMenus::RenderSettingsTeeBasic(CUIRect MainView)
 	CUIRect Tabs, Left, Right;
 	MainView.HSplitTop(24.0f, &Tabs, &MainView);
 	Tabs.VSplitMid(&Left, &Right, 3.0f);
-	if(DoButton_MenuTabTop(&s_Characters, "AlienGame", !s_ShowAll, &Left))
+	if(DoButton_MenuTabTop(&s_Characters, GAME_DISPLAY_NAME, !s_ShowAll, &Left))
 		s_ShowAll = false;
 	if(DoButton_MenuTabTop(&s_Skins, Localize("Skins"), s_ShowAll, &Right))
 		s_ShowAll = true;
@@ -1482,13 +1496,8 @@ void CMenus::RenderSettingsControls(CUIRect MainView)
 	MainView.y += ScrollOffset.y;
 
 	CUIRect LastExpandRect;
-	static bool s_MouseActive = true;
-	float Split = DoIndependentDropdownMenu(&s_MouseActive, &MainView, Localize("Mouse"), HeaderHeight, &CMenus::RenderSettingsControlsMouse, &s_MouseActive);
-
-	MainView.HSplitTop(Split+10.0f, &LastExpandRect, &MainView);
-	s_ScrollRegion.AddRect(LastExpandRect);
 	static bool s_JoystickActive = m_pClient->Input()->NumJoysticks() > 0; // hide by default if no joystick found
-	Split = DoIndependentDropdownMenu(&s_JoystickActive, &MainView, Localize("Joystick"), HeaderHeight, &CMenus::RenderSettingsControlsJoystick, &s_JoystickActive);
+	float Split = DoIndependentDropdownMenu(&s_JoystickActive, &MainView, Localize("Joystick"), HeaderHeight, &CMenus::RenderSettingsControlsJoystick, &s_JoystickActive);
 
 	MainView.HSplitTop(Split+10.0f, &LastExpandRect, &MainView);
 	s_ScrollRegion.AddRect(LastExpandRect);
@@ -2040,6 +2049,7 @@ void CMenus::ResetSettingsGeneral()
 	Config()->m_ClMouseDeadzone = 300;
 	Config()->m_ClAutoswitchWeapons = 1;
 	Config()->m_ClShowhud = 1;
+	Config()->m_ClHudScale = 100;
 	Config()->m_ClFilterchat = 0;
 	Config()->m_ClNameplates = 1;
 	Config()->m_ClNameplatesAlways = 1;
@@ -2113,8 +2123,43 @@ void CMenus::RenderSettings(CUIRect MainView)
 		RenderSettingsGeneral(MainView);
 	else if(Config()->m_UiSettingsPage == SETTINGS_PLAYER)
 		RenderSettingsPlayer(MainView);
-	else if(Config()->m_UiSettingsPage == SETTINGS_TBD) // TODO: replace removed tee page to something else	
-		Config()->m_UiSettingsPage = SETTINGS_PLAYER; // TODO: remove this
+	else if(Config()->m_UiSettingsPage == SETTINGS_MOUSE)
+	{
+		MainView.HSplitTop(20, 0, &MainView);
+		RenderSettingsControlsMouse(MainView);
+	}
+	else if(Config()->m_UiSettingsPage == SETTINGS_INTERFACE || Config()->m_UiSettingsPage == SETTINGS_NETWORK)
+	{
+		CUIRect Panel, Row;
+		MainView.HSplitTop(20, 0, &MainView);
+		MainView.HSplitTop(152, &Panel, 0);
+		Panel.Draw(vec4(0.04f,0.08f,0.15f,0.95f), 6);
+		Panel.Margin(16, &Panel);
+		if(Config()->m_UiSettingsPage == SETTINGS_INTERFACE)
+		{
+			Panel.HSplitTop(24, &Row, &Panel);
+			UI()->DoScrollbarOption(&Config()->m_ClHudScale, &Config()->m_ClHudScale, &Row, Localize("HUD size (%)"), 80, 115);
+			int *apValues[] = {&Config()->m_ClShowhud, &Config()->m_ClShowChat, &Config()->m_ClShowfps, &Config()->m_ClShowUserId};
+			const char *apLabels[] = {Localize("Show in-game HUD"), Localize("Show chat"), Localize("Show FPS"), Localize("Show user IDs")};
+			for(int i = 0; i < 4; ++i)
+			{
+				Panel.HSplitTop(26, &Row, &Panel);
+				if(DoButton_CheckBox(apValues[i], apLabels[i], *apValues[i], &Row))
+					*apValues[i] ^= 1;
+			}
+		}
+		else
+		{
+			Panel.HSplitTop(26, &Row, &Panel);
+			UI()->DoScrollbarOption(&Config()->m_BrMaxRequests, &Config()->m_BrMaxRequests, &Row, Localize("Concurrent server queries"), 1, 1000);
+			Panel.HSplitTop(26, &Row, &Panel);
+			if(DoButton_CheckBox(&Config()->m_ClShowServerBroadcast, Localize("Show server messages"), Config()->m_ClShowServerBroadcast, &Row))
+				Config()->m_ClShowServerBroadcast ^= 1;
+			Panel.HSplitTop(26, &Row, &Panel);
+			const char *apPolicy[] = {Localize("Never"), Localize("Favorites"), Localize("Always")};
+			UI()->DoScrollbarOptionLabeled(&Config()->m_ClSaveServerPasswords, &Config()->m_ClSaveServerPasswords, &Row, Localize("Save server passwords"), apPolicy, 3);
+		}
+	}
 	else if(Config()->m_UiSettingsPage == SETTINGS_CONTROLS)
 		RenderSettingsControls(MainView);
 	else if(Config()->m_UiSettingsPage == SETTINGS_GRAPHICS)

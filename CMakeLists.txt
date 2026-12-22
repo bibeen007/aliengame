@@ -1131,6 +1131,7 @@ set(EXPECTED_DATA
   ui/debug_font.png
   ui/demo_buttons.png
   ui/file_icons.png
+  ui/french.json
   ui/gametypes/ctf.png
   ui/gametypes/dm.png
   ui/gametypes/lms.png
@@ -1159,6 +1160,7 @@ set(EXPECTED_DATA
   ui/menuimages/play_game.png
   ui/menuimages/settings.png
   ui/no_skinpart.png
+  ui/outpost.png
   ui/sound_icons.png
   ui/themes/auto.png
   ui/themes/heavens.png

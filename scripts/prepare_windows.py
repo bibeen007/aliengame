@@ -65,6 +65,7 @@ def add_notices(folder):
     shutil.copyfile(ROOT / "datasrc/fonts/LICENSE", folder / "data/fonts/LICENSE")
     shutil.copy(ROOT / "docs/aliengame/LIRE-MOI.txt", folder)
     shutil.copy(ROOT / "docs/aliengame/Alien-Outpost.bat", folder)
+    shutil.copy(ROOT / "docs/aliengame/Training.bat", folder)
     notices = folder / "licences"
     notices.mkdir(exist_ok=True)
     external = ROOT / "src/engine/external"
