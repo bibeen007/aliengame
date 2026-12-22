@@ -173,7 +173,7 @@ void CHud::RenderStartCountdown()
 
 void CHud::RenderNetworkIssueNotification()
 {
-	float x = 300.0f*Graphics()->ScreenAspect()/2.0f - 15.0f;
+	float x = m_Width/2 - 77.0f;
 	float FontSize = 10.0f;
 
 	// render network indicator when 2/5 and under
@@ -445,20 +445,20 @@ void CHud::RenderWarmupTimer()
 
 		if(LargeTimer)
 		{
-			s_Cursor.MoveTo(150 * Graphics()->ScreenAspect(), 50);
+			s_Cursor.MoveTo(150 * Graphics()->ScreenAspect(), 33);
 			s_Cursor.m_Align = TEXTALIGN_TC;
-			s_Cursor.m_LineSpacing = 5.0f;
+			s_Cursor.m_LineSpacing = 1.0f;
 
-			s_Cursor.m_FontSize = 20.0f;
+			s_Cursor.m_FontSize = 11.0f;
 			TextRender()->TextDeferred(&s_Cursor, pText, -1);
-			s_Cursor.m_FontSize = 16.0f;
+			s_Cursor.m_FontSize = 8.0f;
 			TextRender()->TextNewline(&s_Cursor);
 			TextRender()->TextDeferred(&s_Cursor, aBuf, -1);
 			TextRender()->DrawTextOutlined(&s_Cursor);
 		}
 		else
 		{
-			s_Cursor.MoveTo(10, 45);
+			s_Cursor.MoveTo(8, 31);
 			s_Cursor.m_Align = TEXTALIGN_TL;
 			s_Cursor.m_LineSpacing = 1.0f;
 			
@@ -772,7 +772,7 @@ void CHud::RenderHealthAndAmmo(const CNetObj_Character *pCharacter)
 	{
 		CUIRect Ammo = {Width-76, Bottom-25, 70, 25};
 		Ammo.Draw(Panel, 4);
-		if(Weapon == WEAPON_HAMMER)
+		if(Weapon == WEAPON_HAMMER && pCharacter->m_AmmoCount <= 0 && m_pClient->m_ServerMode != CGameClient::SERVERMODE_MOD)
 			UI()->DoLabel(&Ammo, Localize("Unlimited"), 9, TEXTALIGN_MC, Ammo.w, false);
 		else
 		{

@@ -141,6 +141,10 @@
     {
       "or": "In-game mouse sens.",
       "tr": "Sensibilité en jeu"
+    },
+    {
+      "or": "waiting for more players",
+      "tr": "En attente de joueurs"
     }
   ]
 }

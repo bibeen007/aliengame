@@ -1747,11 +1747,21 @@ void CMenus::RenderBackground(float)
 	static IGraphics::CTextureHandle s_Backdrop = Graphics()->LoadTexture("ui/outpost.png", IStorage::TYPE_ALL, CImageInfo::FORMAT_AUTO, 0);
 	Graphics()->TextureSet(s_Backdrop);
 	Graphics()->QuadsBegin();
-	IGraphics::CQuadItem Image(0, 0, Screen.w, Screen.h);
+	// Preserve the original composition and keep the landing pad under the preview.
+	const float Aspect = 16.0f/9.0f;
+	const float Width = maximum(Screen.w, Screen.h*Aspect);
+	const float Height = Width/Aspect;
+	IGraphics::CQuadItem Image((Screen.w-Width)*0.69f, (Screen.h-Height)*0.755f, Width, Height);
 	Graphics()->QuadsDrawTL(&Image, 1);
 	Graphics()->QuadsEnd();
 	if(!m_pClient->m_InitComplete || m_MenuPage != PAGE_START || m_Popup != POPUP_NONE)
 		Screen.Draw(vec4(0.018f,0.04f,0.09f,0.82f));
+	else if(Screen.w < Width)
+	{
+		const vec4 Shade(0.015f,0.03f,0.075f,0.7f), Clear(0,0,0,0);
+		Screen.w *= 0.61f;
+		Screen.Draw4(Shade, Clear, Shade, Clear);
+	}
 }
 
 void CMenus::RenderBackgroundShadow(const CUIRect *pRect, bool TopToBottom, float Rounding)

@@ -375,7 +375,7 @@ float CScoreboard::RenderScoreboard(float x, float y, float w, int Team, const c
 
 	s_Cursor.m_FontSize = HeadlineFontsize;
 	s_Cursor.m_Align = TEXTALIGN_RIGHT;
-	TextRender()->TextColor(CUI::ms_TransparentTextColor);
+	TextRender()->TextColor(0.76f,0.88f,1,1);
 	s_Cursor.Reset();
 	s_Cursor.MoveTo(PingOffset+PingLength, y+Spacing);
 	TextRender()->TextOutlined(&s_Cursor, Localize("Ping"), -1);
@@ -394,7 +394,7 @@ float CScoreboard::RenderScoreboard(float x, float y, float w, int Team, const c
 
 	if(!Race)
 	{
-		TextRender()->TextColor(CUI::ms_TransparentTextColor);
+		TextRender()->TextColor(0.76f,0.88f,1,1);
 		s_Cursor.Reset();
 		s_Cursor.MoveTo(KillOffset+KillLength/2, y+Spacing);
 		TextRender()->TextOutlined(&s_Cursor, "K", -1);
@@ -559,7 +559,7 @@ float CScoreboard::RenderScoreboard(float x, float y, float w, int Team, const c
 			if(HighlightedLine)
 			{
 				CUIRect Rect = {x, y, w, LineHeight};
-				Rect.Draw(vec4(1.0f, 1.0f, 1.0f, 0.75f*ColorAlpha));
+				Rect.Draw(vec4(0.25f, 0.95f, 0.89f, 0.9f*ColorAlpha));
 
 				// make color for own entry black
 				TextColor = vec3(0.0f, 0.0f, 0.0f);
@@ -573,7 +573,7 @@ float CScoreboard::RenderScoreboard(float x, float y, float w, int Team, const c
 			TextRender()->TextSecondaryColor(OutlineColor.r, OutlineColor.g, OutlineColor.b, OutlineColor.a);
 
 			// ping
-			TextRender()->TextColor(TextColor.r, TextColor.g, TextColor.b, 0.5f*ColorAlpha);
+			TextRender()->TextColor(TextColor.r, TextColor.g, TextColor.b, 0.85f*ColorAlpha);
 			str_format(aBuf, sizeof(aBuf), "%d", clamp(pInfo->m_pPlayerInfo->m_Latency, 0, 999));
 
 			s_Cursor.Reset();
@@ -674,7 +674,7 @@ float CScoreboard::RenderScoreboard(float x, float y, float w, int Team, const c
 			if(!Race && !(m_pClient->m_LocalClientID == pInfo->m_ClientID && Config()->m_ClHideSelfScore))
 			{
 				// K
-				TextRender()->TextColor(TextColor.r, TextColor.g, TextColor.b, 0.5f*ColorAlpha);
+				TextRender()->TextColor(TextColor.r, TextColor.g, TextColor.b, 0.85f*ColorAlpha);
 				str_format(aBuf, sizeof(aBuf), "%d", clamp(m_pClient->m_pStats->GetPlayerStats(pInfo->m_ClientID)->m_Kills, 0, 999));
 				s_Cursor.Reset();
 				s_Cursor.MoveTo(KillOffset+KillLength/2, y+Spacing);
