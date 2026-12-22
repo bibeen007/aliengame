@@ -2,7 +2,7 @@ name: AlienGame Windows x64
 
 on:
   push:
-    branches: [master, codex/windows-portable]
+    branches: [master, codex/windows-portable, codex/alien-arsenal]
   pull_request:
     branches: [master]
   workflow_dispatch:
@@ -48,7 +48,7 @@ jobs:
       # Upload the directory so the downloaded artifact is a single playable ZIP.
       - uses: actions/upload-artifact@v6
         with:
-          name: AlienGame-Windows-x64
+          name: AlienGame-Arsenal-Windows-x64
           path: dist/
           if-no-files-found: error
           retention-days: 14
