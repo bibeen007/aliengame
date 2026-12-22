@@ -89,10 +89,12 @@ private:
 
 		SETTINGS_GENERAL=0,
 		SETTINGS_PLAYER,
-		SETTINGS_TBD, // TODO: replace this removed tee page
+		SETTINGS_MOUSE,
 		SETTINGS_CONTROLS,
 		SETTINGS_GRAPHICS,
 		SETTINGS_SOUND,
+		SETTINGS_INTERFACE,
+		SETTINGS_NETWORK,
 
 		ACTLB_NONE=0,
 		ACTLB_LANG,
@@ -521,6 +523,7 @@ private:
 	void PopupConfirmDeleteDemo();
 
 	// found in menus_start.cpp
+	void RenderHomeCharacter(vec2 Pos);
 	void RenderStartMenu(CUIRect MainView);
 
 	// found in menus_ingame.cpp
@@ -561,6 +564,7 @@ private:
 	void RenderLanguageSelection(CUIRect MainView, bool Header=true);
 	void RenderThemeSelection(CUIRect MainView, bool Header=true);
 	void RenderHSLPicker(CUIRect MainView);
+	void SelectSkin(const CSkins::CSkin *pSkin);
 	void RenderSkinSelection(CUIRect MainView);
 	void RenderSkinPartSelection(CUIRect MainView);
 	void RenderSkinPartPalette(CUIRect MainView);

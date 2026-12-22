@@ -1,0 +1,20 @@
+{
+	"skin": {
+		"body": {
+			"filename": "ag_cortex",
+			"custom_colors": false
+		},
+		"hands": {
+			"filename": "ag_cortex",
+			"custom_colors": false
+		},
+		"feet": {
+			"filename": "ag_cortex",
+			"custom_colors": false
+		},
+		"eyes": {
+			"filename": "ag_focus",
+			"custom_colors": false
+		}
+	}
+}

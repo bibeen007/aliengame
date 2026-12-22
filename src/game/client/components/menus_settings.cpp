@@ -20,6 +20,7 @@
 #include <game/client/components/sounds.h>
 #include <game/client/components/stats.h>
 #include <game/client/ui.h>
+#include <game/version.h>
 #include <game/client/render.h>
 #include <game/client/gameclient.h>
 #include <game/client/animstate.h>
@@ -308,6 +309,39 @@ void CMenus::RenderHSLPicker(CUIRect MainView)
 	}
 }
 
+static CTeeRenderInfo SkinRenderInfo(const CSkins::CSkin *pSkin, const CSkins *pSkins)
+{
+	CTeeRenderInfo Info;
+	Info.m_Alien = pSkin->m_apParts[SKINPART_BODY]->IsAlien();
+	for(int p = 0; p < NUM_SKINPARTS; p++)
+	{
+		if(pSkin->m_aUseCustomColors[p])
+		{
+			Info.m_aTextures[p] = pSkin->m_apParts[p]->m_ColorTexture;
+			Info.m_aColors[p] = pSkins->GetColorV4(pSkin->m_aPartColors[p], p==SKINPART_MARKING);
+		}
+		else
+		{
+			Info.m_aTextures[p] = pSkin->m_apParts[p]->m_OrgTexture;
+			Info.m_aColors[p] = vec4(1.0f, 1.0f, 1.0f, 1.0f);
+		}
+	}
+	return Info;
+}
+
+void CMenus::RenderHomeCharacter(vec2 Pos)
+{
+	CSkins *pSkins = m_pClient->m_pSkins;
+	int Index = pSkins->Find(Config()->m_PlayerSkin, false);
+	if(Index < 0)
+		return;
+	CTeeRenderInfo Info = SkinRenderInfo(pSkins->Get(Index), pSkins);
+	Info.m_Size = 136;
+	vec2 Aim(UI()->MouseX()-Pos.x, UI()->MouseY()-Pos.y);
+	RenderTools()->RenderTee(CAnimState::GetIdle(), &Info, EMOTE_NORMAL,
+		length(Aim) > 2 ? normalize(Aim) : vec2(-1,0), Pos);
+}
+
 void CMenus::RenderSkinSelection(CUIRect MainView)
 {
 	static float s_LastSelectionTime = -10.0f;
@@ -348,21 +382,7 @@ void CMenus::RenderSkinSelection(CUIRect MainView)
 		CListboxItem Item = s_ListBox.DoNextItem(&s_paSkinList[i], OldSelected == i);
 		if(Item.m_Visible)
 		{
-			CTeeRenderInfo Info;
-			for(int p = 0; p < NUM_SKINPARTS; p++)
-			{
-				if(s->m_aUseCustomColors[p])
-				{
-					Info.m_aTextures[p] = s->m_apParts[p]->m_ColorTexture;
-					Info.m_aColors[p] = m_pClient->m_pSkins->GetColorV4(s->m_aPartColors[p], p==SKINPART_MARKING);
-				}
-				else
-				{
-					Info.m_aTextures[p] = s->m_apParts[p]->m_OrgTexture;
-					Info.m_aColors[p] = vec4(1.0f, 1.0f, 1.0f, 1.0f);
-				}
-			}
-
+			CTeeRenderInfo Info = SkinRenderInfo(s, m_pClient->m_pSkins);
 			Info.m_Size = 50.0f;
 			Item.m_Rect.HSplitTop(5.0f, 0, &Item.m_Rect); // some margin from the top
 
@@ -384,16 +404,21 @@ void CMenus::RenderSkinSelection(CUIRect MainView)
 	if(NewSelected != -1 && NewSelected != OldSelected)
 	{
 		s_LastSelectionTime = Client()->LocalTime();
-		m_pSelectedSkin = s_paSkinList[NewSelected];
-		mem_copy(Config()->m_PlayerSkin, m_pSelectedSkin->m_aName, sizeof(Config()->m_PlayerSkin));
-		for(int p = 0; p < NUM_SKINPARTS; p++)
-		{
-			mem_copy(CSkins::ms_apSkinVariables[p], m_pSelectedSkin->m_apParts[p]->m_aName, MAX_SKIN_ARRAY_SIZE);
-			*CSkins::ms_apUCCVariables[p] = m_pSelectedSkin->m_aUseCustomColors[p];
-			*CSkins::ms_apColorVariables[p] = m_pSelectedSkin->m_aPartColors[p];
-		}
-		m_SkinModified = true;
+		SelectSkin(s_paSkinList[NewSelected]);
 	}
+}
+
+void CMenus::SelectSkin(const CSkins::CSkin *pSkin)
+{
+	m_pSelectedSkin = pSkin;
+	mem_copy(Config()->m_PlayerSkin, m_pSelectedSkin->m_aName, sizeof(Config()->m_PlayerSkin));
+	for(int p = 0; p < NUM_SKINPARTS; p++)
+	{
+		mem_copy(CSkins::ms_apSkinVariables[p], m_pSelectedSkin->m_apParts[p]->m_aName, MAX_SKIN_ARRAY_SIZE);
+		*CSkins::ms_apUCCVariables[p] = m_pSelectedSkin->m_aUseCustomColors[p];
+		*CSkins::ms_apColorVariables[p] = m_pSelectedSkin->m_aPartColors[p];
+	}
+	m_SkinModified = true;
 }
 
 void CMenus::RenderSkinPartSelection(CUIRect MainView)
@@ -440,6 +465,8 @@ void CMenus::RenderSkinPartSelection(CUIRect MainView)
 			{
 				int SkinPart = m_pClient->m_pSkins->FindSkinPart(j, CSkins::ms_apSkinVariables[j], false);
 				const CSkins::CSkinPart *pSkinPart = m_pClient->m_pSkins->GetSkinPart(j, SkinPart);
+				if(j == SKINPART_BODY)
+					Info.m_Alien = (m_TeePartSelected == j ? s : pSkinPart)->IsAlien();
 				if(*CSkins::ms_apUCCVariables[j])
 				{
 					if(m_TeePartSelected == j)
@@ -1015,7 +1042,71 @@ void CMenus::RenderSettingsGeneral(CUIRect MainView)
 
 void CMenus::RenderSettingsTeeBasic(CUIRect MainView)
 {
-	RenderSkinSelection(MainView); // yes thats all here ^^
+	static bool s_ShowAll = false;
+	static CButtonContainer s_Characters, s_Skins;
+	CUIRect Tabs, Left, Right;
+	MainView.HSplitTop(24.0f, &Tabs, &MainView);
+	Tabs.VSplitMid(&Left, &Right, 3.0f);
+	if(DoButton_MenuTabTop(&s_Characters, GAME_DISPLAY_NAME, !s_ShowAll, &Left))
+		s_ShowAll = false;
+	if(DoButton_MenuTabTop(&s_Skins, Localize("Skins"), s_ShowAll, &Right))
+		s_ShowAll = true;
+	if(s_ShowAll)
+	{
+		RenderSkinSelection(MainView);
+		return;
+	}
+
+	static const struct
+	{
+		const char *m_pSkin;
+		const char *m_pName;
+		vec4 m_Accent;
+	} s_aCharacters[] = {
+		{"ag_volt", "Volt", vec4(0.72f, 0.95f, 0.23f, 1.0f)},
+		{"ag_rift", "Rift", vec4(0.43f, 0.58f, 1.0f, 1.0f)},
+		{"ag_cortex", "Cortex", vec4(0.19f, 0.92f, 0.91f, 1.0f)},
+		{"ag_vesper", "Vesper", vec4(0.98f, 0.40f, 0.83f, 1.0f)},
+	};
+
+	m_pSelectedSkin = 0;
+	const float Gap = 5.0f;
+	MainView.Margin(Gap, &MainView);
+	const int NumCharacters = sizeof(s_aCharacters) / sizeof(s_aCharacters[0]);
+	for(int i = 0; i < NumCharacters; i++)
+	{
+		int Index = m_pClient->m_pSkins->Find(s_aCharacters[i].m_pSkin, false);
+		if(Index < 0)
+			continue;
+		const CSkins::CSkin *pSkin = m_pClient->m_pSkins->Get(Index);
+		CUIRect Card = MainView;
+		Card.w = (MainView.w + Gap) / NumCharacters - Gap;
+		Card.x += i * (Card.w + Gap);
+		if(UI()->DoButtonLogic(&s_aCharacters[i], &Card))
+			SelectSkin(pSkin);
+		const bool Selected = !str_comp(Config()->m_PlayerSkin, pSkin->m_aName);
+		if(Selected)
+			m_pSelectedSkin = pSkin;
+
+		const bool Hovered = UI()->MouseHovered(&Card);
+		const vec4 Accent = s_aCharacters[i].m_Accent;
+		if(Selected)
+			Card.Draw(Accent, 8.0f);
+		Card.Margin(2.0f, &Card);
+		const vec4 Base(0.065f, 0.07f, 0.14f, 1.0f);
+		const vec4 Glow = mix(Base, Accent, Hovered ? 0.50f : Selected ? 0.38f : 0.18f);
+		Card.Draw4(Glow, Glow, Base, Base, 6.0f);
+		CUIRect Label;
+		Card.HSplitBottom(34.0f, &Card, &Label);
+		UI()->DoLabel(&Label, s_aCharacters[i].m_pName, 17.0f, TEXTALIGN_MC);
+
+		CTeeRenderInfo Info = SkinRenderInfo(pSkin, m_pClient->m_pSkins);
+		Info.m_Size = minimum(Card.w, Card.h) * 1.10f;
+		vec2 Position(Card.x+Card.w/2, Card.y+Card.h/2+Info.m_Size*0.11f);
+		vec2 Aim(UI()->MouseX()-Position.x, UI()->MouseY()-Position.y);
+		vec2 Direction = length(Aim) > 5.0f ? normalize(Aim) : vec2(1, 0);
+		RenderTools()->RenderTee(CAnimState::GetIdle(), &Info, EMOTE_NORMAL, Direction, Position);
+	}
 }
 
 void CMenus::RenderSettingsTeeCustom(CUIRect MainView)
@@ -1117,7 +1208,7 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 	Right.Draw(vec4(0.0f, 0.0f, 0.0f, 0.25f));
 
 	Left.HSplitTop(ButtonHeight, &Label, &Left);
-	UI()->DoLabel(&Label, Localize("Tee"), ButtonHeight*CUI::ms_FontmodHeight*0.8f, TEXTALIGN_MC);
+	UI()->DoLabel(&Label, Localize("Player"), ButtonHeight*CUI::ms_FontmodHeight*0.8f, TEXTALIGN_MC);
 
 	// Preview
 	{
@@ -1152,6 +1243,8 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 		{
 			int SkinPart = m_pClient->m_pSkins->FindSkinPart(p, apSkinPartsPtr[p], false);
 			const CSkins::CSkinPart *pSkinPart = m_pClient->m_pSkins->GetSkinPart(p, SkinPart);
+			if(p == SKINPART_BODY)
+				OwnSkinInfo.m_Alien = pSkinPart->IsAlien();
 			if(aUCCVars[p])
 			{
 				OwnSkinInfo.m_aTextures[p] = pSkinPart->m_ColorTexture;
@@ -1204,16 +1297,8 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 		{
 			int SkinPart = m_pClient->m_pSkins->FindSkinPart(p, apSkinPartsPtr[p], false);
 			const CSkins::CSkinPart *pSkinPart = m_pClient->m_pSkins->GetSkinPart(p, SkinPart);
-			if(aUCCVars[p])
-			{
+			if(p != SKINPART_EYES || !TeamSkinInfo.m_Alien)
 				TeamSkinInfo.m_aTextures[p] = pSkinPart->m_ColorTexture;
-				TeamSkinInfo.m_aColors[p] = m_pClient->m_pSkins->GetColorV4(aColorVars[p], p==SKINPART_MARKING);
-			}
-			else
-			{
-				TeamSkinInfo.m_aTextures[p] = pSkinPart->m_OrgTexture;
-				TeamSkinInfo.m_aColors[p] = vec4(1.0f, 1.0f, 1.0f, 1.0f);
-			}
 		}
 
 		// draw preview
@@ -1229,6 +1314,8 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 
 		for(int p = 0; p < NUM_SKINPARTS; p++)
 		{
+			if(p == SKINPART_EYES && TeamSkinInfo.m_Alien)
+				continue;
 			int TeamColor = m_pClient->m_pSkins->GetTeamColor(aUCCVars[p], aColorVars[p], TEAM_RED, p);
 			TeamSkinInfo.m_aColors[p] = m_pClient->m_pSkins->GetColorV4(TeamColor, p==SKINPART_MARKING);
 		}
@@ -1238,6 +1325,8 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 
 		for(int p = 0; p < NUM_SKINPARTS; p++)
 		{
+			if(p == SKINPART_EYES && TeamSkinInfo.m_Alien)
+				continue;
 			int TeamColor = m_pClient->m_pSkins->GetTeamColor(aUCCVars[p], aColorVars[p], TEAM_BLUE, p);
 			TeamSkinInfo.m_aColors[p] = m_pClient->m_pSkins->GetColorV4(TeamColor, p==SKINPART_MARKING);
 		}
@@ -1407,13 +1496,8 @@ void CMenus::RenderSettingsControls(CUIRect MainView)
 	MainView.y += ScrollOffset.y;
 
 	CUIRect LastExpandRect;
-	static bool s_MouseActive = true;
-	float Split = DoIndependentDropdownMenu(&s_MouseActive, &MainView, Localize("Mouse"), HeaderHeight, &CMenus::RenderSettingsControlsMouse, &s_MouseActive);
-
-	MainView.HSplitTop(Split+10.0f, &LastExpandRect, &MainView);
-	s_ScrollRegion.AddRect(LastExpandRect);
 	static bool s_JoystickActive = m_pClient->Input()->NumJoysticks() > 0; // hide by default if no joystick found
-	Split = DoIndependentDropdownMenu(&s_JoystickActive, &MainView, Localize("Joystick"), HeaderHeight, &CMenus::RenderSettingsControlsJoystick, &s_JoystickActive);
+	float Split = DoIndependentDropdownMenu(&s_JoystickActive, &MainView, Localize("Joystick"), HeaderHeight, &CMenus::RenderSettingsControlsJoystick, &s_JoystickActive);
 
 	MainView.HSplitTop(Split+10.0f, &LastExpandRect, &MainView);
 	s_ScrollRegion.AddRect(LastExpandRect);
@@ -1965,6 +2049,7 @@ void CMenus::ResetSettingsGeneral()
 	Config()->m_ClMouseDeadzone = 300;
 	Config()->m_ClAutoswitchWeapons = 1;
 	Config()->m_ClShowhud = 1;
+	Config()->m_ClHudScale = 100;
 	Config()->m_ClFilterchat = 0;
 	Config()->m_ClNameplates = 1;
 	Config()->m_ClNameplatesAlways = 1;
@@ -2038,8 +2123,43 @@ void CMenus::RenderSettings(CUIRect MainView)
 		RenderSettingsGeneral(MainView);
 	else if(Config()->m_UiSettingsPage == SETTINGS_PLAYER)
 		RenderSettingsPlayer(MainView);
-	else if(Config()->m_UiSettingsPage == SETTINGS_TBD) // TODO: replace removed tee page to something else	
-		Config()->m_UiSettingsPage = SETTINGS_PLAYER; // TODO: remove this
+	else if(Config()->m_UiSettingsPage == SETTINGS_MOUSE)
+	{
+		MainView.HSplitTop(20, 0, &MainView);
+		RenderSettingsControlsMouse(MainView);
+	}
+	else if(Config()->m_UiSettingsPage == SETTINGS_INTERFACE || Config()->m_UiSettingsPage == SETTINGS_NETWORK)
+	{
+		CUIRect Panel, Row;
+		MainView.HSplitTop(20, 0, &MainView);
+		MainView.HSplitTop(152, &Panel, 0);
+		Panel.Draw(vec4(0.04f,0.08f,0.15f,0.95f), 6);
+		Panel.Margin(16, &Panel);
+		if(Config()->m_UiSettingsPage == SETTINGS_INTERFACE)
+		{
+			Panel.HSplitTop(24, &Row, &Panel);
+			UI()->DoScrollbarOption(&Config()->m_ClHudScale, &Config()->m_ClHudScale, &Row, Localize("HUD size (%)"), 80, 115);
+			int *apValues[] = {&Config()->m_ClShowhud, &Config()->m_ClShowChat, &Config()->m_ClShowfps, &Config()->m_ClShowUserId};
+			const char *apLabels[] = {Localize("Show in-game HUD"), Localize("Show chat"), Localize("Show FPS"), Localize("Show user IDs")};
+			for(int i = 0; i < 4; ++i)
+			{
+				Panel.HSplitTop(26, &Row, &Panel);
+				if(DoButton_CheckBox(apValues[i], apLabels[i], *apValues[i], &Row))
+					*apValues[i] ^= 1;
+			}
+		}
+		else
+		{
+			Panel.HSplitTop(26, &Row, &Panel);
+			UI()->DoScrollbarOption(&Config()->m_BrMaxRequests, &Config()->m_BrMaxRequests, &Row, Localize("Concurrent server queries"), 1, 1000);
+			Panel.HSplitTop(26, &Row, &Panel);
+			if(DoButton_CheckBox(&Config()->m_ClShowServerBroadcast, Localize("Show server messages"), Config()->m_ClShowServerBroadcast, &Row))
+				Config()->m_ClShowServerBroadcast ^= 1;
+			Panel.HSplitTop(26, &Row, &Panel);
+			const char *apPolicy[] = {Localize("Never"), Localize("Favorites"), Localize("Always")};
+			UI()->DoScrollbarOptionLabeled(&Config()->m_ClSaveServerPasswords, &Config()->m_ClSaveServerPasswords, &Row, Localize("Save server passwords"), apPolicy, 3);
+		}
+	}
 	else if(Config()->m_UiSettingsPage == SETTINGS_CONTROLS)
 		RenderSettingsControls(MainView);
 	else if(Config()->m_UiSettingsPage == SETTINGS_GRAPHICS)

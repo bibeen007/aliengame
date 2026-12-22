@@ -59,19 +59,23 @@ void CMenus::RenderGame(CUIRect MainView)
 	CUIRect Button, ButtonRow, Label;
 
 	float Spacing = 3.0f;
-	float ButtonWidth = (MainView.w/6.0f)-(Spacing*5.0)/6.0f;
-
-	// cut view
-	MainView.HSplitTop(20.0f, 0, &MainView);
-	float NoteHeight = !Info.m_aNotification[0] ? 0.0f : 45.0f;
-	MainView.HSplitTop(20.0f+20.0f+2*Spacing+ NoteHeight, &MainView, 0);
-	MainView.Draw(vec4(0.0f, 0.0f, 0.0f, Config()->m_ClMenuAlpha/100.0f));
-
-	// game options
-	MainView.HSplitTop(20.0f, &Label, &MainView);
-	Label.y += 2.0f;
-	UI()->DoLabel(&Label, Localize("Game options"), 20.0f*CUI::ms_FontmodHeight*0.8f, TEXTALIGN_CENTER);
-	MainView.Draw(vec4(0.0, 0.0, 0.0, 0.25f));
+	MainView.VMargin(maximum(0.0f, MainView.w/2-228), &MainView);
+	MainView.HSplitTop(110, 0, &MainView);
+	const float NoteHeight = Info.m_aNotification[0] ? 45.0f : 0.0f;
+	MainView.HSplitTop(156+NoteHeight, &MainView, 0);
+	MainView.Draw(vec4(0.018f,0.046f,0.10f,0.96f), 9);
+	MainView.Margin(14, &MainView);
+	MainView.HSplitTop(38, &Button, &MainView);
+	static CButtonContainer s_Resume, s_Settings;
+	if(DoButton_MenuTabTop(&s_Resume, Localize("Resume"), true, &Button, 1, 1, CUIRect::CORNER_ALL, 5, 0.35f))
+		SetActive(false);
+	MainView.HSplitTop(6, 0, &MainView);
+	MainView.HSplitTop(28, &Button, &MainView);
+	if(DoButton_Menu(&s_Settings, Localize("Settings", "Navigation"), false, &Button))
+		m_GamePage = PAGE_SETTINGS;
+	MainView.HSplitTop(5, 0, &MainView);
+	const float ButtonWidth = (MainView.w-4*Spacing)/3;
+	MainView.HSplitBottom(23, &MainView, &Label);
 
 	if(Info.m_aNotification[0] != 0)
 	{
@@ -98,7 +102,7 @@ void CMenus::RenderGame(CUIRect MainView)
 				str_copy(aBuf, Localize("locked"), sizeof(aBuf));
 		}
 		else
-			str_copy(aBuf, Localize(Team != TEAM_SPECTATORS ? "Spectate" : "Spectating"), sizeof(aBuf)); // Localize("Spectating");
+			str_copy(aBuf, Team != TEAM_SPECTATORS ? Localize("Spectate", "Navigation") : Localize("Spectating"), sizeof(aBuf)); // Localize("Spectating");
 
 		ButtonRow.VSplitLeft(ButtonWidth, &Button, &ButtonRow);
 		ButtonRow.VSplitLeft(Spacing, 0, &ButtonRow);
@@ -186,14 +190,13 @@ void CMenus::RenderGame(CUIRect MainView)
 		}
 
 		// disconnect button
-		ButtonRow.VSplitRight(ButtonWidth, &ButtonRow, &Button);
+		Label.VSplitRight(Label.w/2-2, &Label, &Button);
 		static CButtonContainer s_DisconnectButton;
-		if(DoButton_Menu(&s_DisconnectButton, Localize("Disconnect"), 0, &Button))
+		if(DoButton_Menu(&s_DisconnectButton, Localize("Leave game"), 0, &Button))
 			Client()->Disconnect();
 
 		// Record button
-		ButtonRow.VSplitRight(50.0f, &ButtonRow, 0);
-		ButtonRow.VSplitRight(ButtonWidth, &ButtonRow, &Button);
+		Label.VSplitRight(4, &Button, 0);
 		static CButtonContainer s_DemoButton;
 		bool Recording = DemoRecorder()->IsRecording();
 		if(DoButton_Menu(&s_DemoButton, Localize(Recording ? "Stop record" : "Record"), Recording, &Button))	// Localize("Stop record");Localize("Record");

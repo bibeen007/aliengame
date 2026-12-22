@@ -190,12 +190,12 @@ void CInfoMessages::OnRender()
 
 	Graphics()->MapScreen(0, 0, Width*1.5f, Height*1.5f);
 	float StartX = Width*1.5f-10.0f;
-	float y = 20.0f;
+	float y = 110.0f;
 
 	for(int i = 1; i <= MAX_INFOMSGS; i++)
 	{
 		CInfoMsg *pInfoMsg = &m_aInfoMsgs[(m_InfoMsgCurrent+i)%MAX_INFOMSGS];
-		if(Client()->GameTick() > pInfoMsg->m_Tick + SERVER_TICK_SPEED * 10)
+		if(Client()->GameTick() > pInfoMsg->m_Tick + SERVER_TICK_SPEED * 6)
 			continue;
 
 		if(pInfoMsg->m_Type == INFOMSG_KILL)

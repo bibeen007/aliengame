@@ -40,6 +40,7 @@ public:
 
 	CBindsSpecial m_SpecialBinds;
 
+	unsigned Revision() const { return m_Revision; }
 	void Bind(int KeyID, int Modifier, const char *pStr);
 	void SetDefaults();
 	void UnbindAll();
@@ -56,6 +57,7 @@ public:
 	virtual bool OnInput(IInput::CEvent Event);
 
 private:
+	unsigned m_Revision;
 	char m_aaaKeyBindings[KEY_LAST][MODIFIER_COUNT][BIND_LENGTH];
 	static const int s_aaDefaultBindKeys[][2];
 	static const char s_aaDefaultBindValues[][32];

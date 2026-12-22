@@ -395,7 +395,7 @@ void CMenus::InitDefaultFilters()
 
 	if((Filters & (1 << CBrowserFilter::FILTER_STANDARD)) == 0)
 	{
-		m_lFilters.add(CBrowserFilter(CBrowserFilter::FILTER_STANDARD, "Teeworlds", ServerBrowser()));
+		m_lFilters.add(CBrowserFilter(CBrowserFilter::FILTER_STANDARD, "Standard", ServerBrowser()));
 		for(int Pos = m_lFilters.size() - 1; Pos > 0; --Pos)
 			MoveFilter(true, Pos);
 	}
@@ -539,6 +539,16 @@ int CMenus::DoBrowserEntry(const void *pID, CUIRect View, const CServerInfo *pEn
 			TextRender()->TextColor(TextBaseColor);
 			TextRender()->TextSecondaryColor(TextBaseOutlineColor);
 			Button.y += (Button.h - FontSize/CUI::ms_FontmodHeight)/2.0f;
+			if(Button.w > 125)
+			{
+				CUIRect Status;
+				Button.VSplitRight(51, &Button, &Status);
+				const bool Full = pEntry->m_MaxClients > 0 && pEntry->m_NumClients >= pEntry->m_MaxClients;
+				const bool Locked = (pEntry->m_Flags & IServerBrowser::FLAG_PASSWORD) != 0;
+				TextRender()->TextColor(Full || Locked ? vec4(1,0.73f,0.36f,1) : vec4(0.25f,0.94f,0.84f,1));
+				UI()->DoLabel(&Status, Full ? Localize("Full") : Locked ? Localize("Private") : Localize("Open", "Server status"), FontSize*0.87f, TEXTALIGN_TC, Status.w, false);
+				TextRender()->TextColor(TextBaseColor);
+			}
 			UI()->DoLabelHighlighted(&Button, pEntry->m_aName, (pEntry->m_QuickSearchHit&IServerBrowser::QUICK_SERVERNAME) ? Config()->m_BrFilterString : 0, FontSize, TextBaseColor, HighlightColor);
 		}
 		else if(ID == COL_BROWSER_MAP)

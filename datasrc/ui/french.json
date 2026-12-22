@@ -1,0 +1,150 @@
+{
+  "translated strings": [
+    {
+      "or": "Training",
+      "tr": "Entraînement"
+    },
+    {
+      "or": "Character",
+      "tr": "Personnage"
+    },
+    {
+      "or": "Map editor",
+      "tr": "Éditeur de cartes"
+    },
+    {
+      "or": "Custom games",
+      "tr": "Parties personnalisées"
+    },
+    {
+      "or": "Local network",
+      "tr": "Réseau local"
+    },
+    {
+      "or": "Join local server",
+      "tr": "Rejoindre en local"
+    },
+    {
+      "or": "Coming later: CTF 3v3, TDM 3v3, Duel 1v1",
+      "tr": "À venir  ·  CTF 3v3, TDM 3v3, Duel 1v1"
+    },
+    {
+      "or": "Start a local server on 127.0.0.1:8303 first. On Windows, use Training.bat in the game folder.",
+      "tr": "Démarrez un serveur local sur 127.0.0.1:8303. Sous Windows, lancez Training.bat dans le dossier du jeu."
+    },
+    {
+      "or": "Network",
+      "tr": "Réseau"
+    },
+    {
+      "or": "HUD size (%)",
+      "tr": "Taille du HUD (%)"
+    },
+    {
+      "or": "Concurrent server queries",
+      "tr": "Requêtes serveur simultanées"
+    },
+    {
+      "or": "Show server messages",
+      "tr": "Afficher les messages du serveur"
+    },
+    {
+      "or": "Save server passwords",
+      "tr": "Enregistrer les mots de passe des serveurs"
+    },
+    {
+      "or": "Show FPS",
+      "tr": "Afficher les images par seconde"
+    },
+    {
+      "or": "Resume",
+      "tr": "Reprendre"
+    },
+    {
+      "or": "Captures",
+      "tr": "Captures"
+    },
+    {
+      "or": "Unlimited",
+      "tr": "Illimité"
+    },
+    {
+      "or": "Always",
+      "tr": "Toujours"
+    },
+    {
+      "or": "Never",
+      "tr": "Jamais"
+    },
+    {
+      "or": "Full",
+      "tr": "Complet"
+    },
+    {
+      "or": "Private",
+      "tr": "Privé"
+    },
+    {
+      "or": "Show in-game HUD",
+      "tr": "Afficher le HUD"
+    },
+    {
+      "or": "Smooth Camera",
+      "tr": "Caméra fluide"
+    },
+    {
+      "or": "Wide menu",
+      "tr": "Menu large"
+    },
+    {
+      "or": "Hide player's score",
+      "tr": "Masquer son score"
+    },
+    {
+      "or": "Menu background opacity",
+      "tr": "Opacité du fond des menus"
+    },
+    {
+      "or": "Settings",
+      "tr": "Paramètres",
+      "context": "Navigation"
+    },
+    {
+      "or": "Sound",
+      "tr": "Audio",
+      "context": "Navigation"
+    },
+    {
+      "or": "Graphics",
+      "tr": "Graphismes",
+      "context": "Navigation"
+    },
+    {
+      "or": "Controls",
+      "tr": "Commandes",
+      "context": "Navigation"
+    },
+    {
+      "or": "Spectate",
+      "tr": "Observer",
+      "context": "Navigation"
+    },
+    {
+      "or": "Open",
+      "tr": "Ouvert",
+      "context": "Server status"
+    },
+    {
+      "or": "Leave game",
+      "tr": "Quitter la partie"
+    },
+    {
+      "or": "In-game mouse sens.",
+      "tr": "Sensibilité en jeu"
+    },
+    {
+      "or": "waiting for more players",
+      "tr": "En attente de joueurs"
+    }
+  ]
+}

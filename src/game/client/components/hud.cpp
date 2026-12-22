@@ -26,12 +26,14 @@ CHud::CHud()
 	// won't work if zero
 	m_AverageFPS = 1.0f;
 
+	m_KnownWeapons = 0;
 	m_WarmupHideTick = 0;
 	m_CheckpointTime = 0;
 }
 
 void CHud::OnReset()
 {
+	m_KnownWeapons = 0;
 	m_WarmupHideTick = 0;
 	m_CheckpointTime = 0;
 }
@@ -64,7 +66,9 @@ void CHud::RenderGameTimer()
 		Time = (Client()->GameTick()-m_pClient->m_Snap.m_pGameData->m_GameStartTick)/Client()->GameTickSpeed();
 
 	static CTextCursor s_Cursor(10.0f);
-	s_Cursor.MoveTo(x, 2.0f);
+	CUIRect Clock = {x-22, 3, 44, 18};
+	Clock.Draw(vec4(0.02f,0.05f,0.11f,0.92f), 3);
+	s_Cursor.MoveTo(x, 6.0f);
 	s_Cursor.m_Align = TEXTALIGN_TC;
 	s_Cursor.Reset(Time);
 
@@ -85,7 +89,7 @@ void CHud::RenderGameTimer()
 	if(m_pClient->m_Snap.m_pGameData->m_GameStateFlags&GAMESTATEFLAG_SUDDENDEATH)
 	{
 		static CTextCursor s_SuddenDeathCursor(12.0f);
-		s_SuddenDeathCursor.MoveTo(x, 14.0f);
+		s_SuddenDeathCursor.MoveTo(x, 23.0f);
 		s_SuddenDeathCursor.m_Align = TEXTALIGN_TC;
 		s_SuddenDeathCursor.Reset(g_Localization.Version());
 		const char *pText = Localize("Sudden Death");
@@ -169,7 +173,7 @@ void CHud::RenderStartCountdown()
 
 void CHud::RenderNetworkIssueNotification()
 {
-	float x = 300.0f*Graphics()->ScreenAspect()/2.0f - 15.0f;
+	float x = m_Width/2 - 77.0f;
 	float FontSize = 10.0f;
 
 	// render network indicator when 2/5 and under
@@ -222,101 +226,50 @@ void CHud::RenderScoreHud()
 
 		if(GameFlags&GAMEFLAG_TEAMS && m_pClient->m_Snap.m_pGameDataTeam && !(GameFlags&GAMEFLAG_RACE))
 		{
-			static float s_ExpectedScoreWidth = TextRender()->TextWidth(14.0f, "100", -1);
-			static CTextCursor s_TeamscoreCursors[2];
-			static CTextCursor s_PlayerCountCursors[2];
-		
-			char aScoreTeam[2][32];
-			int Teamscores[2];
-			Teamscores[0] = m_pClient->m_Snap.m_pGameDataTeam->m_TeamscoreRed;
-			Teamscores[1] = m_pClient->m_Snap.m_pGameDataTeam->m_TeamscoreBlue;
-			str_format(aScoreTeam[TEAM_RED], sizeof(aScoreTeam)/2, "%d", Teamscores[TEAM_RED]);
-			str_format(aScoreTeam[TEAM_BLUE], sizeof(aScoreTeam)/2, "%d", Teamscores[TEAM_BLUE]);
-			
-			for(int t = 0; t < NUM_TEAMS; t++)
+			const auto *pTeam = m_pClient->m_Snap.m_pGameDataTeam;
+			const auto *pFlags = m_pClient->m_Snap.m_pGameDataFlag;
+			for(int Team = 0; Team < NUM_TEAMS; ++Team)
 			{
-				s_TeamscoreCursors[t].m_FontSize = 14.0f;
-				s_TeamscoreCursors[t].Reset(Teamscores[t]);
-				TextRender()->TextDeferred(&s_TeamscoreCursors[t], aScoreTeam[t], -1);
-			}
-
-			float ScoreWidthMax = maximum(maximum(s_TeamscoreCursors[0].Width(), s_TeamscoreCursors[1].Width()), s_ExpectedScoreWidth);
-			float Split = 3.0f;
-			float ImageSize = GameFlags&GAMEFLAG_FLAGS ? 16.0f : Split;
-
-			for(int t = 0; t < NUM_TEAMS; t++)
-			{
-				// draw box
-				CUIRect Rect = {Whole-ScoreWidthMax-ImageSize-2*Split, StartY+t*TeamOffset, ScoreWidthMax+ImageSize+2*Split, 18.0f};
-				Graphics()->BlendNormal();
-				Rect.Draw(t == 0 ? vec4(1.0f, 0.0f, 0.0f, 0.25f) : vec4(0.0f, 0.0f, 1.0f, 0.25f), 5.0f, CUIRect::CORNER_L);
-
-				// draw score
-				s_TeamscoreCursors[t].MoveTo(Whole-ScoreWidthMax+(ScoreWidthMax-s_TeamscoreCursors[t].Width())/2-Split, StartY+t*TeamOffset);
-				TextRender()->DrawTextOutlined(&s_TeamscoreCursors[t]);
-
-				if(GameFlags&GAMEFLAG_SURVIVAL)
+				const bool Blue = Team == TEAM_BLUE;
+				CUIRect Panel = {Whole/2 + (Blue ? -77.0f : 24.0f), 3, 53, 18};
+				Panel.Draw(Blue ? vec4(0.05f,0.21f,0.48f,0.93f) : vec4(0.52f,0.08f,0.15f,0.93f), 3);
+				CUIRect Score = Panel;
+				char aBuf[64];
+				if((GameFlags&GAMEFLAG_FLAGS) && pFlags)
 				{
-					s_PlayerCountCursors[t].m_FontSize = 8.0f;
-					char aBuf[32];
-					str_format(aBuf, sizeof(aBuf), m_pClient->m_Snap.m_AliveCount[t]==1 ? Localize("%d player left") : Localize("%d players left"),
-								m_pClient->m_Snap.m_AliveCount[t]);
-
-					s_PlayerCountCursors[t].Reset(g_Localization.Version() << 8 | m_pClient->m_Snap.m_AliveCount[t]);
-					TextRender()->TextDeferred(&s_PlayerCountCursors[t], aBuf, -1);
-					s_PlayerCountCursors[t].MoveTo(minimum(Whole-s_PlayerCountCursors[t].Width()-1.0f, Whole-ScoreWidthMax-ImageSize-2*Split), StartY+(t+1)*TeamOffset-3.0f);
-					TextRender()->DrawTextOutlined(&s_PlayerCountCursors[t]);
-				}
-				StartY += 8.0f;
-			}
-
-			if(GameFlags&GAMEFLAG_FLAGS && m_pClient->m_Snap.m_pGameDataFlag)
-			{
-				int FlagCarrier[2] = { m_pClient->m_Snap.m_pGameDataFlag->m_FlagCarrierRed, m_pClient->m_Snap.m_pGameDataFlag->m_FlagCarrierBlue };
-				int FlagDropTick[2] = { m_pClient->m_Snap.m_pGameDataFlag->m_FlagDropTickRed, m_pClient->m_Snap.m_pGameDataFlag->m_FlagDropTickBlue };
-				StartY = 229.0f;
-
-				for(int t = 0; t < 2; t++)
-				{
-					int BlinkTimer = (FlagDropTick[t] != 0 && (Client()->GameTick()-FlagDropTick[t])/Client()->GameTickSpeed() >= 25) ? 10 : 20;
-					if(FlagCarrier[t] == FLAG_ATSTAND || (FlagCarrier[t] == FLAG_TAKEN && ((Client()->GameTick()/BlinkTimer)&1)))
+					const int Carrier = Blue ? pFlags->m_FlagCarrierBlue : pFlags->m_FlagCarrierRed;
+					const int Drop = Blue ? pFlags->m_FlagDropTickBlue : pFlags->m_FlagDropTickRed;
+					const int Blink = Drop && Client()->GameTick()-Drop >= 25*Client()->GameTickSpeed() ? 10 : 20;
+					const float X = Panel.x + (Blue ? 10 : 43);
+					if(Blue)
+						Score.x += 15;
+					Score.w -= 15;
+					if(Carrier == FLAG_ATSTAND || (Carrier == FLAG_TAKEN && ((Client()->GameTick()/Blink)&1)))
 					{
-						// draw flag
-						Graphics()->BlendNormal();
 						Graphics()->TextureSet(g_pData->m_aImages[IMAGE_GAME].m_Id);
 						Graphics()->QuadsBegin();
-						RenderTools()->SelectSprite(t==0?SPRITE_FLAG_RED:SPRITE_FLAG_BLUE);
-						IGraphics::CQuadItem QuadItem(Whole-ScoreWidthMax-ImageSize, StartY+1.0f+t*TeamOffset, ImageSize/2, ImageSize);
-						Graphics()->QuadsDrawTL(&QuadItem, 1);
+						RenderTools()->SelectSprite(Blue ? SPRITE_FLAG_BLUE : SPRITE_FLAG_RED);
+						IGraphics::CQuadItem Flag(X, 12, 7, 14);
+						Graphics()->QuadsDraw(&Flag, 1);
 						Graphics()->QuadsEnd();
 					}
-					else if(FlagCarrier[t] >= 0)
+					else if(Carrier >= 0 && Carrier < MAX_CLIENTS)
 					{
-						// draw name
-						static CTextCursor s_CarrierCursor(8.0f);
-						s_CarrierCursor.Reset();
-
-						int ID = FlagCarrier[t]%MAX_CLIENTS;
-						char aName[64];
-						str_format(aName, sizeof(aName), "%s", Config()->m_ClShowsocial ? m_pClient->m_aClients[ID].m_aName : "");
-
-						TextRender()->TextDeferred(&s_CarrierCursor, aName, -1);
-
-						float w = s_CarrierCursor.Width() + UI()->GetClientIDRectWidth(8.0f);
-						float x = minimum(Whole-w-1.0f, Whole-ScoreWidthMax-ImageSize-2*Split);
-						float y = StartY+(t+1)*TeamOffset-3.0f;
-						
-						float AdvanceID = UI()->DrawClientID(s_CarrierCursor.m_FontSize, vec2(x, y), ID);
-						s_CarrierCursor.MoveTo(x + AdvanceID, y);
-						TextRender()->DrawTextOutlined(&s_CarrierCursor);
-
-						// draw tee of the flag holder
-						CTeeRenderInfo Info = m_pClient->m_aClients[ID].m_RenderInfo;
-						Info.m_Size = 18.0f;
-						RenderTools()->RenderTee(CAnimState::GetIdle(), &Info, EMOTE_NORMAL, vec2(1,0),
-							vec2(Whole-ScoreWidthMax-Info.m_Size/2-Split, StartY+1.0f+Info.m_Size/2+t*TeamOffset));
+						CTeeRenderInfo Info = m_pClient->m_aClients[Carrier].m_RenderInfo;
+						Info.m_Size = 15;
+						RenderTools()->RenderTee(CAnimState::GetIdle(), &Info, EMOTE_NORMAL, vec2(1,0), vec2(X,13));
+						CUIRect Name = {Panel.x, 22, 53, 9};
+						str_format(aBuf, sizeof(aBuf), "%d  %s", Carrier, Config()->m_ClShowsocial ? m_pClient->m_aClients[Carrier].m_aName : "");
+						UI()->DoLabel(&Name, aBuf, 6, TEXTALIGN_MC, Name.w, false);
 					}
-					StartY += 8.0f;
+				}
+				str_format(aBuf, sizeof(aBuf), "%d", Blue ? pTeam->m_TeamscoreBlue : pTeam->m_TeamscoreRed);
+				UI()->DoLabel(&Score, aBuf, 11, TEXTALIGN_MC);
+				if(GameFlags&GAMEFLAG_SURVIVAL)
+				{
+					Panel.y += 16;
+					str_format(aBuf, sizeof(aBuf), Localize("%d players left"), m_pClient->m_Snap.m_AliveCount[Team]);
+					UI()->DoLabel(&Panel, aBuf, 7, TEXTALIGN_MC, Panel.w, false);
 				}
 			}
 		}
@@ -492,20 +445,20 @@ void CHud::RenderWarmupTimer()
 
 		if(LargeTimer)
 		{
-			s_Cursor.MoveTo(150 * Graphics()->ScreenAspect(), 50);
+			s_Cursor.MoveTo(150 * Graphics()->ScreenAspect(), 33);
 			s_Cursor.m_Align = TEXTALIGN_TC;
-			s_Cursor.m_LineSpacing = 5.0f;
+			s_Cursor.m_LineSpacing = 1.0f;
 
-			s_Cursor.m_FontSize = 20.0f;
+			s_Cursor.m_FontSize = 11.0f;
 			TextRender()->TextDeferred(&s_Cursor, pText, -1);
-			s_Cursor.m_FontSize = 16.0f;
+			s_Cursor.m_FontSize = 8.0f;
 			TextRender()->TextNewline(&s_Cursor);
 			TextRender()->TextDeferred(&s_Cursor, aBuf, -1);
 			TextRender()->DrawTextOutlined(&s_Cursor);
 		}
 		else
 		{
-			s_Cursor.MoveTo(10, 45);
+			s_Cursor.MoveTo(8, 31);
 			s_Cursor.m_Align = TEXTALIGN_TL;
 			s_Cursor.m_LineSpacing = 1.0f;
 			
@@ -633,7 +586,7 @@ void CHud::RenderCursor()
 
 	// render cursor
 	RenderTools()->SelectSprite(g_pData->m_Weapons.m_aId[maximum(0, m_pClient->m_Snap.m_pLocalCharacter->m_Weapon%NUM_WEAPONS)].m_pSpriteCursor);
-	float CursorSize = 64;
+	float CursorSize = 43;
 	RenderTools()->DrawSprite(m_pClient->m_pControls->m_TargetPos.x, m_pClient->m_pControls->m_TargetPos.y, CursorSize);
 	Graphics()->QuadsEnd();
 }
@@ -709,71 +662,133 @@ void CHud::RenderNinjaBar(float x, float y, float Progress)
 
 void CHud::RenderHealthAndAmmo(const CNetObj_Character *pCharacter)
 {
-	if(!pCharacter)
+	if(!pCharacter || pCharacter->m_Weapon < 0 || pCharacter->m_Weapon >= NUM_WEAPONS)
 		return;
 
-	float x = 5;
-	float y = 5;
-	int i;
-	IGraphics::CQuadItem Array[10];
+	const int Weapon = pCharacter->m_Weapon;
+	const bool Own = pCharacter == m_pClient->m_Snap.m_pLocalCharacter;
+	const float Scale = minimum(Config()->m_ClHudScale / 100.0f, m_Width / 362.0f);
+	const float Width = m_Width / Scale;
+	const float Bottom = (m_Height - (Own ? 5 : 20)) / Scale;
+	Graphics()->MapScreen(0, 0, Width, m_Height / Scale);
+	const vec4 Panel(0.02f,0.05f,0.11f,0.9f);
+	const vec4 Cyan(0.2f,0.96f,0.89f,1);
+	char aBuf[64];
+	CUIRect Life = {6, Bottom-25, 80, 25};
+	Life.Draw(Panel, 4);
+	for(int i = 0; i < 2; ++i)
+	{
+		const int Value = i ? pCharacter->m_Armor : pCharacter->m_Health;
+		const float Y = Life.y + 7 + i*11;
+		Graphics()->TextureSet(g_pData->m_aImages[IMAGE_GAME].m_Id);
+		Graphics()->QuadsBegin();
+		RenderTools()->SelectSprite(i ? SPRITE_ARMOR_FULL : SPRITE_HEALTH_FULL);
+		IGraphics::CQuadItem Icon(14, Y, 9, 9);
+		Graphics()->QuadsDraw(&Icon, 1);
+		Graphics()->QuadsEnd();
+		CUIRect Number = {19, Y-5, 14, 10};
+		str_format(aBuf, sizeof(aBuf), "%d", Value);
+		UI()->DoLabel(&Number, aBuf, 8, TEXTALIGN_MC);
+		CUIRect Bar = {35, Y-2, 46, 4};
+		Bar.Draw(vec4(0.15f,0.22f,0.31f,1), 1);
+		if(Value > 0)
+		{
+			Bar.w *= minimum(Value, 10)/10.0f;
+			Bar.Draw(i ? Cyan : vec4(1,0.29f,0.4f,1), 1);
+		}
+	}
 
-	Graphics()->TextureSet(g_pData->m_aImages[IMAGE_GAME].m_Id);
-	Graphics()->WrapClamp();
+	unsigned Visible = 1u << Weapon;
+	if(Own && Client()->State() != IClient::STATE_DEMOPLAYBACK)
+	{
+		Visible |= m_KnownWeapons;
+		// Default game controller grants these at spawn. Mods may use other loadouts.
+		if(m_pClient->m_ServerMode != CGameClient::SERVERMODE_MOD)
+		{
+			Visible |= (1u<<WEAPON_HAMMER) | (1u<<WEAPON_GUN);
+			if(m_pClient->m_GameInfo.m_GameFlags&GAMEFLAG_SURVIVAL)
+				Visible |= (1u<<WEAPON_SHOTGUN) | (1u<<WEAPON_GRENADE) | (1u<<WEAPON_LASER);
+		}
+	}
+	int Count = 0;
+	for(int i = 0; i < NUM_WEAPONS; ++i)
+		if(Visible & (1u<<i))
+			++Count;
+	// Resolve bindings only after a configuration change, not for every frame.
+	static unsigned s_BindRevision = 0;
+	static char s_aaKeys[NUM_WEAPONS][64];
+	CBinds *pBinds = m_pClient->m_pBinds;
+	if(s_BindRevision != pBinds->Revision())
+	{
+		for(int i = 0; i < WEAPON_NINJA; ++i)
+		{
+			char aCommand[24];
+			str_format(aCommand, sizeof(aCommand), "+weapon%d", i+1);
+			int Key, Modifier;
+			pBinds->GetKeyID(aCommand, Key, Modifier);
+			if(Key < KEY_LAST)
+				pBinds->GetKey(aCommand, s_aaKeys[i], sizeof(s_aaKeys[i]), Key, Modifier);
+			else
+				s_aaKeys[i][0] = 0;
+		}
+		s_BindRevision = pBinds->Revision();
+	}
+	float X = Width/2 - Count*14;
+	for(int i = 0; i < NUM_WEAPONS; ++i)
+	{
+		if(!(Visible & (1u<<i)))
+			continue;
+		CUIRect Slot = {X+1, Bottom-25, 26, 25};
+		Slot.Draw(i == Weapon ? vec4(0.04f,0.36f,0.39f,0.95f) : Panel, 3);
+		if(i == Weapon)
+		{
+			CUIRect Mark = {X+5, Bottom-1.5f, 18, 1.5f};
+			Mark.Draw(Cyan, 0.6f);
+		}
+		Graphics()->TextureSet(g_pData->m_aImages[IMAGE_GAME].m_Id);
+		Graphics()->QuadsBegin();
+		RenderTools()->SelectSprite(g_pData->m_Weapons.m_aId[i].m_pSpriteBody);
+		RenderTools()->DrawSprite(X+14, Bottom-16, 21);
+		Graphics()->QuadsEnd();
+		if(Own && i != WEAPON_NINJA)
+		{
+			Slot.y += 14;
+			Slot.h = 9;
+			const float KeyWidth = maximum(1.0f, TextRender()->TextWidth(6, s_aaKeys[i], -1));
+			UI()->DoLabel(&Slot, s_aaKeys[i], minimum(6.0f, 6.0f*Slot.w/KeyWidth), TEXTALIGN_MC, Slot.w, false);
+		}
+		X += 28;
+	}
 
-	Graphics()->QuadsBegin();
-	Graphics()->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
-
-	// render ammo
-	if(pCharacter->m_Weapon == WEAPON_NINJA)
+	if(Weapon == WEAPON_NINJA)
 	{
 		const int Max = g_pData->m_Weapons.m_Ninja.m_Duration * Client()->GameTickSpeed() / 1000;
-		float NinjaProgress = clamp(pCharacter->m_AmmoCount-Client()->GameTick(), 0, Max) / (float)Max;
-		RenderNinjaBar(x, y+24.f, NinjaProgress);
+		Graphics()->TextureSet(g_pData->m_aImages[IMAGE_GAME].m_Id);
+		Graphics()->QuadsBegin();
+		RenderNinjaBar(Width-126, Bottom-41, (pCharacter->m_AmmoCount-Client()->GameTick())/(float)Max);
+		Graphics()->QuadsEnd();
 	}
 	else
 	{
-		RenderTools()->SelectSprite(g_pData->m_Weapons.m_aId[maximum(0, pCharacter->m_Weapon%NUM_WEAPONS)].m_pSpriteProj);
-		if(pCharacter->m_Weapon == WEAPON_GRENADE)
-		{
-			for(i = 0; i < minimum(pCharacter->m_AmmoCount, 10); i++)
-				Array[i] = IGraphics::CQuadItem(x+1+i*12, y+24, 10, 10);
-		}
+		CUIRect Ammo = {Width-76, Bottom-25, 70, 25};
+		Ammo.Draw(Panel, 4);
+		if(Weapon == WEAPON_HAMMER && pCharacter->m_AmmoCount <= 0 && m_pClient->m_ServerMode != CGameClient::SERVERMODE_MOD)
+			UI()->DoLabel(&Ammo, Localize("Unlimited"), 9, TEXTALIGN_MC, Ammo.w, false);
 		else
 		{
-			for(i = 0; i < minimum(pCharacter->m_AmmoCount, 10); i++)
-				Array[i] = IGraphics::CQuadItem(x+i*12, y+24, 12, 12);
+			Graphics()->TextureSet(g_pData->m_aImages[IMAGE_GAME].m_Id);
+			Graphics()->QuadsBegin();
+			RenderTools()->SelectSprite(g_pData->m_Weapons.m_aId[Weapon].m_pSpriteProj);
+			IGraphics::CQuadItem Icon(Ammo.x+18, Ammo.y+12, 18, 18);
+			Graphics()->QuadsDraw(&Icon, 1);
+			Graphics()->QuadsEnd();
+			Ammo.x += 22;
+			Ammo.w -= 22;
+			str_format(aBuf, sizeof(aBuf), "%d", pCharacter->m_AmmoCount);
+			UI()->DoLabel(&Ammo, aBuf, 14, TEXTALIGN_MC);
 		}
-		Graphics()->QuadsDrawTL(Array, i);
 	}
-
-	int h = 0;
-
-	// render health
-	RenderTools()->SelectSprite(SPRITE_HEALTH_FULL);
-	for(; h < minimum(pCharacter->m_Health, 10); h++)
-		Array[h] = IGraphics::CQuadItem(x+h*12,y,12,12);
-	Graphics()->QuadsDrawTL(Array, h);
-
-	i = 0;
-	RenderTools()->SelectSprite(SPRITE_HEALTH_EMPTY);
-	for(; h < 10; h++)
-		Array[i++] = IGraphics::CQuadItem(x+h*12,y,12,12);
-	Graphics()->QuadsDrawTL(Array, i);
-
-	// render armor meter
-	h = 0;
-	RenderTools()->SelectSprite(SPRITE_ARMOR_FULL);
-	for(; h < minimum(pCharacter->m_Armor, 10); h++)
-		Array[h] = IGraphics::CQuadItem(x+h*12,y+12,12,12);
-	Graphics()->QuadsDrawTL(Array, h);
-
-	i = 0;
-	RenderTools()->SelectSprite(SPRITE_ARMOR_EMPTY);
-	for(; h < 10; h++)
-		Array[i++] = IGraphics::CQuadItem(x+h*12,y+12,12,12);
-	Graphics()->QuadsDrawTL(Array, i);
-	Graphics()->QuadsEnd();
-	Graphics()->WrapNormal();
+	Graphics()->MapScreen(0, 0, m_Width, m_Height);
 }
 
 void CHud::RenderSpectatorHud()
@@ -957,7 +972,13 @@ void CHud::RenderLocalTime(float x)
 
 void CHud::OnMessage(int MsgType, void *pRawMsg)
 {
-	if(MsgType == NETMSGTYPE_SV_CHECKPOINT)
+	if(MsgType == NETMSGTYPE_SV_WEAPONPICKUP)
+	{
+		const int Weapon = ((CNetMsg_Sv_WeaponPickup *)pRawMsg)->m_Weapon;
+		if(Weapon >= 0 && Weapon < NUM_WEAPONS && Weapon != WEAPON_NINJA)
+			m_KnownWeapons |= 1u << Weapon;
+	}
+	else if(MsgType == NETMSGTYPE_SV_CHECKPOINT)
 	{
 		CNetMsg_Sv_Checkpoint *pMsg = (CNetMsg_Sv_Checkpoint *)pRawMsg;
 		m_CheckpointDiff = pMsg->m_Diff;
@@ -976,6 +997,12 @@ void CHud::OnRender()
 {
 	if(!m_pClient->m_Snap.m_pGameData)
 		return;
+
+	const auto *pLocal = m_pClient->m_Snap.m_pLocalCharacter;
+	if(!pLocal)
+		m_KnownWeapons = 0;
+	else if(pLocal->m_Weapon >= 0 && pLocal->m_Weapon < NUM_WEAPONS && pLocal->m_Weapon != WEAPON_NINJA)
+		m_KnownWeapons |= 1u << pLocal->m_Weapon;
 
 	// dont render hud if the menu is active
 	if(m_pClient->m_pMenus->IsActive())
@@ -1025,7 +1052,7 @@ void CHud::OnRender()
 			RenderConnectionWarning();
 		RenderTeambalanceWarning();
 		RenderVoting();
-		RenderLocalTime((m_Width/7)*3);
+		RenderLocalTime(36);
 	}
 	RenderCursor();
 }

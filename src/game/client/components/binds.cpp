@@ -27,6 +27,7 @@ const char CBinds::s_aaDefaultBindValues[][32] = {
 
 CBinds::CBinds()
 {
+	m_Revision = 1;
 	mem_zero(m_aaaKeyBindings, sizeof(m_aaaKeyBindings));
 	m_SpecialBinds.m_pBinds = this;
 }
@@ -36,6 +37,7 @@ void CBinds::Bind(int KeyID, int Modifier, const char *pStr)
 	if(KeyID < 0 || KeyID >= KEY_LAST)
 		return;
 
+	++m_Revision;
 	str_copy(m_aaaKeyBindings[KeyID][Modifier], pStr, sizeof(m_aaaKeyBindings[KeyID][Modifier]));
 	char aBuf[256];
 	if(!m_aaaKeyBindings[KeyID][Modifier][0])
@@ -193,6 +195,7 @@ bool CBinds::OnInput(IInput::CEvent Event)
 
 void CBinds::UnbindAll()
 {
+	++m_Revision;
 	for(int i = 0; i < KEY_LAST; i++)
 		for(int m = 0; m < MODIFIER_COUNT; m++)
 			m_aaaKeyBindings[i][m][0] = 0;

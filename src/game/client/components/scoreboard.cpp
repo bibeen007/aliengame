@@ -65,7 +65,7 @@ void CScoreboard::RenderGoals(float x, float y, float w)
 
 	Graphics()->BlendNormal();
 	CUIRect Rect = {x, y, w, h};
-	Rect.Draw(vec4(0.0f, 0.0f, 0.0f, 0.25f));
+	Rect.Draw(vec4(0.025f, 0.055f, 0.12f, 0.78f));
 
 	// render goals
 	static CTextCursor s_Cursor(12.0f);
@@ -179,7 +179,7 @@ float CScoreboard::RenderSpectators(float x, float y, float w)
 	float RectHeight = 3*h+((minimum(Lines, MaxLines)-1) * (FontSize + 3.0f));
 	Graphics()->BlendNormal();
 	CUIRect Rect = {x, y, w, RectHeight};
-	Rect.Draw(vec4(0.0f, 0.0f, 0.0f, 0.25f));
+	Rect.Draw(vec4(0.025f, 0.055f, 0.12f, 0.78f));
 
 	// headline
 	s_LabelCursor.MoveTo(TextStartX, TextStartY);
@@ -247,9 +247,9 @@ float CScoreboard::RenderScoreboard(float x, float y, float w, int Team, const c
 	Graphics()->BlendNormal();
 	vec4 Color;
 	if(Team == TEAM_RED && m_pClient->m_GameInfo.m_GameFlags&GAMEFLAG_TEAMS)
-		Color = vec4(0.975f, 0.17f, 0.17f, 0.75f);
+		Color = vec4(0.54f,0.08f,0.19f,0.94f);
 	else if(Team == TEAM_BLUE)
-		Color = vec4(0.17f, 0.46f, 0.975f, 0.75f);
+		Color = vec4(0.04f,0.28f,0.57f,0.94f);
 	else
 		Color = vec4(0.0f, 0.0f, 0.0f, 0.5f);
 	CUIRect Rect = {x, y, w, HeadlineHeight};
@@ -365,17 +365,17 @@ float CScoreboard::RenderScoreboard(float x, float y, float w, int Team, const c
 	Graphics()->BlendNormal();
 	{
 		CUIRect Rect = {x, y, w, LineHeight*(PlayerLines+1)};
-		Rect.Draw(vec4(0.0f, 0.0f, 0.0f, 0.25f));
+		Rect.Draw(vec4(0.025f, 0.055f, 0.12f, 0.78f));
 	}
 	if(PlayerLines)
 	{
 		CUIRect Rect = {x, y+LineHeight, w, LineHeight*(PlayerLines)};
-		Rect.Draw(vec4(0.0f, 0.0f, 0.0f, 0.25f));
+		Rect.Draw(vec4(0.025f, 0.055f, 0.12f, 0.78f));
 	}
 
 	s_Cursor.m_FontSize = HeadlineFontsize;
 	s_Cursor.m_Align = TEXTALIGN_RIGHT;
-	TextRender()->TextColor(CUI::ms_TransparentTextColor);
+	TextRender()->TextColor(0.76f,0.88f,1,1);
 	s_Cursor.Reset();
 	s_Cursor.MoveTo(PingOffset+PingLength, y+Spacing);
 	TextRender()->TextOutlined(&s_Cursor, Localize("Ping"), -1);
@@ -389,11 +389,12 @@ float CScoreboard::RenderScoreboard(float x, float y, float w, int Team, const c
 	s_Cursor.m_Align = TEXTALIGN_CENTER;
 	s_Cursor.Reset();
 	s_Cursor.MoveTo(ClanOffset+ClanLength/2, y+Spacing);
-	TextRender()->TextOutlined(&s_Cursor, Localize("Clan"), -1);
+	const bool ShowCaptures = (m_pClient->m_GameInfo.m_GameFlags & GAMEFLAG_FLAGS) != 0;
+	TextRender()->TextOutlined(&s_Cursor, ShowCaptures ? Localize("Captures") : Localize("Clan"), -1);
 
 	if(!Race)
 	{
-		TextRender()->TextColor(CUI::ms_TransparentTextColor);
+		TextRender()->TextColor(0.76f,0.88f,1,1);
 		s_Cursor.Reset();
 		s_Cursor.MoveTo(KillOffset+KillLength/2, y+Spacing);
 		TextRender()->TextOutlined(&s_Cursor, "K", -1);
@@ -558,7 +559,7 @@ float CScoreboard::RenderScoreboard(float x, float y, float w, int Team, const c
 			if(HighlightedLine)
 			{
 				CUIRect Rect = {x, y, w, LineHeight};
-				Rect.Draw(vec4(1.0f, 1.0f, 1.0f, 0.75f*ColorAlpha));
+				Rect.Draw(vec4(0.25f, 0.95f, 0.89f, 0.9f*ColorAlpha));
 
 				// make color for own entry black
 				TextColor = vec3(0.0f, 0.0f, 0.0f);
@@ -572,7 +573,7 @@ float CScoreboard::RenderScoreboard(float x, float y, float w, int Team, const c
 			TextRender()->TextSecondaryColor(OutlineColor.r, OutlineColor.g, OutlineColor.b, OutlineColor.a);
 
 			// ping
-			TextRender()->TextColor(TextColor.r, TextColor.g, TextColor.b, 0.5f*ColorAlpha);
+			TextRender()->TextColor(TextColor.r, TextColor.g, TextColor.b, 0.85f*ColorAlpha);
 			str_format(aBuf, sizeof(aBuf), "%d", clamp(pInfo->m_pPlayerInfo->m_Latency, 0, 999));
 
 			s_Cursor.Reset();
@@ -654,17 +655,26 @@ float CScoreboard::RenderScoreboard(float x, float y, float w, int Team, const c
 			TextRender()->TextColor(TextColor.r, TextColor.g, TextColor.b, ColorAlpha);
 			TextRender()->TextSecondaryColor(OutlineColor.r, OutlineColor.g, OutlineColor.b, OutlineColor.a);
 
-			// clan
+			// Use the optional column for observed CTF captures.
 			s_Cursor.Reset();
 			s_Cursor.MoveTo(ClanOffset+ClanLength/2, y+Spacing);
 			s_Cursor.m_Align = TEXTALIGN_CENTER;
 			s_Cursor.m_MaxWidth = ClanLength;
-			TextRender()->TextOutlined(&s_Cursor, m_pClient->m_aClients[pInfo->m_ClientID].m_aClan, -1);
+			if(ShowCaptures)
+			{
+				if(m_pClient->m_LocalClientID != pInfo->m_ClientID || !Config()->m_ClHideSelfScore)
+				{
+					str_format(aBuf, sizeof(aBuf), "%d", m_pClient->m_pStats->GetPlayerStats(pInfo->m_ClientID)->m_FlagCaptures);
+					TextRender()->TextOutlined(&s_Cursor, aBuf, -1);
+				}
+			}
+			else
+				TextRender()->TextOutlined(&s_Cursor, m_pClient->m_aClients[pInfo->m_ClientID].m_aClan, -1);
 
 			if(!Race && !(m_pClient->m_LocalClientID == pInfo->m_ClientID && Config()->m_ClHideSelfScore))
 			{
 				// K
-				TextRender()->TextColor(TextColor.r, TextColor.g, TextColor.b, 0.5f*ColorAlpha);
+				TextRender()->TextColor(TextColor.r, TextColor.g, TextColor.b, 0.85f*ColorAlpha);
 				str_format(aBuf, sizeof(aBuf), "%d", clamp(m_pClient->m_pStats->GetPlayerStats(pInfo->m_ClientID)->m_Kills, 0, 999));
 				s_Cursor.Reset();
 				s_Cursor.MoveTo(KillOffset+KillLength/2, y+Spacing);

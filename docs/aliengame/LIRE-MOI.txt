@@ -1,0 +1,52 @@
+AlienGame — mission 005 sur Teeworlds 0.7.5 pour Windows x64
+
+Extraire tout le ZIP dans un dossier. Lancer teeworlds.exe en conservant les
+DLL et le dossier data à côté. Le jeu utilise le profil Teeworlds existant
+dans %APPDATA% pour les réglages. Aucun compilateur requis.
+
+Choisir la langue et le pseudo au premier démarrage. Dans Personnage,
+sélectionner Volt, Rift, Cortex ou Vesper. Pour une partie privée, utiliser
+Jouer > Réseau local et saisir l’adresse du serveur. Valider avec Entrée.
+
+Pour s’entraîner, lancer Training.bat dans le dossier extrait. Garder cette
+fenêtre ouverte puis choisir Entraînement > Rejoindre en local. Le serveur
+écoute uniquement sur ce PC au port 8303. Fermer sa fenêtre après la session.
+Ne pas lancer les deux scripts simultanément.
+
+Pour essayer directement la nouvelle carte, lancer Alien-Outpost.bat après
+extraction du ZIP. Il ouvre le serveur CTF local puis connecte le client.
+Le port local 8303 doit être libre. Fermer le serveur après avoir joué.
+Pour un premier lancement, terminer d’abord l’accueil dans teeworlds.exe.
+
+Rail turquoise continu = ancrage. Hachures orange et noires = aucun ancrage.
+Crâne rose = zone mortelle. Les grandes bannières marquent les bases.
+
+Autre possibilité, démarrer le serveur dans PowerShell depuis ce dossier.
+
+.\teeworlds_srv.exe "bindaddr 127.0.0.1" "sv_register 0" "sv_gametype ctf" "sv_map alien_outpost"
+
+Garder cette fenêtre ouverte. Lancer teeworlds.exe, ouvrir la console avec
+F1, saisir connect 127.0.0.1:8303 et valider avec Entrée. Fermer la console
+avec F1. Fermer la fenêtre du serveur après avoir quitté la partie.
+
+Alien Outpost reprend la géométrie et les entités de ctf5, par les
+contributeurs de Teeworlds, sous CC BY-SA 3.0. Le décor, les textures
+et les groupes de parallaxe ont été remplacés pour AlienGame avec
+assistance générative. Adaptation et ressources ao_* sous CC BY-SA 3.0.
+https://github.com/teeworlds/teeworlds-maps
+Le moteur Teeworlds 0.7.5 est l’œuvre de Magnus Auvinen et de ses
+contributeurs. Les personnages, l’arsenal et le fond de menu AlienGame
+ont été réalisés avec assistance générative. Les graphismes d’origine
+restent disponibles dans les ressources, avec leurs mentions de licence.
+
+Sources et crédits
+https://github.com/bibeen007/aliengame
+https://www.teeworlds.com/
+Consulter license.txt, les notices de data et le dossier licences.
+Les cartes, images, sons et traductions d’origine sont sous CC BY-SA 3.0.
+https://creativecommons.org/licenses/by-sa/3.0/
+Les polices ont leurs propres conditions dans data/fonts/LICENSE.
+Le client utilise SDL 2 (https://libsdl.org/) et FreeType.
+Ce logiciel repose en partie sur le travail de l’équipe FreeType.
+Portions of this software are copyright © The FreeType Project
+(www.freetype.org). All rights reserved.

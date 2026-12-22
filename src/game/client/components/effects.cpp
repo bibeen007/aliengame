@@ -61,6 +61,17 @@ void CEffects::DamageIndicator(vec2 Pos, int Amount, float Angle, int ClientID)
 		return;
 	}
 
+	// Damage events give the source angle but no weapon or wall contact.
+	CParticle Spark;
+	Spark.SetDefault();
+	Spark.m_Spr = SPRITE_PART_BALL;
+	Spark.m_Pos = Pos + direction(Angle) * 16.0f;
+	Spark.m_Rot = Angle;
+	Spark.m_LifeSpan = 0.095f;
+	Spark.m_StartSize = 25.0f;
+	Spark.m_EndSize = 0;
+	m_pClient->m_pParticles->Add(CParticles::GROUP_EXPLOSIONS, &Spark);
+
 	m_aDamageTaken[ClientID]++;
 
 	// create healthmod indicator
@@ -115,11 +126,11 @@ void CEffects::SmokeTrail(vec2 Pos, vec2 Vel)
 
 	CParticle p;
 	p.SetDefault();
-	p.m_Spr = SPRITE_PART_SMOKE;
+	p.m_Spr = SPRITE_PART_EMBER;
 	p.m_Pos = Pos;
 	p.m_Vel = Vel + RandomDir()*50.0f;
-	p.m_LifeSpan = 0.5f + random_float()*0.5f;
-	p.m_StartSize = 12.0f + random_float()*8;
+	p.m_LifeSpan = 0.12f + random_float()*0.06f;
+	p.m_StartSize = 13.0f + random_float()*5;
 	p.m_EndSize = 0;
 	p.m_Friction = 0.7f;
 	p.m_Gravity = random_float()*-500.0f;
@@ -155,7 +166,7 @@ void CEffects::BulletTrail(vec2 Pos)
 	p.SetDefault();
 	p.m_Spr = SPRITE_PART_BALL;
 	p.m_Pos = Pos;
-	p.m_LifeSpan = 0.25f + random_float()*0.25f;
+	p.m_LifeSpan = 0.085f + random_float()*0.04f;
 	p.m_StartSize = 8.0f;
 	p.m_EndSize = 0;
 	p.m_Friction = 0.7f;
@@ -164,21 +175,21 @@ void CEffects::BulletTrail(vec2 Pos)
 
 void CEffects::PlayerSpawn(vec2 Pos)
 {
-	for(int i = 0; i < 32; i++)
+	for(int i = 0; i < 7; i++)
 	{
 		CParticle p;
 		p.SetDefault();
 		p.m_Spr = SPRITE_PART_SHELL;
 		p.m_Pos = Pos;
-		p.m_Vel = RandomDir() * (powf(random_float(), 3)*600.0f);
-		p.m_LifeSpan = 0.3f + random_float()*0.3f;
-		p.m_StartSize = 64.0f + random_float()*32;
+		p.m_Vel = RandomDir() * (powf(random_float(), 3)*420.0f);
+		p.m_LifeSpan = 0.18f + random_float()*0.12f;
+		p.m_StartSize = i == 0 ? 76.0f : 28.0f;
 		p.m_EndSize = 0;
 		p.m_Rot = random_float()*pi*2;
 		p.m_Rotspeed = random_float();
 		p.m_Gravity = random_float()*-400.0f;
 		p.m_Friction = 0.7f;
-		p.m_Color = vec4(0xb5/255.0f, 0x50/255.0f, 0xcb/255.0f, 1.0f);
+		p.m_Color = vec4(1, 1, 1, 0.66f);
 		m_pClient->m_pParticles->Add(CParticles::GROUP_GENERAL, &p);
 
 	}
@@ -212,15 +223,15 @@ void CEffects::PlayerDeath(vec2 Pos, int ClientID)
 		}
 	}
 
-	for(int i = 0; i < 64; i++)
+	for(int i = 0; i < 24; i++)
 	{
 		CParticle p;
 		p.SetDefault();
 		p.m_Spr = SPRITE_PART_SPLAT01 + (random_int()%3);
 		p.m_Pos = Pos;
 		p.m_Vel = RandomDir() * ((random_float()+0.1f)*900.0f);
-		p.m_LifeSpan = 0.3f + random_float()*0.3f;
-		p.m_StartSize = 24.0f + random_float()*16;
+		p.m_LifeSpan = 0.21f + random_float()*0.15f;
+		p.m_StartSize = 19.0f + random_float()*10;
 		p.m_EndSize = 0;
 		p.m_Rot = random_float()*pi*2;
 		p.m_Rotspeed = (random_float()-0.5f) * pi;
@@ -251,26 +262,27 @@ void CEffects::Explosion(vec2 Pos)
 	p.SetDefault();
 	p.m_Spr = SPRITE_PART_EXPL01;
 	p.m_Pos = Pos;
-	p.m_LifeSpan = 0.4f;
+	p.m_LifeSpan = 0.22f;
+	p.m_Color.a = 0.78f;
 	p.m_StartSize = 150.0f;
 	p.m_EndSize = 0;
 	p.m_Rot = random_float()*pi*2;
 	m_pClient->m_pParticles->Add(CParticles::GROUP_EXPLOSIONS, &p);
 
-	// add the smoke
-	for(int i = 0; i < 24; i++)
+	// add sparks
+	for(int i = 0; i < 12; i++)
 	{
 		CParticle p;
 		p.SetDefault();
-		p.m_Spr = SPRITE_PART_SMOKE;
+		p.m_Spr = SPRITE_PART_EMBER;
 		p.m_Pos = Pos;
 		p.m_Vel = RandomDir() * ((1.0f + random_float()*0.2f) * 1000.0f);
-		p.m_LifeSpan = 0.5f + random_float()*0.4f;
-		p.m_StartSize = 32.0f + random_float()*8;
+		p.m_LifeSpan = 0.16f + random_float()*0.10f;
+		p.m_StartSize = 18.0f + random_float()*10;
 		p.m_EndSize = 0;
 		p.m_Gravity = random_float()*-800.0f;
 		p.m_Friction = 0.4f;
-		p.m_Color = mix(vec4(0.75f,0.75f,0.75f,1.0f), vec4(0.5f,0.5f,0.5f,1.0f), random_float());
+		p.m_Color = vec4(1, 1, 1, 0.8f);
 		m_pClient->m_pParticles->Add(CParticles::GROUP_GENERAL, &p);
 	}
 }
@@ -283,8 +295,8 @@ void CEffects::HammerHit(vec2 Pos)
 	p.SetDefault();
 	p.m_Spr = SPRITE_PART_HIT01;
 	p.m_Pos = Pos;
-	p.m_LifeSpan = 0.3f;
-	p.m_StartSize = 120.0f;
+	p.m_LifeSpan = 0.16f;
+	p.m_StartSize = 82.0f;
 	p.m_EndSize = 0;
 	p.m_Rot = random_float()*pi*2;
 	m_pClient->m_pParticles->Add(CParticles::GROUP_EXPLOSIONS, &p);

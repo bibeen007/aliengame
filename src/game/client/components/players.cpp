@@ -73,7 +73,13 @@ void CPlayers::RenderHook(
 		IGraphics::CQuadItem QuadItem(HookPos.x, HookPos.y, 24,16);
 		Graphics()->QuadsDraw(&QuadItem, 1);
 
-		// render chain
+		// Highlight the actual attachment, including predicted hooks.
+		if(Player.m_HookState == HOOK_GRABBED)
+		{
+			RenderTools()->SelectSprite(SPRITE_STAR1);
+			RenderTools()->DrawSprite(HookPos.x, HookPos.y, Prev.m_HookState == HOOK_GRABBED ? 13.0f : 28.0f);
+		}
+
 		RenderTools()->SelectSprite(SPRITE_HOOK_CHAIN);
 		IGraphics::CQuadItem aArray[1024];
 		int i = 0;
@@ -215,17 +221,20 @@ void CPlayers::RenderPlayer(
 			// Static position for hammer
 			p = Position + vec2(State.GetAttach()->m_X, State.GetAttach()->m_Y);
 			p.y += g_pData->m_Weapons.m_aId[Weapon].m_Offsety;
-			// if attack is under way, bash stuffs
+			const float Swing = -pi/2 + (Direction.x < 0 ? -1 : 1) * State.GetAttach()->m_Angle*pi*2;
+			Graphics()->QuadsSetRotation(Swing);
 			if(Direction.x < 0)
-			{
-				Graphics()->QuadsSetRotation(-pi/2-State.GetAttach()->m_Angle*pi*2);
 				p.x -= g_pData->m_Weapons.m_aId[Weapon].m_Offsetx;
-			}
-			else
-			{
-				Graphics()->QuadsSetRotation(-pi/2+State.GetAttach()->m_Angle*pi*2);
-			}
 			RenderTools()->DrawSprite(p.x, p.y, g_pData->m_Weapons.m_aId[Weapon].m_VisualSize);
+
+			const float Phase = (Client()->GameTick() - Player.m_AttackTick + s_LastIntraTick) / 7.0f;
+			if(Player.m_AttackTick > 0 && Phase >= 0 && Phase < 1)
+			{
+				const vec2 Core = p + direction(Swing) * 25.0f;
+				Graphics()->SetColor(1, 1, 1, 0.68f * sinf(Phase*pi));
+				RenderTools()->SelectSprite(SPRITE_FLUX_ARC);
+				RenderTools()->DrawSprite(Core.x, Core.y, 86.0f);
+			}
 		}
 		else if(Player.m_Weapon == WEAPON_NINJA)
 		{
@@ -273,7 +282,18 @@ void CPlayers::RenderPlayer(
 			RenderTools()->DrawSprite(p.x, p.y, g_pData->m_Weapons.m_aId[Weapon].m_VisualSize);
 		}
 
-		if(Player.m_Weapon == WEAPON_GUN || Player.m_Weapon == WEAPON_SHOTGUN)
+		if(Player.m_Weapon == WEAPON_GRENADE)
+		{
+			const float Phase = (Client()->GameTick() - Player.m_AttackTick + s_LastIntraTick) / 4.0f;
+			if(Player.m_AttackTick > 0 && Phase >= 0 && Phase < 1)
+			{
+				const vec2 Muzzle = p + Direction * 56.0f;
+				Graphics()->SetColor(1, 1, 1, 1.0f - Phase);
+				RenderTools()->SelectSprite(SPRITE_FLUX_FLASH, Direction.x < 0 ? SPRITE_FLAG_FLIP_Y : 0);
+				RenderTools()->DrawSprite(Muzzle.x, Muzzle.y, 40.0f);
+			}
+		}
+		else if(Player.m_Weapon == WEAPON_GUN || Player.m_Weapon == WEAPON_SHOTGUN)
 		{
 			// check if we're firing stuff
 			if(g_pData->m_Weapons.m_aId[Weapon].m_NumSpriteMuzzles)
@@ -383,6 +403,7 @@ void CPlayers::OnRender()
 			if(Skin != -1)
 			{
 				const CSkins::CSkin *pNinja = m_pClient->m_pSkins->Get(Skin);
+				s_aRenderInfo[i].m_Alien = false;
 				for(int p = 0; p < NUM_SKINPARTS; p++)
 				{
 					if(IsTeamplay)

@@ -483,6 +483,11 @@ endif()
 ########################################################################
 
 set(EXPECTED_DATA
+  aliengame/alien_outpost.map
+  arsenal/combat.png
+  arsenal/flux.png
+  arsenal/shield.json
+  arsenal/shield.png
   audio/foley_body_impact-01.wv
   audio/foley_body_impact-02.wv
   audio/foley_body_impact-03.wv
@@ -924,6 +929,10 @@ set(EXPECTED_DATA
   languages/traditional_chinese.json
   languages/turkish.json
   languages/ukrainian.json
+  mapres/ao_hull.png
+  mapres/ao_relay.png
+  mapres/ao_sky.png
+  mapres/ao_spires.png
   mapres/bg_cloud1.png
   mapres/bg_cloud2.png
   mapres/bg_cloud3.png
@@ -976,9 +985,17 @@ set(EXPECTED_DATA
   maps/readme.txt
   particles.png
   race_flag.png
+  skins/ag_cortex.json
+  skins/ag_rift.json
+  skins/ag_vesper.json
+  skins/ag_volt.json
   skins/beaver.json
   skins/bluekitty.json
   skins/bluestripe.json
+  skins/body/ag_cortex.png
+  skins/body/ag_rift.png
+  skins/body/ag_vesper.png
+  skins/body/ag_volt.png
   skins/body/bat.png
   skins/body/bear.png
   skins/body/beaver.png
@@ -1009,16 +1026,26 @@ set(EXPECTED_DATA
   skins/decoration/unimelo.png
   skins/decoration/unipento.png
   skins/default.json
+  skins/eyes/ag_focus.png
+  skins/eyes/ag_iris.png
   skins/eyes/colorable.png
   skins/eyes/negative.png
   skins/eyes/standard.png
   skins/eyes/standardreal.png
   skins/eyes/x_ninja.png
+  skins/feet/ag_cortex.png
+  skins/feet/ag_rift.png
+  skins/feet/ag_vesper.png
+  skins/feet/ag_volt.png
   skins/feet/standard.png
   skins/force.json
   skins/fox.json
   skins/greycoon.json
   skins/greyfox.json
+  skins/hands/ag_cortex.png
+  skins/hands/ag_rift.png
+  skins/hands/ag_vesper.png
+  skins/hands/ag_volt.png
   skins/hands/standard.png
   skins/hippo.json
   skins/koala.json
@@ -1104,6 +1131,7 @@ set(EXPECTED_DATA
   ui/debug_font.png
   ui/demo_buttons.png
   ui/file_icons.png
+  ui/french.json
   ui/gametypes/ctf.png
   ui/gametypes/dm.png
   ui/gametypes/lms.png
@@ -1132,6 +1160,7 @@ set(EXPECTED_DATA
   ui/menuimages/play_game.png
   ui/menuimages/settings.png
   ui/no_skinpart.png
+  ui/outpost.png
   ui/sound_icons.png
   ui/themes/auto.png
   ui/themes/heavens.png
@@ -1172,6 +1201,10 @@ set_glob(DATA GLOB_RECURSE "json;map;png;rules;ttc;ttf;txt;wv" datasrc ${EXPECTE
 
 foreach(datafile ${DATA})
   file(RELATIVE_PATH OUT ${PROJECT_SOURCE_DIR}/datasrc ${datafile})
+  # Keep local maps outside the upstream maps submodule.
+  if(OUT STREQUAL "aliengame/alien_outpost.map")
+    set(OUT "maps/alien_outpost.map")
+  endif()
   get_filename_component(DESTINATION data/${OUT} PATH)
   file(MAKE_DIRECTORY ${DESTINATION})
   file(COPY ${datafile} DESTINATION ${DESTINATION})
@@ -1725,6 +1758,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
     io.cpp
     jsonparser.cpp
     jsonwriter.cpp
+    outpost.cpp
     packer.cpp
     sorted_array.cpp
     storage.cpp
