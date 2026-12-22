@@ -1,0 +1,20 @@
+{
+	"skin": {
+		"body": {
+			"filename": "ag_vesper",
+			"custom_colors": false
+		},
+		"hands": {
+			"filename": "ag_vesper",
+			"custom_colors": false
+		},
+		"feet": {
+			"filename": "ag_vesper",
+			"custom_colors": false
+		},
+		"eyes": {
+			"filename": "ag_iris",
+			"custom_colors": false
+		}
+	}
+}

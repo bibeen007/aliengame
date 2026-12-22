@@ -1544,7 +1544,17 @@ void CMenus::RenderMenu(CUIRect Screen)
 			if(DoButton_Menu(&s_EnterButton, Localize("Enter"), 0, &BottomBar) || UI()->ConsumeHotkey(CUI::HOTKEY_ENTER))
 			{
 				if(Config()->m_PlayerName[0])
+				{
+					// Older profiles omit all default parts from settings07.cfg.
+					// Pick Volt on first launch only, without changing those defaults.
+					if(!str_comp(Config()->m_PlayerSkin, "default"))
+					{
+						int Index = m_pClient->m_pSkins->Find("ag_volt", false);
+						if(Index >= 0)
+							SelectSkin(m_pClient->m_pSkins->Get(Index));
+					}
 					m_Popup = POPUP_NONE;
+				}
 				else
 					PopupMessage(Localize("Error"), Localize("Nickname is empty."), Localize("Ok"), POPUP_FIRST_LAUNCH);
 			}

@@ -383,6 +383,7 @@ void CPlayers::OnRender()
 			if(Skin != -1)
 			{
 				const CSkins::CSkin *pNinja = m_pClient->m_pSkins->Get(Skin);
+				s_aRenderInfo[i].m_Alien = false;
 				for(int p = 0; p < NUM_SKINPARTS; p++)
 				{
 					if(IsTeamplay)

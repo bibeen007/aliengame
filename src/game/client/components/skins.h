@@ -31,6 +31,7 @@ public:
 		IGraphics::CTextureHandle m_ColorTexture;
 		vec3 m_BloodColor;
 
+		bool IsAlien() const { return str_startswith(m_aName, "ag_") != 0; }
 		bool operator<(const CSkinPart &Other) { return str_comp_nocase(m_aName, Other.m_aName) < 0; }
 	};
 

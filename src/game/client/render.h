@@ -29,6 +29,7 @@ public:
 			m_aColors[i] = vec4(1,1,1,1);
 		m_Size = 1.0f;
 		m_GotAirJump = 1;
+		m_Alien = false;
 	};
 
 	IGraphics::CTextureHandle m_aTextures[NUM_SKINPARTS];
@@ -39,6 +40,7 @@ public:
 	vec4 m_aColors[NUM_SKINPARTS];
 	float m_Size;
 	int m_GotAirJump;
+	bool m_Alien;
 };
 
 typedef void (*ENVELOPE_EVAL)(float TimeOffset, int Env, float *pChannels, void *pUser);
