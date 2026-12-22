@@ -1,5 +1,14 @@
 # Journal technique d’AlienGame
 
+## Mission 002 · personnages
+
+- Quatre personnages gratuits, 14 atlas PNG et quatre préréglages dans
+  **Paramètres → Joueur → AlienGame**. Les anciens skins restent accessibles.
+- Regard orienté, expressions et variantes rouge et bleue. Les armes, les
+  cartes, les règles et les collisions restent identiques.
+- Contrôle du format des personnages dans le paquet Windows x64.
+  [Rendu, captures, tests et limites](PERSONNAGES.md).
+
 ## Jalon 0 · préparation Windows
 
 - Import à l’identique du [dossier V1](conception/README.md), avec ses

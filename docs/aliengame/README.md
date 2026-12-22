@@ -1,10 +1,9 @@
 # AlienGame · base technique Windows x64
 
-Cette première version exécute Teeworlds 0.7.5 avec ses cartes, ses règles
-et son interface. Le [dossier de conception V1](conception/README.md) décrit
-la future alpha. Le [guide du dépôt](../../AGENTS.md) est à la racine.
-Les mentions de noms et de tâches dans la V1 datent de la conception.
-L’illustration reste dans la documentation.
+La [mission 002](PERSONNAGES.md) ajoute quatre personnages à Teeworlds 0.7.5.
+Ils sont accessibles dans **Paramètres → Joueur → AlienGame**.
+Le [dossier de conception V1](conception/README.md) décrit la future alpha.
+Le [guide du dépôt](../../AGENTS.md) est à la racine.
 
 ## Télécharger et jouer
 
@@ -46,7 +45,8 @@ Compress-Archive -Path dist\* -DestinationPath AlienGame-Windows-x64.zip
 ```
 
 GitHub compresse directement le contenu de `dist/` en une seule archive.
-Le workflow s’exécute lors des pushes sur `codex/windows-portable` et
+Le workflow s’exécute lors des pushes sur `codex/windows-portable`,
+`codex/alien-characters` et
 `master`, et lors des PR vers `master`. Le lancement manuel depuis l’interface
 est disponible une fois le workflow présent sur la branche par défaut.
 Le contrôle vérifie les fichiers x64, les ressources et le chargement des
