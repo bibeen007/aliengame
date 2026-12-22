@@ -1,10 +1,20 @@
 # Journal technique d’AlienGame
 
+## Mission 005 · interface
+
+- [Accueil et HUD](INTERFACE.md), navigation au clavier et à la souris,
+  sélecteur des quatre personnages et réglages persistants.
+- Tableau de scores CTF et menu en partie, sans pause du serveur.
+- Lancement privé avec Training.bat et accès direct au serveur local.
+- Intégration sur branche de revue des missions 002, 003 et 004.
+  Aucun changement des règles ou du protocole.
+
 ## Mission 004 · arsenal
 
 - [Atlas, animations et droits](ARSENAL.md) du marteau, de la carabine, du lance-grenades, du grappin et des effets.
 - Champ directionnel et pistes d’animation fournis sans équipement jouable.
 - Rendu client uniquement. Les armes, règles serveur et données de prédiction restent en place.
+
 ## Mission 002 · personnages
 
 - Quatre personnages gratuits, 14 atlas PNG et quatre préréglages dans
@@ -13,6 +23,7 @@
   cartes, les règles et les collisions restent identiques.
 - Contrôle du format des personnages dans le paquet Windows x64.
   [Rendu, captures, tests et limites](PERSONNAGES.md).
+
 ## Mission 003 · Alien Outpost
 
 - Carte CTF distincte basée sur la couche Game inchangée de ctf5.

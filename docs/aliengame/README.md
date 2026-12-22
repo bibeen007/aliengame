@@ -1,8 +1,8 @@
 # AlienGame · base technique Windows x64
 
-La [mission 003](OUTPOST.md) ajoute Alien Outpost, une variante CTF de test.
-Cette version exécute Teeworlds 0.7.5 avec ses cartes, ses règles
-et son interface. Le [dossier de conception V1](conception/README.md) décrit
+La [mission 005](INTERFACE.md) regroupe les [personnages](PERSONNAGES.md),
+[Alien Outpost](OUTPOST.md) et l’[arsenal](ARSENAL.md) dans une interface commune.
+Le moteur Teeworlds 0.7.5 conserve ses cartes et ses règles. Le [dossier de conception V1](conception/README.md) décrit
 la future alpha. Le [guide du dépôt](../../AGENTS.md) est à la racine.
 Les mentions de noms et de tâches dans la V1 datent de la conception.
 L’illustration reste dans la documentation.
@@ -11,7 +11,7 @@ L’illustration reste dans la documentation.
 
 1. Se connecter à GitHub et ouvrir [AlienGame Windows x64](https://github.com/bibeen007/aliengame/actions/workflows/windows-x64.yml).
 2. Choisir l’exécution **réussie** correspondant à la branche et au commit voulus.
-   Dans **Artifacts**, télécharger **AlienGame-Outpost-Windows-x64**. Le ZIP est conservé
+   Dans **Artifacts**, télécharger **AlienGame-Interface-Windows-x64**. Le ZIP est conservé
    14 jours, dans la limite de la politique du dépôt.
 3. Extraire tout le ZIP. Ouvrir le sous-dossier et lancer `teeworlds.exe`.
    Conserver les DLL, `storage.cfg` et `data/` à côté de l’exécutable.
@@ -48,7 +48,7 @@ Compress-Archive -Path dist\* -DestinationPath AlienGame-Windows-x64.zip
 ```
 
 GitHub compresse directement le contenu de `dist/` en une seule archive.
-Le workflow s’exécute lors des pushes sur `codex/alien-outpost`, `codex/windows-portable` et
+Le workflow s’exécute lors des pushes sur `codex/alien-interface`, `codex/windows-portable` et
 `master`, et lors des PR vers `master`. Le lancement manuel depuis l’interface
 est disponible une fois le workflow présent sur la branche par défaut.
 Le contrôle vérifie les fichiers x64, les ressources et le chargement des
