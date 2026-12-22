@@ -980,9 +980,17 @@ set(EXPECTED_DATA
   maps/readme.txt
   particles.png
   race_flag.png
+  skins/ag_cortex.json
+  skins/ag_rift.json
+  skins/ag_vesper.json
+  skins/ag_volt.json
   skins/beaver.json
   skins/bluekitty.json
   skins/bluestripe.json
+  skins/body/ag_cortex.png
+  skins/body/ag_rift.png
+  skins/body/ag_vesper.png
+  skins/body/ag_volt.png
   skins/body/bat.png
   skins/body/bear.png
   skins/body/beaver.png
@@ -1013,16 +1021,26 @@ set(EXPECTED_DATA
   skins/decoration/unimelo.png
   skins/decoration/unipento.png
   skins/default.json
+  skins/eyes/ag_focus.png
+  skins/eyes/ag_iris.png
   skins/eyes/colorable.png
   skins/eyes/negative.png
   skins/eyes/standard.png
   skins/eyes/standardreal.png
   skins/eyes/x_ninja.png
+  skins/feet/ag_cortex.png
+  skins/feet/ag_rift.png
+  skins/feet/ag_vesper.png
+  skins/feet/ag_volt.png
   skins/feet/standard.png
   skins/force.json
   skins/fox.json
   skins/greycoon.json
   skins/greyfox.json
+  skins/hands/ag_cortex.png
+  skins/hands/ag_rift.png
+  skins/hands/ag_vesper.png
+  skins/hands/ag_volt.png
   skins/hands/standard.png
   skins/hippo.json
   skins/koala.json

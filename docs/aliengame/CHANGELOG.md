@@ -5,6 +5,14 @@
 - [Atlas, animations et droits](ARSENAL.md) du marteau, de la carabine, du lance-grenades, du grappin et des effets.
 - Champ directionnel et pistes d’animation fournis sans équipement jouable.
 - Rendu client uniquement. Les armes, règles serveur et données de prédiction restent en place.
+## Mission 002 · personnages
+
+- Quatre personnages gratuits, 14 atlas PNG et quatre préréglages dans
+  **Paramètres → Joueur → AlienGame**. Les anciens skins restent accessibles.
+- Regard orienté, expressions et variantes rouge et bleue. Les armes, les
+  cartes, les règles et les collisions restent identiques.
+- Contrôle du format des personnages dans le paquet Windows x64.
+  [Rendu, captures, tests et limites](PERSONNAGES.md).
 
 ## Jalon 0 · préparation Windows
 
