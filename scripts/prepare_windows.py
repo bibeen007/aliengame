@@ -17,11 +17,14 @@ def check_package(folder):
         "data/fonts/SourceHanSans.ttc", "data/maps/dm1.map", "data/maps/ctf1.map",
         "data/maps/license.txt", "data/languages/license.txt", "data/languages/index.json",
     ]
-    for asset in ("audio/*.wv", "skins/*/*.png", "mapres/*.png", "ui/**/*.png", "maps/*.map"):
-        files = list((ROOT / "datasrc").glob(asset))
-        if not files:
-            raise SystemExit(f"Missing source assets: {asset}")
-        required.extend(Path("data") / path.relative_to(ROOT / "datasrc") for path in files)
+    # Compare against source assets so a missing subdirectory cannot go unnoticed.
+    assets = ROOT / "datasrc"
+    for source in assets.rglob("*"):
+        if source.suffix.lower() in {".png", ".wv", ".map", ".ttf", ".ttc", ".json"}:
+            target = folder / "data" / source.relative_to(assets)
+            if not target.is_file() or source.read_bytes() != target.read_bytes():
+                raise SystemExit(f"Missing or changed asset: {target}")
+
     for name in required:
         path = folder / name
         if not path.is_file() or not path.stat().st_size:
