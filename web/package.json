@@ -1,0 +1,13 @@
+{
+  "name": "aliengame-web",
+  "private": true,
+  "dependencies": {
+    "@fontsource/bangers": "5.3.1",
+    "@fontsource/barlow": "5.3.1",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  },
+  "type": "module"
+}

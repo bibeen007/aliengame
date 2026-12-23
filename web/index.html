@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AlienGame — Alien Outpost</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="play" viewBox="0 0 24 24"><path d="M5 3Q5 1 7 2L22 11Q23 12 22 13L7 22Q5 23 5 21Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9H7L12 4V20L7 15H3Z"/><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></symbol>
+<symbol id="screen" viewBox="0 0 24 24"><path d="M3 9V4H9M15 4H21V9M3 15V20H9M15 20H21V15"/></symbol>
+<symbol id="keys" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.1M9.5 9h.1M14 9h.1M18.5 9h.1M5 12h.1M9.5 12h.1M14 12h.1M18.5 12h.1M8 15h8"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="5"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+</defs></svg>
+<main>
+<canvas id="world" aria-label="Alien Outpost, terrain d’entraînement de Volt"></canvas>
+<section id="home">
+<div class="sky"></div><div class="land"></div><div class="shade"></div>
+<div class="dots"></div>
+<div class="hero" aria-hidden="true">
+<div class="burst"></div>
+<div class="volt">
+<div class="boot rear"></div><div id="face"></div><div class="boot fore"></div>
+<div class="fist left"></div><div class="fist right"></div>
+</div>
+</div>
+<div class="rocks"></div>
+<div class="intro">
+<div class="tag"><span></span> ALIEN OUTPOST</div>
+<h1 aria-label="AlienGame"><span>Alien</span><em>Game</em></h1>
+<div class="mode">ENTRAÎNEMENT SOLO</div>
+<div class="row">
+<button class="primary" id="start" disabled><svg><use href="#play"/></svg><span>Chargement…</span></button>
+<button id="help"><svg><use href="#keys"/></svg>Commandes</button>
+</div>
+</div>
+<footer><span>PROTOTYPE WEB &nbsp; / &nbsp; 006</span><button id="credits">Crédits</button></footer>
+</section>
+<section id="hud" hidden>
+<div class="meter" title="Sauts disponibles"><b>VOLT</b><i id="jump1"></i><i id="jump2"></i></div>
+<div id="hint">Vise un rail turquoise et maintiens le clic droit pour t’accrocher.</div>
+<div id="touch">
+<button data-key="KeyA" aria-label="Aller à gauche">◀</button>
+<button data-key="KeyD" aria-label="Aller à droite">▶</button>
+<button data-key="Space" aria-label="Sauter">↑</button>
+</div>
+<div id="sight"></div>
+</section>
+<nav>
+<button id="retry" hidden title="Retour au départ (R)" aria-label="Retour au départ"><svg><use href="#reset"/></svg></button>
+<button id="audio" aria-label="Son" title="Son (M)" aria-pressed="true"><svg><use href="#speaker"/></svg></button>
+<button id="fullscreen" title="Plein écran (F)" aria-label="Plein écran"><svg><use href="#screen"/></svg></button>
+<button id="pauseButton" hidden title="Pause (Échap)" aria-label="Pause"><svg><use href="#pause"/></svg></button>
+</nav>
+<div id="problem" hidden role="alert"></div>
+</main>
+<dialog id="panel">
+<button id="closePanel" aria-label="Fermer"><svg><use href="#close"/></svg></button>
+<h2 id="heading"></h2>
+<div id="controls">
+<div><span>Aller à gauche</span><span><kbd>Q</kbd> ou <kbd>A</kbd> ou <kbd>←</kbd></span></div>
+<div><span>Aller à droite</span><span><kbd>D</kbd> ou <kbd>→</kbd></span></div>
+<div><span>Saut et double saut</span><kbd>Espace</kbd></div>
+<div><span>Viser</span><kbd>Souris</kbd></div>
+<div><span>Grappin</span><kbd>Clic droit ou H</kbd></div>
+<div><span>Tir d’essai</span><kbd>Clic gauche</kbd></div>
+<div><span>Retour au départ</span><kbd>R</kbd></div>
+<div><span>Pause</span><kbd>Échap</kbd></div>
+<p>Maintiens le grappin pour te tracter vers un rail turquoise. Les bandes orange le repoussent. Évite les crânes roses.</p>
+<p class="touchhelp">Sur écran tactile, maintiens le doigt sur le décor pour viser et tirer le grappin. Touche brièvement pour tirer au fusil.</p>
+</div>
+<div id="actions"><button class="primary" id="again"><svg><use href="#play"/></svg>Reprendre</button><button id="back">Accueil</button></div>
+<div id="notices" hidden>
+<p>AlienGame · Prototype solo 006. Volt et les décors d’Alien Outpost sont des créations du projet avec assistance générative. Adaptation du moteur de Magnus Auvinen et des contributeurs de Teeworlds. Carte dérivée de ctf5. Ressources adaptées distribuées sous CC BY-SA 3.0. Rendu Three.js, polices Bangers et Barlow.</p>
+<pre>__LICENSES__</pre>
+</div>
+</dialog>
+<script id="assets" type="application/json">__ASSETS__</script>
+<script>__SCRIPT__</script>
+</body>
+</html>

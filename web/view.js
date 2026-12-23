@@ -1,0 +1,376 @@
+import * as T from 'three';
+import { bytes } from './sim.js';
+
+const mix = (a, b, t) => a + (b - a) * t;
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const TAU = Math.PI * 2;
+
+// One draw call per painted layer or moving sprite sheet, including the cable.
+class Batch {
+  constructor(scene, texture, count, order, dynamic = false, opacity = 1) {
+    this.image = texture.image;
+    this.pos = new T.BufferAttribute(new Float32Array(count * 12), 3);
+    this.uv = new T.BufferAttribute(new Float32Array(count * 8), 2);
+    if (dynamic) for (const attr of [this.pos, this.uv]) attr.setUsage(T.DynamicDrawUsage);
+    this.geometry = new T.BufferGeometry();
+    this.geometry.setAttribute('position', this.pos);
+    this.geometry.setAttribute('uv', this.uv);
+    const indices = [];
+    for (let i = 0; i < count * 4; i += 4) indices.push(i, i + 1, i + 2, i + 2, i + 1, i + 3);
+    this.geometry.setIndex(indices);
+    const mat = new T.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      opacity,
+      side: T.DoubleSide,
+      depthTest: false,
+      depthWrite: false,
+      forceSinglePass: true,
+    });
+    this.mesh = new T.Mesh(this.geometry, mat);
+    this.mesh.renderOrder = order;
+    this.mesh.frustumCulled = false;
+    scene.add(this.mesh);
+    this.n = 0;
+  }
+  vertex(x, y, u, v) {
+    this.pos.setXY(this.n, x, y);
+    this.uv.setXY(this.n++, u, v);
+  }
+  quad(x, y, w, h, sx, sy, sw, sh, angle = 0, flipX = false, flipY = false) {
+    const c = Math.cos(angle),
+      s = Math.sin(angle);
+    for (let i = 0; i < 4; i++) {
+      const r = i & 1,
+        d = i >> 1;
+      const dx = (r - 0.5) * w,
+        dy = (d - 0.5) * h;
+      this.vertex(
+        x + c * dx - s * dy,
+        y + s * dx + c * dy,
+        (sx + (flipX ? 1 - r : r) * sw) / this.image.width,
+        (sy + (flipY ? 1 - d : d) * sh) / this.image.height,
+      );
+    }
+  }
+  flush() {
+    this.geometry.setDrawRange(0, this.n * 1.5);
+    this.pos.needsUpdate = this.uv.needsUpdate = true;
+    this.n = 0;
+  }
+}
+
+// Same local controls as the 005C portrait, sampled on the 12x12 painted mesh.
+const rows = new Float32Array(2 * 13 * 2);
+function portrait(batch, state, cx, cy, ax, ay) {
+  const face = state[10],
+    width = 1 - state[11],
+    shear = state[13],
+    height = (1 + shear * shear) / width;
+  const facing = ax < 0 ? -1 : 1,
+    angle = state[12] + ay * facing * 0.09;
+  const c = Math.cos(angle) * 48,
+    s = Math.sin(angle) * 48;
+  for (let j = 0; j <= 12; j++) {
+    const y = j / 12,
+      top = clamp(1 - 3 * y),
+      eyes = clamp(1 - 4 * Math.abs(y - 0.5));
+    const lids = clamp((0.34 - Math.abs(y - 0.5)) * 6),
+      brow = clamp(1 - 7 * Math.abs(y - 0.32)),
+      mouth = clamp(1 - 5 * Math.abs(y - 0.76));
+    const row = (j % 2) * 26;
+    for (let i = 0; i <= 12; i++) {
+      const x = i / 12,
+        front = clamp((x - 0.27) * 7);
+      const pupil = eyes * clamp(1 - 6 * Math.min(Math.abs(x - 0.63), Math.abs(x - 0.86)));
+      const gum = state[20] * clamp((x - 0.55) * 3) * mouth;
+      const dx =
+        (x - 0.5 + 0.024 * pupil * (Math.abs(ax) - 1) + 0.073 * gum) * facing + state[14] * top * 0.48;
+      const dy =
+        y -
+        0.5 +
+        0.031 * pupil * ay -
+        front * (lids * (y - 0.5) * state[17] * 0.83 + brow * state[18] * 0.028) +
+        front * mouth * state[19] * 0.064 +
+        gum * (y - 0.74) * 0.52;
+      const X = width * dx + shear * dy,
+        Y = height * dy + shear * dx;
+      rows[row + i * 2] = cx + c * X - s * Y;
+      rows[row + i * 2 + 1] = cy + s * X + c * Y;
+    }
+    if (j === 0) continue;
+    for (let i = 0; i < 12; i++)
+      for (let k = 0; k < 4; k++) {
+        const a = i + (k & 1),
+          b = j - 1 + (k >> 1),
+          offset = (b % 2) * 26 + 2 * a;
+        batch.vertex(
+          rows[offset],
+          rows[offset + 1],
+          ((face % 4) + a / 12) / 4,
+          ((face >> 2) + b / 12) / 4,
+        );
+      }
+  }
+}
+
+export async function createView(canvas, data) {
+  const textures = {};
+  const loader = new T.TextureLoader();
+  await Promise.all(
+    Object.entries(data.images).map(async ([name, url]) => {
+      const t = await loader.loadAsync(url);
+      t.flipY = false;
+      t.colorSpace = T.SRGBColorSpace;
+      t.magFilter = t.minFilter = T.LinearFilter;
+      t.generateMipmaps = false;
+      textures[name] = t;
+    }),
+  );
+  const renderer = new T.WebGLRenderer({ canvas, antialias: false, alpha: false });
+  renderer.setClearColor(0x28213d);
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-1, 1, -1, 1, 0, 20);
+  camera.position.z = 10;
+  let w, h;
+  function resize() {
+    const aspect = innerWidth / innerHeight;
+    w = Math.min(1250, Math.max(560, 510 * aspect));
+    h = Math.min(1120, w / aspect);
+    w = h * aspect;
+    camera.left = -w / 2;
+    camera.right = w / 2;
+    camera.top = -h / 2;
+    camera.bottom = h / 2;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+    renderer.setSize(innerWidth, innerHeight, false);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Original fixed-point quads and group parallax factors from alien_outpost.map.
+  const layers = new Map();
+  for (const [name, px, py, ...q] of data.map.quads) {
+    const alpha = q[16],
+      key = [name, px, py, alpha].join('/');
+    if (!layers.has(key))
+      layers.set(key, {
+        px,
+        py,
+        b: new Batch(scene, textures[name], 64, layers.size, false, alpha / 255),
+      });
+    const { b } = layers.get(key);
+    for (let i = 0; i < 8; i += 2)
+      b.vertex(q[i] / 1024, q[i + 1] / 1024, q[i + 8] / 1024, q[i + 9] / 1024);
+  }
+  for (const { b } of layers.values()) b.flush();
+
+  // Cull distant tiles in blocks and reuse the same hull texture on both layers.
+  const chunks = [];
+  for (const layer of data.map.tiles) {
+    const cells = bytes(layer);
+    for (let y = 0; y < 120; y += 24)
+      for (let x = 0; x < 270; x += 24) {
+        let block;
+        for (let j = y; j < Math.min(120, y + 24); j++)
+          for (let i = x; i < Math.min(270, x + 24); i++) {
+            const n = cells[j * 270 + i];
+            if (!n) continue;
+            if (!block) block = new Batch(scene, textures.ao_hull, 576, 50 + chunks.length);
+            block.quad(
+              16 + i * 32,
+              16 + j * 32,
+              32.04,
+              32.04,
+              (n % 16) * 64 + 0.5,
+              (n >> 4) * 64 + 0.5,
+              63,
+              63,
+            );
+          }
+        if (block) {
+          block.flush();
+          chunks.push({ x: x * 32, y: y * 32, mesh: block.mesh });
+        }
+      }
+  }
+  const batch = (name, n, z, alpha) => new Batch(scene, textures[name], n, z, true, alpha);
+  const cable = batch('combat', 40, 200),
+    gun = batch('combat', 8, 201),
+    glove = batch('hands', 4, 202);
+  const back = batch('feet', 2, 203),
+    body = batch('volt', 144, 204),
+    front = batch('feet', 2, 205);
+  const bolts = batch('combat', 50, 206),
+    fx = batch('combat', 60, 199, 0.78);
+  const dust = batch('particles', 40, 197, 0.48),
+    sparks = batch('flux', 40, 198, 0.81);
+  const active = [cable, gun, glove, back, body, front, bolts, fx, dust, sparks];
+  const motes = [];
+  function reset() {
+    motes.length = 0;
+  }
+  function effects(st) {
+    if (!st[28]) reset();
+    const add = (b, x, y, vx, vy, u, v, scale, lifetime, rotation = 0) => {
+      if (motes.length < 40)
+        motes.push({ b, x, y, vx, vy, u, v, scale, lifetime, rotation, born: st[28] });
+    };
+    if (st[23] > 0)
+      for (const side of [-1, 1])
+        add(
+          dust,
+          st[0] + 9 * side,
+          st[1] + 12,
+          side * 1.3 * st[23] - 0.08 * st[2],
+          -0.88,
+          0,
+          64,
+          9 + 13 * st[23],
+          10,
+        );
+    if (st[24] > 0) {
+      const a = Math.atan2(st[3], st[2]);
+      add(
+        dust,
+        st[0] - Math.cos(a) * 28,
+        st[1] - Math.sin(a) * 28,
+        st[2] * 0.18,
+        st[3] * 0.18,
+        0,
+        0,
+        18 + 17 * st[24],
+        6,
+        a,
+      );
+    }
+    if (st[7] & 8) for (const side of [-1, 1]) add(sparks, st[4], st[5], side * 1.8, -1.2, 64, 0, 18, 8);
+    if (st[7] & 16) add(sparks, st[4], st[5], 0, -1, 320, 0, 28, 8);
+  }
+
+  function draw(old, st, shots, t, angle) {
+    const x = mix(old[0], st[0], t),
+      y = mix(old[1], st[1], t);
+    const ax = Math.cos(angle),
+      ay = Math.sin(angle),
+      flip = ax < 0;
+    camera.position.x = x;
+    camera.position.y = y;
+    for (const { px, py, b } of layers.values())
+      b.mesh.position.set(x * (1 - px / 100), y * (1 - py / 100), 0);
+    for (const chunk of chunks)
+      chunk.mesh.visible =
+        chunk.x < x + w / 2 &&
+        chunk.y < y + h / 2 &&
+        chunk.x + 768 > x - w / 2 &&
+        chunk.y + 768 > y - h / 2;
+    if (st[6] > 0) {
+      const hx = old[6] > 0 ? mix(old[4], st[4], t) : st[4],
+        hy = old[6] > 0 ? mix(old[5], st[5], t) : st[5];
+      const dir = Math.atan2(hy - y, hx - x),
+        length = Math.hypot(hx - x, hy - y);
+      const dx = Math.cos(dir),
+        dy = Math.sin(dir);
+      for (let i = 12; i < length && i < 550; i += 15.8)
+        cable.quad(hx - dx * i, hy - dy * i, 16, 16, 64, 0, 32, 32, dir);
+      cable.quad(hx, hy, 24, 16, 96, 0, 64, 32, dir);
+      if (st[6] === 5) cable.quad(hx, hy, 15, 15, 480, 0, 64, 64, dir);
+      glove.quad(x + dx * 21, y + dy * 21, 18, 18, 0, 0, 128, 128, dir - Math.PI / 2);
+    }
+    const age = st[27] + t,
+      reach = 32 - (age < 5 ? 10 * Math.sin((age * Math.PI) / 5) : 0) - st[22];
+    gun.quad(x + ax * reach, y + ay * reach, 57.25, 28.62, 64, 128, 128, 64, angle, false, flip);
+    if (age < 4)
+      gun.quad(
+        x + ax * (reach + 49),
+        y + ay * (reach + 49),
+        53,
+        35,
+        256 + 128 * (Math.floor(age) % 3),
+        128,
+        96,
+        64,
+        angle,
+        false,
+        flip,
+      );
+    glove.quad(
+      x + ax * (reach - 14) - ay * 4,
+      y + ay * (reach - 14) + ax * 4,
+      18,
+      18,
+      0,
+      0,
+      128,
+      128,
+      angle - 0.5,
+      false,
+      flip,
+    );
+    const walk = st[9] ? Math.min(1, Math.abs(st[2]) / 6) : 0;
+    const stride = walk * Math.sin((x / 100) * TAU);
+    const boot = (b, side) => {
+      const leg = (flip ? -1 : 1) * side;
+      b.quad(
+        x + leg * 7 + side * stride * 6 + st[16],
+        y + 9 - Math.max(0, side * stride * 6) - (st[9] ? 0 : 2),
+        25,
+        25,
+        0,
+        0,
+        128,
+        128,
+        leg * (st[15] + (st[9] ? 0 : 0.35)),
+        flip,
+      );
+    };
+    boot(back, -1);
+    boot(front, 1);
+    portrait(
+      body,
+      st,
+      x - ax * st[21] * 1.35,
+      y - 4 - ay * st[21] * 1.35 - Math.abs(stride) * 1.8,
+      ax,
+      ay,
+    );
+    for (let i = 0; i < shots.length; i += 5) {
+      if (!shots[i + 4]) continue;
+      const sx = mix(shots[i], shots[i + 2], t),
+        sy = mix(shots[i + 1], shots[i + 3], t);
+      bolts.quad(
+        sx,
+        sy,
+        31,
+        31,
+        192,
+        128,
+        64,
+        64,
+        Math.atan2(shots[i + 3] - shots[i + 1], shots[i + 2] - shots[i]),
+      );
+      if (shots[i + 4] === 2) bolts.quad(shots[i + 2], shots[i + 3], 24, 24, 480, 0, 64, 64);
+    }
+    if (st[25]) fx.quad(x, y + 14, 68 - 28 * st[25], 11, 640, 384, 128, 128);
+    if (st[26]) fx.quad(x, y - 31, 20 * st[26], 20 * st[26], 480, 0, 64, 64);
+    for (let i = motes.length - 1; i >= 0; i--) {
+      const m = motes[i],
+        age = st[28] + t - m.born;
+      if (age >= m.lifetime) {
+        motes.splice(i, 1);
+        continue;
+      }
+      const size = m.scale * (1 - age / m.lifetime);
+      m.b.quad(m.x + m.vx * age, m.y + m.vy * age, size, size, m.u, m.v, 64, 64, m.rotation);
+    }
+    for (const b of active) b.flush();
+    renderer.render(scene, camera);
+  }
+  return {
+    draw,
+    reset,
+    effects,
+    aim: (dx, dy) => Math.atan2((dy * h) / innerHeight, (dx * w) / innerWidth),
+  };
+}

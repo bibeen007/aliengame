@@ -1,0 +1,288 @@
+import { initEngine, bytes } from './sim.js';
+import { createView } from './view.js';
+
+const $ = (id) => document.getElementById(id);
+const data = JSON.parse($('assets').textContent);
+for (const [name, url] of Object.entries(data.images))
+  document.documentElement.style.setProperty('--' + name, 'url("' + url + '")');
+const canvas = $('world'),
+  panel = $('panel');
+const coarse = matchMedia('(pointer: coarse)').matches;
+let sim,
+  view,
+  playing = false,
+  paused = false,
+  muted = false,
+  clock = 0,
+  last = 0;
+const old = new Float32Array(32),
+  keys = new Set(),
+  taps = new Set();
+let mouseX = 0,
+  mouseY = 0,
+  angle = 0,
+  touchId = null,
+  touchTime = 0;
+let audio;
+const clips = {};
+function enableAudio() {
+  if (!window.AudioContext || muted) return;
+  if (!audio) {
+    audio = new AudioContext();
+    for (const [key, clip] of Object.entries(data.sounds)) {
+      audio
+        .decodeAudioData(bytes(clip).buffer)
+        .then((buf) => (clips[key] = buf))
+        .catch(() => {});
+    }
+  }
+  if (audio.state === 'suspended') audio.resume().catch(() => {});
+}
+function sound(key) {
+  if (muted || !clips[key]) return;
+  const voice = audio.createBufferSource(),
+    gain = audio.createGain();
+  voice.buffer = clips[key];
+  gain.gain.value = 0.21;
+  voice.connect(gain).connect(audio.destination);
+  voice.start();
+}
+function clear() {
+  keys.clear();
+  taps.clear();
+  touchId = null;
+}
+function reset() {
+  clear();
+  sim.engine.reset();
+  old.set(sim.state);
+  view.reset();
+  mouseX = innerWidth * 0.32;
+  mouseY = innerHeight * 0.18;
+  clock = 0;
+  last = performance.now();
+}
+function mode(active) {
+  playing = active;
+  paused = false;
+  $('home').hidden = active;
+  for (const item of ['hud', 'retry', 'pauseButton']) $(item).hidden = !active;
+  canvas.style.cursor = active ? 'none' : 'auto';
+  if (active) {
+    enableAudio();
+    reset();
+  }
+}
+function closePanel() {
+  panel.close();
+  paused = false;
+  last = performance.now();
+  document.activeElement?.blur();
+}
+function openPanel(name) {
+  if (panel.open) return;
+  paused = playing;
+  clear();
+  $('heading').textContent = name;
+  $('actions').hidden = !playing;
+  $('controls').hidden = name === 'Crédits';
+  $('notices').hidden = name !== 'Crédits';
+  panel.showModal();
+  panel.scrollTop = 0;
+}
+panel.oncancel = (e) => {
+  e.preventDefault();
+  closePanel();
+};
+$('closePanel').onclick = $('again').onclick = closePanel;
+$('back').onclick = () => {
+  closePanel();
+  mode(false);
+};
+$('help').onclick = () => openPanel('Commandes');
+$('credits').onclick = () => openPanel('Crédits');
+$('pauseButton').onclick = () => openPanel('Pause');
+$('retry').onclick = reset;
+$('start').onclick = () => {
+  document.activeElement.blur();
+  mode(true);
+};
+$('audio').onclick = () => {
+  muted = !muted;
+  $('audio').setAttribute('aria-pressed', String(!muted));
+  if (!muted) {
+    enableAudio();
+    sound('jump');
+  }
+};
+$('fullscreen').hidden = !document.fullscreenEnabled;
+$('fullscreen').onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    $('fullscreen').hidden = true;
+  }
+};
+
+function press(key) {
+  keys.add(key);
+  taps.add(key);
+}
+function use(...codes) {
+  return codes.some((code) => keys.has(code) || taps.has(code));
+}
+window.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || panel.open) return;
+  if (!e.repeat) {
+    if (e.code === 'KeyM') $('audio').click();
+    if (e.code === 'KeyF') $('fullscreen').click();
+    if (playing && e.code === 'Escape') {
+      e.preventDefault();
+      openPanel('Pause');
+      return;
+    }
+    if (playing && e.code === 'KeyR') reset();
+  }
+  if (!playing) return;
+  if (
+    ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space', 'KeyA', 'KeyD', 'KeyQ', 'KeyW', 'KeyH'].includes(
+      e.code,
+    )
+  ) {
+    e.preventDefault();
+    if (!e.repeat) press(e.code);
+  }
+});
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+window.addEventListener('blur', () => {
+  if (playing && !paused) openPanel('Pause');
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && playing) openPanel('Pause');
+});
+function aim(e) {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+}
+canvas.oncontextmenu = (e) => e.preventDefault();
+canvas.onpointermove = (e) => {
+  if (e.pointerType !== 'touch' || touchId === e.pointerId) aim(e);
+};
+canvas.onpointerdown = (e) => {
+  if (!playing || paused) return;
+  if (e.pointerType === 'touch') e.preventDefault();
+  canvas.setPointerCapture(e.pointerId);
+  aim(e);
+  if (e.pointerType === 'touch') {
+    touchId = e.pointerId;
+    touchTime = performance.now();
+  } else if (e.button === 2) press('Hook');
+  else if (e.button === 0) press('Fire');
+};
+function release(e) {
+  if (touchId === e.pointerId) {
+    touchId = null;
+    if (e.type !== 'pointercancel' && performance.now() - touchTime < 150) taps.add('Fire');
+    keys.delete('Hook');
+  } else if (e.pointerType !== 'touch') keys.delete(e.button === 2 ? 'Hook' : 'Fire');
+}
+canvas.onpointerup = canvas.onpointercancel = release;
+canvas.onmousedown = (e) => {
+  if (e.button === 2) press('Hook');
+  if (e.button === 0) press('Fire');
+};
+window.addEventListener('mouseup', (e) => keys.delete(e.button === 2 ? 'Hook' : 'Fire'));
+for (const btn of document.querySelectorAll('[data-key]')) {
+  btn.onpointerdown = (e) => {
+    btn.setPointerCapture(e.pointerId);
+    press(btn.dataset.key);
+  };
+  btn.onlostpointercapture = () => keys.delete(btn.dataset.key);
+}
+const dt = 1000 / 50;
+function tick() {
+  const { engine, state: s } = sim;
+  old.set(s);
+  const move = Number(use('KeyD', 'ArrowRight')) - Number(use('KeyA', 'ArrowLeft', 'KeyQ'));
+  const died = engine.step(
+    move,
+    +use('Space', 'ArrowUp', 'KeyW'),
+    +use('Hook', 'KeyH'),
+    Math.round(Math.cos(angle) * 1000),
+    Math.round(Math.sin(angle) * 1000),
+    +use('Fire'),
+  );
+  taps.clear();
+  if (died) old.set(s);
+  if (s[7] & 1) sound('jump');
+  if (s[7] & 2) sound('air');
+  if (s[7] & 8) sound('grab');
+  if (s[7] & 16) sound('reject');
+  if (s[27] === 0) sound('gun');
+  view.effects(s);
+  $('jump1').style.opacity = s[9] ? 1 : 0.23;
+  $('jump2').style.opacity = s[8] & 2 ? 0.23 : 1;
+  $('hint').style.opacity = s[28] < 270 ? 1 : 0;
+}
+
+let lastFace = -1,
+  openedAt = 0;
+function frame(now) {
+  if (!playing) {
+    const time = (now - openedAt) % 8200;
+    const face =
+      time < 3500
+        ? 0
+        : time < 4250
+          ? 10
+          : time < 4540
+            ? 11
+            : time < 4910
+              ? 12
+              : time < 6580
+                ? 13
+                : time < 6700
+                  ? 14
+                  : time < 7290
+                    ? 15
+                    : time < 7600
+                      ? 4
+                      : 0;
+    if (lastFace !== face) {
+      $('face').style.backgroundPosition = ((face % 4) * 100) / 3 + '% ' + ((face >> 2) * 100) / 3 + '%';
+      lastFace = face;
+    }
+  } else if (!paused) {
+    if (touchId !== null && now - touchTime >= 150) keys.add('Hook');
+    clock += Math.min(100, Math.max(0, now - last));
+    angle = view.aim(mouseX - innerWidth / 2, mouseY - innerHeight / 2);
+    while (clock >= dt) {
+      tick();
+      clock -= dt;
+    }
+    $('sight').style.left = mouseX + 'px';
+    $('sight').style.top = mouseY + 'px';
+    view.draw(old, sim.state, sim.shots, clock / dt, angle);
+  }
+  last = now;
+  requestAnimationFrame(frame);
+}
+if (coarse) $('hint').textContent = 'Maintiens le doigt sur un rail turquoise pour t’accrocher.';
+Promise.all([initEngine(data), createView(canvas, data)])
+  .then(([simulation, scene]) => {
+    sim = simulation;
+    view = scene;
+    reset();
+    view.draw(old, sim.state, sim.shots, 0, 0);
+    $('start').disabled = false;
+    $('start').querySelector('span').textContent = 'Jouer';
+    openedAt = performance.now();
+    requestAnimationFrame(frame);
+  })
+  .catch((error) => {
+    console.error(error);
+    $('problem').hidden = false;
+    $('problem').textContent =
+      'Chargement impossible. Ouvre le fichier dans Chrome, Edge ou Firefox avec WebGL 2 et l’accélération graphique activés.';
+  });

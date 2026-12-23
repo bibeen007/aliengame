@@ -1,5 +1,12 @@
 # Journal technique d’AlienGame
 
+## Mission 006 · prototype Web solo
+
+- [Alien Outpost dans le navigateur](../../web/README.md), export autonome
+  WebAssembly et Three.js avec Volt, double saut, grappin et tirs d’essai.
+- Tests de comparaison C++ natif et WebAssembly et parcours Chromium
+  hors connexion. Le client Windows et le serveur restent inchangés.
+
 ## Mission 005C · mouvement cartoon
 
 - [Mouvement de Volt](MOTION.md) piloté par le temps du jeu. Déformation
