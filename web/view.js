@@ -1,4 +1,4 @@
-import { createHands } from './hands.js';
+import { createHands, posture } from './hands.js';
 import { createSupplies } from './resources.js';
 import { createLauncher, cannon } from './launcher.js';
 import { drawBlaster, pellet, burst } from './blaster.js';
@@ -351,6 +351,7 @@ export async function createView(canvas, data, reactions) {
       partner[2] = m[14];
       partner[3] = m[15];
       const pose = reactions.partner.sample(partner, now);
+      posture(pose, back ? 1 : -1, m[1] === 5 ? attackAge : Infinity, back ? 1 : -1, !blaster[4]);
       portrait(body, pose, px, py + 11, back ? 1 : -1, 0);
       if (reactions.partner.band === 'DEFEAT') {
         const age = now - reactions.partner.action.start;
@@ -377,7 +378,8 @@ export async function createView(canvas, data, reactions) {
       secondShield.draw(cover, partner, px, py, t);
     }
     if (m[7] < 13) splat(splash, m[8], m[9], Math.atan2(m[23], m[22]), m[7] + t);
-    let weapon, rope;
+    let weapon, rope, swingAge = Infinity;
+    let facing = flip ? -1 : 1;
     const retract = clamp((time - release) / 5);
     if (st[6] > 0 || retract < 1) {
       const hx = st[6] <= 0 ? mix(lastX, x, retract) : old[6] > 0 ? mix(old[4], st[4], t) : st[4],
@@ -419,6 +421,8 @@ export async function createView(canvas, data, reactions) {
       const impact = Math.atan2(m[6], m[5]);
       const delta = Math.atan2(Math.sin(angle - impact), Math.cos(angle - impact));
       const dir = angle - delta * clamp((17.5 - age) / 7.5);
+      swingAge = age;
+      facing = Math.cos(dir) < 0 ? -1 : 1;
       weapon = mallet(hammer, x, y, dir, time, age, !m[11] && m[7] === m[4] - 7, m[21]);
     } else {
       weapon = drawBlaster(gun, x, y, angle, st[27] + t, blaster[5]);
@@ -458,7 +462,8 @@ export async function createView(canvas, data, reactions) {
     }
     // Overlap only the cuffs. Keep the contact point stable on landing.
     const pose = reactions.local.sample(st, now);
-    hands.draw(x,y,pose,flip ? -1 : 1,time,weapon,rope,!supplies[0]);
+    posture(pose, facing, swingAge, ax, !supplies[0]);
+    hands.draw(x,y,pose,facing,time,weapon,rope,!supplies[0]);
     portrait(
       body,
       pose,

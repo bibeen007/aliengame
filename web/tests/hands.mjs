@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHands } from '../hands.js';
+import { createHands, posture, swingTurn } from '../hands.js';
 import { drawBlaster } from '../blaster.js';
 import { mallet } from '../gum.js';
 import { cannon } from '../launcher.js';
@@ -43,8 +43,31 @@ for(let deg=0;deg<360;deg+=5) {
       assert.ok(Math.hypot(primary.x-support.x,primary.y-support.y)>=10);
       if(weapon) assert.deepEqual(primary,weapon[0]);
       if(line) assert.ok(Math.abs(line.x*support.y-line.y*support.x)<1e-6);
-      else if(weapon?.[1]) assert.deepEqual(support,weapon[1]);
+      else if(weapon !== hammer || age >= 17.5) {
+        assert.ok(support.x*primary.x <= 0, 'opposite resting anchors');
+        assert.ok(Math.abs(support.x) >= 19 && Math.abs(support.x) < 27);
+      }
     }
   }
 }
-console.log('OK: two fixed-size floating hands, paired grips, shield, rope priority, recoil and KO');
+console.log('OK: two fixed-size floating hands, independent anchors, shield, rope priority, recoil and KO');
+
+for (const side of [-1, 1]) {
+  for (const [age, degrees] of [[0,0],[2.5,-12],[7,15],[8.6,18],[17.5,0],[40,0]]) {
+    const pose = new Float32Array(37);
+    posture(pose,side,age,side,false);
+    assert.ok(Math.abs(pose[12]*180/Math.PI - side*degrees)<.001);
+    pose[12]=0;
+    assert.ok(pose.every(x=>x===0),'only tilt changes');
+  }
+  const pose = new Float32Array(37);
+  pose[30]=1;
+  posture(pose,side,Infinity,side,false);
+  assert.ok(side*pose[12]>0);
+  pose.fill(0);
+  pose[16]=side*2;
+  posture(pose,side,Infinity,side,false);
+  assert.ok(side*pose[12]<0);
+}
+for (let t=0;t<18;t+=.05) assert.ok(Math.abs(swingTurn(t))<=Math.PI/10+.0001);
+console.log('OK: mirrored wind-up, impact, overshoot, recovery, braking and guard');

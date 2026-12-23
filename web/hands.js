@@ -16,26 +16,61 @@ export function grips(angle, rear, front, lift, supportLift, bend = () => 0) {
   return [at(a, lift), at(b, supportLift)];
 }
 
+// Keep the body turn on the same 20 ms clock as the painted hammer arc.
+// Positive angles turn clockwise on the web canvas.
+function smooth(t) {
+  const u = clamp(t, 0, 1);
+  return u*u*(3-2*u);
+}
+
+export function swingTurn(age) {
+  if (age < 0 || age >= 17.5) return 0;
+  const degrees = -12*smooth(age/2.5) + 27*smooth((age-2.5)/4.5)
+    + 3*smooth((age-7)/1.6) - 18*smooth((age-8.6)/8.9);
+  return degrees*Math.PI/180;
+}
+
+// Only mutate the disposable portrait copy returned by Reactions.sample.
+export function posture(pose, facing, age, aimX, ko) {
+  if (ko) return;
+  const turn = swingTurn(age);
+  // Volt already supplies run lean, rope tension, jump squash and weapon
+  // kick. Counter the residual forward lean when the feet start sliding.
+  const brake = clamp(pose[16]*.055, -.15, .15);
+  const brace = pose[30] ? aimX*.082 : 0;
+  const base = pose[12] - brake + brace + facing*pose[15]*.11;
+  pose[12] = clamp(base + facing*turn, -.35, .35);
+}
+
 export function poseHands(state, facing, time, weapon, rope, ko) {
-  const bounce = Math.sin(time*.14);
-  const stride = Math.sin(time*.45) * clamp(state[2]/9, -1, 1);
   const drift = clamp(state[3]/13, -1, 1);
-  const tilt = state[12], stretch = state[11];
-  function free(side) {
+  const stride = state[9]*clamp(Math.abs(state[2])/6,0,1)*Math.sin(state[0]*Math.PI/50);
+  function anchor(side) {
+    const lean = side*state[12];
+    const radius = 22.5 - state[11]*7 + Math.abs(drift)*1.6;
+    const lag = clamp(state[2]*.12, -1.5, 1.5);
     return {
-      x: side*(22 + Math.abs(drift)*3 - stretch*8) - clamp(state[2]*.18, -3, 3),
-      y: ko ? 8 : 2 + side*(stride*4 + bounce) - 6*drift + tilt*9*side,
+      x: side*radius - lag,
+      y: ko ? 8 : 1 + side*stride*3 + lean*15 - drift*4 + state[15]*4,
     };
   }
-  if (ko) return [free(-facing), free(facing)];
-  const main = weapon?.[0] || free(-facing);
-  let off = rope || weapon?.[1] || free(weapon ? -facing : facing);
-  // Aligned hook and weapon: slide the rope fist along the same strand.
-  if (rope && Math.hypot(main.x-off.x, main.y-off.y)<12) {
-    const k = (Math.hypot(main.x,main.y)+12)/Math.hypot(off.x,off.y);
-    off = {x: off.x*k, y: off.y*k};
+  const left = anchor(-1), right = anchor(1);
+  if (ko || !weapon) return facing > 0 ? [right,left] : [left,right];
+  const main = weapon[0];
+  // Use the resting side, even when the hammer crosses behind the back.
+  const side = weapon.restSide || Math.sign(main.x) || facing;
+  const free = side > 0 ? left : right;
+  if (rope) {
+    if (Math.hypot(main.x-rope.x,main.y-rope.y) >= 11) return [main,rope];
+    // Slide along an aligned strand rather than stacking both dots.
+    const scale = (Math.hypot(main.x,main.y)+11)/Math.hypot(rope.x,rope.y);
+    return [main,{x:rope.x*scale,y:rope.y*scale}];
   }
-  return [main,off];
+  // Clear the returning handle without moving the free hand through the face.
+  const clearance = Math.sqrt(Math.max(0, 11*11-(main.y-free.y)**2));
+  if (clearance && side*main.x < 0)
+    free.x = -side*Math.max(Math.abs(free.x), Math.abs(main.x)+clearance);
+  return [main,free];
 }
 
 // One fixed-size sprite per hand. The world camera scales them together

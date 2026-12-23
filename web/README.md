@@ -1,4 +1,4 @@
-# AlienGame Web 020 · Alien Outpost
+# AlienGame Web 021 · Alien Outpost
 
 Ce prototype solo vient de la branche 005C au commit `0dd925ef`.
 Ouvrir la page à la racine du site ou **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
@@ -144,8 +144,8 @@ Les ressources de base viennent de datasrc. Les illustrations et les trois sons 
 Les licences du moteur Teeworlds, de ses ressources, de Three.js, des polices
 Bangers et Barlow et des bibliothèques de compilation sont intégrées aux crédits.
 
-## Mains flottantes · Web 020
+## Mains flottantes · Web 021
 
-Chaque personnage utilise deux exemplaires du même sprite rond de 9 unités. Les mains suivent les prises des armes et la courbure du manche. La main de soutien accompagne la corde pendant le grappin et reste libre pendant la garde. Le dessin original `assets/hand.svg` est exporté en PNG de 96 × 96 pixels. Les déformations du portrait et des armes ne changent jamais les dimensions des mains.
+Chaque personnage utilise deux exemplaires du même sprite rond de 9 unités. Au repos et en course, la main principale suit la prise de l’équipement et la main libre oscille du côté opposé. Pendant une traction, la main libre suit la corde. Le manche du marteau peut passer brièvement du même côté pendant la préparation. Le portrait pivote en miroir sur les 350 ms du swing ascendant (−12° à 50 ms, +15° à 140 ms, +18° à 172 ms, retour à zéro). Le cumul des inclinaisons est limité à 0,35 radian. Les pieds, la visée et les armes conservent leurs repères.
 
-Après le build, `node tests/hands.mjs` vérifie les prises par pas de 5 degrés et `CAPTURE=Volt python tests/hands.py` rejoue les commandes dans Chromium. Les captures se trouvent dans dist. La visée basse conserve la position du canon existant, y compris au bord du plancher.
+Après le build, `node tests/hands.mjs` vérifie les prises par pas de 5 degrés et `CAPTURE=/tmp/Volt python tests/hands.py` rejoue les commandes dans Chromium. Les captures se trouvent dans /tmp. La visée basse conserve la position du canon existant, y compris au bord du plancher.

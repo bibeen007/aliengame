@@ -1,5 +1,11 @@
 # Journal technique d’AlienGame
 
+## Web 021 · Posture et mains indépendantes
+
+- La main libre accompagne le déplacement à l’opposé de la prise principale, ou suit le Gum Rope pendant la traction.
+- Le corps et le visage accompagnent la préparation, la frappe ascendante et le retour du Bubble Hammer. Ajustements visuels au freinage, en saut et en garde.
+- Vérification des poses en miroir et des prises dans Chromium. Simulation et équipements inchangés.
+
 ## Web 020 · Mains flottantes
 
 - Remplacement des bras articulés et des gants par deux points ronds de taille constante pour Volt et son partenaire.

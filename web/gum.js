@@ -82,10 +82,12 @@ export function mallet(gum, x, y, angle, ticks, age, hit, reach) {
   gum.quad(x + c * length, y + s * length, 40 * stretch * low, 52 * low / Math.sqrt(stretch),
     0, 0, 512, 640, wrist - facing * (0.075 * idle - 0.32 * flex + 0.22 * rebound), false, facing < 0);
   // Use exactly the centreline of the seven handle sections above.
-  return grips(wrist, 22, 33, 0, 0, d => {
+  const points = grips(wrist, 22, 33, 0, 0, d => {
     const u = clamp((d - 14) / Math.max(1, grip - 14));
     return 4 * u * (1-u) * curve;
   });
+  points.restSide = Math.cos(angle - facing*.86) < 0 ? -1 : 1;
+  return points;
 }
 
 export function splat(batch, x, y, angle, age) {
