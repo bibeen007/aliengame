@@ -125,6 +125,7 @@ function portrait(batch, state, cx, baseY, ax, ay) {
         );
       }
   }
+  return {cx, cy, width, height, shear, cos: c/size, sin: s/size};
 }
 
 export async function createView(canvas, data, reactions) {
@@ -352,7 +353,7 @@ export async function createView(canvas, data, reactions) {
       partner[3] = m[15];
       const pose = reactions.partner.sample(partner, now);
       posture(pose, back ? 1 : -1, m[1] === 5 ? attackAge : Infinity, back ? 1 : -1, !blaster[4]);
-      portrait(body, pose, px, py + 11, back ? 1 : -1, 0);
+      const frame = portrait(body, pose, px, py + 11, back ? 1 : -1, 0);
       if (reactions.partner.band === 'DEFEAT') {
         const age = now - reactions.partner.action.start;
         if (age < 600)
@@ -360,7 +361,7 @@ export async function createView(canvas, data, reactions) {
       }
       const held = m[16] ? [{x: back ? 29 : -29,y:0}] :
         m[1] === 5 && blaster[4] ? mallet(hammer, px, py, Math.PI, time, attackAge, m[11] && age < 12, m[21]) : null;
-      hands.draw(px,py,pose,back ? 1 : -1,time,held,null,!blaster[4]);
+      hands.draw(px, py, frame, back ? 1 : -1, held, null, !blaster[4]);
       cover.set(defense.subarray(0, 8));
       cover[18] = m[17];
       cover[19] = m[18];
@@ -463,8 +464,7 @@ export async function createView(canvas, data, reactions) {
     // Overlap only the cuffs. Keep the contact point stable on landing.
     const pose = reactions.local.sample(st, now);
     posture(pose, facing, swingAge, ax, !supplies[0]);
-    hands.draw(x,y,pose,facing,time,weapon,rope,!supplies[0]);
-    portrait(
+    const frame = portrait(
       body,
       pose,
       x - ax * st[21] * 1.35,
@@ -472,6 +472,7 @@ export async function createView(canvas, data, reactions) {
       ax,
       ay,
     );
+    hands.draw(x, y, frame, facing, weapon, rope, !supplies[0]);
     for (let i = 0; i < shots.length; i += 5) {
       if (!shots[i + 4]) continue;
       const sx = mix(shots[i], shots[i + 2], t),

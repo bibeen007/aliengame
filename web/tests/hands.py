@@ -7,11 +7,11 @@ dist = Path(__file__).resolve().parents[1]/'dist'
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('BROWSER_BIN') or shutil.which('chromium'),
         args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
-    page = browser.new_page(offline=True,viewport={'width':960,'height':720},device_scale_factor=1.5)
+    page = browser.new_page(offline=True,viewport={'width':960,'height':720},device_scale_factor=1 if os.getenv('NATURAL') else 1.5)
     errors = []
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.add_init_script("""
-    localStorage.setItem('aliengame.camera.zoom.v1','1.8');
+    localStorage.setItem('aliengame.camera.zoom.v1','ZOOM');
     const instantiate = WebAssembly.instantiate;
     WebAssembly.instantiate = async (...args) => {
       const result = await instantiate(...args);
@@ -19,7 +19,7 @@ with sync_playwright() as pw:
       window.read = key => [...new Float32Array(e.memory.buffer,e[key](),34)];
       return result;
     };
-    """)
+    """.replace("ZOOM", "1" if os.getenv("NATURAL") else "1.8"))
     page.route('https://game.test/',lambda route: route.fulfill(content_type='text/html',path=os.getenv('BUNDLE') or dist/'index.html'))
     page.goto('https://game.test/', timeout=120000)
     page.wait_for_selector('#start:enabled')
@@ -31,6 +31,7 @@ with sync_playwright() as pw:
     }""")
     page.wait_for_function('window.ready',polling=100)
     page.evaluate("document.querySelector('#start').click()")
+
     key = page.keyboard.press
     move = page.mouse.move
     def run(n):
@@ -39,6 +40,43 @@ with sync_playwright() as pw:
         if os.getenv('CAPTURE') and (not os.getenv('ONLY') or name in os.environ['ONLY'].split(',')):
             page.screenshot(path=dist/(os.environ['CAPTURE']+name+'.png'),clip=dict(x=220,y=120,width=520,height=410))
         print(name,flush=True)
+    if os.getenv('NATURAL'):
+        assert page.inner_text('#zoom') == '100 %'
+        for side, x in [('Left',150), ('Right',810)]:
+            if side == 'Right':
+                run(510)  # Resets preserve the shield cooldown.
+            key('6')
+            move(x,360)
+            for slot,name in [('2','Blaster'), ('5','Launcher'), ('1','Hammer')]:
+                key(slot)
+                run(6)
+                snap(side+name)
+            page.mouse.click(x,360)
+            run(3)
+            snap(side+'Wind')
+            run(5)
+            snap(side+'Swing')
+            run(36)
+            page.keyboard.down('ShiftLeft')
+            run(8)
+            assert page.evaluate("read('state')[30]")
+            snap(side+'Shield')
+            page.keyboard.up('ShiftLeft')
+            key('6')
+            key('2')
+            move(290,60)  # Solid overhang on the spawn side.
+            page.mouse.down(button='right')
+            run(16)
+            assert page.evaluate("read('state')[6]") == 5
+            move(x,310)
+            run(3)
+            assert page.evaluate("read('state')[6]") == 5
+            snap(side+'Rope')
+            page.mouse.up(button='right')
+            run(12)
+        assert not errors, errors
+        browser.close()
+        exit()
     key('6')
     move(800,360)
     key('2')

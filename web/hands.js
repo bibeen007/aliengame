@@ -5,7 +5,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export function grips(angle, rear, front, lift, supportLift, bend = () => 0) {
   const c = Math.cos(angle), s = Math.sin(angle);
   // The portrait sits above the core. Bring the grip out past the brow
-  // when raised, but keep both fists below the reservoir when level.
+  // when raised, but keep the grips below the reservoir when level.
   const rise = Math.max(0, -s);
   const a = Math.max(rear, 20 + 10 * rise);
   const b = Math.max(front, a + 10.5);
@@ -42,46 +42,40 @@ export function posture(pose, facing, age, aimX, ko) {
   pose[12] = clamp(base + facing*turn, -.35, .35);
 }
 
-export function poseHands(state, facing, time, weapon, rope, ko) {
-  const drift = clamp(state[3]/13, -1, 1);
-  const stride = state[9]*clamp(Math.abs(state[2])/6,0,1)*Math.sin(state[0]*Math.PI/50);
-  function anchor(side) {
-    const lean = side*state[12];
-    const radius = 22.5 - state[11]*7 + Math.abs(drift)*1.6;
-    const lag = clamp(state[2]*.12, -1.5, 1.5);
-    return {
-      x: side*radius - lag,
-      y: ko ? 8 : 1 + side*stride*3 + lean*15 - drift*4 + state[15]*4,
-    };
-  }
-  const left = anchor(-1), right = anchor(1);
-  if (ko || !weapon) return facing > 0 ? [right,left] : [left,right];
-  const main = weapon[0];
-  // Use the resting side, even when the hammer crosses behind the back.
-  const side = weapon.restSide || Math.sign(main.x) || facing;
-  const free = side > 0 ? left : right;
-  if (rope) {
-    if (Math.hypot(main.x-rope.x,main.y-rope.y) >= 11) return [main,rope];
-    // Slide along an aligned strand rather than stacking both dots.
-    const scale = (Math.hypot(main.x,main.y)+11)/Math.hypot(rope.x,rope.y);
-    return [main,{x:rope.x*scale,y:rope.y*scale}];
-  }
-  // Clear the returning handle without moving the free hand through the face.
-  const clearance = Math.sqrt(Math.max(0, 11*11-(main.y-free.y)**2));
-  if (clearance && side*main.x < 0)
-    free.x = -side*Math.max(Math.abs(free.x), Math.abs(main.x)+clearance);
-  return [main,free];
-}
-
-// One fixed-size sprite per hand. The world camera scales them together
-// with Volt, but no portrait stretch, arm mesh or weapon squash applies.
-const diameter = 9;
+// Anchor the centres on the painted sphere, then transform positions only.
+// The hand sprites keep a constant diameter through squash and stretch.
 export function createHands(batch) {
   const dots = batch('hands', 4, 205);
-  function draw(x, y, state, facing, time, weapon, rope, ko) {
-    const [primary, support] = poseHands(state, facing, time, weapon, rope, ko);
-    for (const hand of [support, primary])
-      dots.quad(x + hand.x, y + hand.y, diameter, diameter, 0, 0, 96, 96);
+  const diameter = 7.5;
+  const radius = 18.2;
+  function draw(x, y, frame, facing, weapon, rope, ko) {
+    const {cx, cy, width, height, shear, cos, sin} = frame;
+    function dot(angle, distance = radius) {
+      const u = distance*Math.cos(angle), v = distance*Math.sin(angle);
+      const dx = width*u + shear*v, dy = shear*u + height*v;
+      dots.quad(cx + cos*dx - sin*dy, cy + sin*dx + cos*dy,
+        diameter, diameter, 0, 0, 96, 96);
+    }
+
+    const grip = !ko && weapon?.[0];
+    const side = grip ? weapon.restSide || Math.sign(grip.x) || facing : facing;
+    // A tug only nudges the free hand along the rim, even on a long rope.
+    const lift = rope ? clamp(rope.y/180, -.12, .12) : 0;
+    const rest = (ko ? .72 : .52) + lift;
+    const free = side > 0 ? Math.PI - rest : rest;
+    dot(free);
+    if (!grip) {
+      dot(Math.PI - free);
+      return;
+    }
+
+    // Map the grip into the portrait's local frame (unit determinant).
+    const dx = x + grip.x - cx, dy = y + grip.y - cy;
+    const a = cos*dx + sin*dy, b = cos*dy - sin*dx;
+    const aim = Math.atan2(width*b - shear*a, height*a - shear*b);
+    // Leave room for the stationary support hand on the backswing.
+    const gap = Math.atan2(Math.sin(aim-free), Math.cos(aim-free));
+    dot(Math.abs(gap) < .53 ? free + .53*(Math.sign(gap) || side) : aim, 19.6);
   }
   return {draw, batch: dots};
 }

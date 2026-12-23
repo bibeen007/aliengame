@@ -1,5 +1,10 @@
 # Journal technique d’AlienGame
 
+## Web 022 · Mains au contact du corps
+
+- Les deux mains rondes suivent le contour du personnage. La main libre accompagne le pivot du corps et reste au contact pendant le swing et la traction.
+- Vérification des ancrages dans le repère du portrait et scénario Chromium à 100 % dans les deux directions.
+
 ## Web 021 · Posture et mains indépendantes
 
 - La main libre accompagne le déplacement à l’opposé de la prise principale, ou suit le Gum Rope pendant la traction.

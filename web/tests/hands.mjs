@@ -11,8 +11,8 @@ const rig = createHands((key, capacity) => {
   assert.equal(capacity,4);
   return {quad(x,y,w,h) {
     assert.ok(Number.isFinite(x+y));
-    assert.equal(w,9);
-    assert.equal(h,9);
+    assert.equal(w,7.5);
+    assert.equal(h,7.5);
     hands.push({x,y});
   }};
 });
@@ -37,20 +37,31 @@ for(let deg=0;deg<360;deg+=5) {
       [[{x:29*c,y:29*s}]],[null],[null,null,true],
     ]) {
       hands.length=0;
-      rig.draw(0,0,state,facing,age,weapon,line,ko);
+      const width=1-state[11], shear=.05*s, height=(1+shear*shear)/width;
+      const cos=Math.cos(state[12]), sin=Math.sin(state[12]);
+      const frame={cx:1,cy:-9,width,height,shear,cos,sin};
+      rig.draw(0,0,frame,facing,weapon,line,ko);
       assert.equal(hands.length,2);
       const [support,primary]=hands;
-      assert.ok(Math.hypot(primary.x-support.x,primary.y-support.y)>=10);
-      if(weapon) assert.deepEqual(primary,weapon[0]);
-      if(line) assert.ok(Math.abs(line.x*support.y-line.y*support.x)<1e-6);
-      else if(weapon !== hammer || age >= 17.5) {
-        assert.ok(support.x*primary.x <= 0, 'opposite resting anchors');
-        assert.ok(Math.abs(support.x) >= 19 && Math.abs(support.x) < 27);
+      assert.ok(Math.hypot(primary.x-support.x,primary.y-support.y)>=7.5);
+      // Undo the portrait transform and check that both dots stay on its rim.
+      function local(hand) {
+        const x=hand.x-frame.cx, y=hand.y-frame.cy;
+        const u=x*cos+y*sin, v=y*cos-x*sin;
+        return {x:height*u-shear*v,y:width*v-shear*u};
+      }
+      const free=local(support), main=local(primary);
+      assert.ok(Math.abs(Math.hypot(free.x,free.y)-18.2)<1e-6);
+      assert.ok(Math.abs(Math.hypot(main.x,main.y)-(weapon?19.6:18.2))<1e-6);
+      const side=weapon?.restSide || Math.sign(weapon?.[0].x) || facing;
+      assert.ok(free.x*side < -13);
+      if(weapon !== hammer || age>=17.5) {
+        assert.ok((weapon?.[0].x ?? main.x)*free.x <= 0);
       }
     }
   }
 }
-console.log('OK: two fixed-size floating hands, independent anchors, shield, rope priority, recoil and KO');
+console.log('OK: two fixed-size floating hands, independent anchors, shield, rope tilt, recoil and KO');
 
 for (const side of [-1, 1]) {
   for (const [age, degrees] of [[0,0],[2.5,-12],[7,15],[8.6,18],[17.5,0],[40,0]]) {
