@@ -14,3 +14,4 @@ node tests/hammer.mjs
 node tests/blaster.mjs
 node tests/reactions.mjs
 node tests/launcher.mjs
+node tests/resources.mjs

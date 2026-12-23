@@ -2,11 +2,12 @@
 #define WEB_BLASTER_H
 
 #include "shield.h"
+#include "economy.h"
 
 namespace Blaster
 {
-constexpr int Damage = 20, FriendlyDamage = 0, TargetHP = 100;
-constexpr int Capacity = 8, InitialAmmo = 8;
+constexpr int Damage = 20, FriendlyDamage = 0, TargetHP = Economy::MaxHP;
+constexpr int Capacity = Economy::BlasterMax, InitialAmmo = Capacity;
 constexpr int IntervalMs = 350, LifetimeMs = 900;
 constexpr int Interval = Shield::Ticks(IntervalMs);
 constexpr float Speed = 2000, Range = 1440, Radius = 4, Muzzle = 48, Push = 1.6f;

@@ -9,7 +9,7 @@
 // Character impulses, like Hammer::Power, are in units per simulation step.
 namespace Bubble
 {
-constexpr int InitialAmmo = 3, Capacity = 3, IntervalMs = 1000;
+constexpr int Capacity = Economy::LauncherMax, InitialAmmo = Capacity, IntervalMs = 1000;
 constexpr int FuseMs = 2000, WarningMs = 400, FlightMs = 3000;
 constexpr int Interval = Shield::Ticks(IntervalMs), Fuse = Shield::Ticks(FuseMs);
 constexpr int Flight = Shield::Ticks(FlightMs), Warning = Shield::Ticks(WarningMs);

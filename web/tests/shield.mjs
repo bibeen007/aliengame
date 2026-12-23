@@ -142,12 +142,12 @@ e.reset();assert.equal(s[31],8);
 for(let i=1;i<500;i++)step({guard:0});
 step();assert.equal(d[20],1,'fresh press on first available tick');
 
-function replay(hz) {
-  fresh();
+async function replay(hz) {
+  const { engine: e, state: s, shots, defense: d } = await initEngine(data);
   e.drill(1);
   const samples = [];
   const c = fixedClock((time) => {
-    step({ x: time < 2000 ? 1000 : -1000, guard: +(time < 13300 || time >= 13600), fire: 1 });
+    e.step(0,0,0,time < 2000 ? 1000 : -1000,0,1,+(time < 13300 || time >= 13600));
     samples.push([...s, ...d, ...shots]);
   });
   c.reset(0);
@@ -155,8 +155,8 @@ function replay(hz) {
   assert.equal(samples.length, 700);
   return samples;
 }
-const expected = replay(60);
-for (const hz of [30, 75, 120, 144, 240]) assert.deepEqual(replay(hz), expected);
+const expected = await replay(60);
+for (const hz of [30, 75, 120, 144, 240]) assert.deepEqual(await replay(hz), expected);
 console.log(
   'OK: shield, incoming shots and hooks, movement, jumps, input priority, delay, rotation, 30–240 Hz',
 );

@@ -22,6 +22,7 @@ export async function initEngine(data) {
   const launcher = new Float32Array(memory.buffer, engine.launcher(), 12);
   return {
     engine, launcher,
+    supplies: new Float32Array(memory.buffer, engine.supplies(), 4 + 8 * new Float32Array(memory.buffer, engine.supplies(), 4)[3]),
     bubbles: new Float32Array(memory.buffer, engine.bubbles(), 12 * launcher[11]),
     state: new Float32Array(memory.buffer, engine.state(), 34),
     blaster: new Float32Array(memory.buffer, engine.blaster(), 8),

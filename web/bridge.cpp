@@ -75,6 +75,77 @@ constexpr int LaneX = 103 * 32 + 16, LaneY = 73 * 32 - 15;
 constexpr int Spacing = 84;
 float State[34];
 vec2 Spawn;
+int HP = Economy::MaxHP, Respawn, PartnerRespawn;
+int PartnerGun, PartnerCannon;
+bool Central;
+vec2 StartPosition() { return Central ? vec2(134*32+16,70*32+16) : Spawn; }
+
+struct CResource
+{
+	int m_Wait, m_Amount, m_Owner, m_Age;
+	void Advance()
+	{
+		m_Amount = 0;
+		m_Owner = -1;
+		if(m_Wait) --m_Wait;
+		m_Age = m_Wait ? 0 : minimum(50, m_Age+1);
+	}
+
+	// Call in stable actor order. Commit the timer before checking the next actor.
+	void Try(int Id, const Economy::CSpot &Spot, vec2 From, vec2 To, int Health, int &Value)
+	{
+		const auto &Rule = Economy::Rules[Spot.m_Type];
+		if(!Health || m_Wait || Value >= Rule.m_Max) return;
+		const vec2 Point(Spot.m_X*32+16, Spot.m_Y*32+16);
+		const vec2 Delta = To-From;
+		const float T = clamp(dot(Point-From,Delta)/maximum(dot(Delta,Delta),0.001f),0.f,1.f);
+		const vec2 Near = From+Delta*T;
+		if(distance(Near,Point) > Player.PHYS_SIZE/2+12 ||
+			Collision.IntersectLine(Near,Point,nullptr,nullptr)) return;
+		m_Amount = minimum(Rule.m_Add,Rule.m_Max-Value);
+		Value += m_Amount;
+		m_Owner = Id;
+		m_Wait = Shield::Ticks(Rule.m_DelayMs);
+	}
+};
+CResource Resources[Economy::Count];
+float Supplies[4+8*Economy::Count];
+
+void Collect(vec2 Previous, vec2 PreviousPartner)
+{
+	int *Local[] = {&HP,&Gun.m_Ammo,&Cannon.m_Ammo};
+	int *Other[] = {&PartnerHP,&PartnerGun,&PartnerCannon};
+	for(int i=0; i<Economy::Count; ++i)
+	{
+		const auto &Spot = Economy::Outpost[i];
+		Resources[i].Try(0,Spot,Previous,Player.m_Pos,HP,*Local[Spot.m_Type]);
+		if(Practice)
+			Resources[i].Try(1,Spot,PreviousPartner,Partner.m_Pos,PartnerHP,*Other[Spot.m_Type]);
+	}
+}
+
+void SupplySnapshot()
+{
+	Supplies[0]=HP;
+	Supplies[1]=Economy::MaxHP;
+	Supplies[2]=Respawn;
+	Supplies[3]=Economy::Count;
+	for(int i=0; i<Economy::Count; ++i)
+	{
+		const auto &Spot = Economy::Outpost[i];
+		const auto &R = Resources[i];
+		float *Out = Supplies+4+i*8;
+		Out[0]=Spot.m_Type;
+		Out[1]=Spot.m_X*32+16;
+		Out[2]=Spot.m_Y*32+16;
+		Out[3]=R.m_Wait;
+		Out[4]=Shield::Ticks(Economy::Rules[Spot.m_Type].m_DelayMs);
+		Out[5]=R.m_Owner;
+		Out[6]=R.m_Amount;
+		Out[7]=R.m_Age;
+	}
+}
+
 
 bool Pendulum = true;
 Rope::CLine Line;
@@ -112,7 +183,7 @@ void ClearDrill()
 	DrillAge = 0;
 	Launcher.Reset();
 	Launcher.m_Input = {};
-	Launcher.m_Pos = Spawn + vec2(244, -72);
+	Launcher.m_Pos = StartPosition() + vec2(244, -72);
 	DrillWorld.m_apCharacters[0] = nullptr;
 	for(auto &Bolt : Bolts)
 		if(Bolt.m_Incoming) Bolt.m_Age = 0;
@@ -240,6 +311,7 @@ void AdvanceShots(vec2 Previous, vec2 PreviousPartner)
 		{
 			b = a + (b - a) * Hit.m_Time;
 			Result = Hit.m_Target < 0 ? 2 : Hit.m_Response == Shield::EResponse::ABSORB ? 3 : 4;
+			if(Hit.m_Target == 0 && Result == 4) HP = maximum(0, HP-Blaster::Damage);
 			if(Hit.m_Target == 0) Report(Result == 3 ? 1 : -1, b);
 			if(Hit.m_Target == 1 && Result == 4)
 			{
@@ -305,6 +377,9 @@ void ResetPartner()
 {
 	Partner.Reset();
 	PartnerHP = Blaster::TargetHP;
+	PartnerRespawn = 0;
+	PartnerGun = Blaster::Capacity;
+	PartnerCannon = Bubble::Capacity;
 	Partner.m_Input = {};
 	Partner.m_Pos = vec2(LaneX + Spacing, LaneY);
 	PartnerGuard = {};
@@ -320,7 +395,7 @@ void AdvanceHammer(vec2 Aim, bool Fire)
 	if(SwingNow) SinceSwing = 0;
 	// Cancel pending contact on defense or switching away, without refunding time.
 	if(Equipped != HAMMER || Guard.Active()) SinceSwing = 1000;
-	if(!Practice) return;
+	if(!Practice || !PartnerHP) return;
 
 	Partner.m_Input.m_TargetX = Practice == BACK ? 1 : -1;
 	PartnerGuard.Update(Practice == FRONT || Practice == BACK,
@@ -349,11 +424,12 @@ void AdvanceHammer(vec2 Aim, bool Fire)
 	Partner.Move();
 	Partner.Quantize();
 	if(Partner.m_Death || Partner.m_Pos.y > H * 32 || Partner.m_Pos.x < 0 || Partner.m_Pos.x >= W * 32)
-		ResetPartner();
+		PartnerHP = 0;
 }
 
 void Snapshot(CVoltPose Pose)
 {
+	SupplySnapshot();
 	if(Guard.Active() || (Equipped == BLASTER && Tick - LastShot < 7) || (Equipped == BUBBLE && SinceLaunch < 9))
 	{
 		Pose.m_Face = CVoltPose::FOCUS;
@@ -420,12 +496,14 @@ void Snapshot(CVoltPose Pose)
 }
 
 // Stable packed views over WebAssembly memory. See README.md for the field order.
+API(supplies) float *supplies() { return Supplies; }
+API(center) void center(int Enabled) { Central = Enabled != 0; }
 API(launcher) float *launcher() { return Chamber; }
 API(bubbles) float *bubbles() { return Bubbles[0]; }
 API(blaster) float *blaster() { return Magazine; }
 API(trainingRefill) void trainingRefill()
 {
-	if(!Practice && !Drill) return;
+	if(!HP || (!Practice && !Drill)) return;
 	if(Equipped == BUBBLE)
 	{
 		Cannon.Supply(Bubble::Capacity);
@@ -463,7 +541,7 @@ API(reset) void reset()
 	ClearDrill();
 	Line.Clear();
 	Player.m_Input = {};
-	Player.m_Pos = Practice ? vec2(LaneX, LaneY) : Spawn;
+	Player.m_Pos = Practice ? vec2(LaneX, LaneY) : StartPosition();
 	ResetPartner();
 	SinceContact = SinceSwing = 1000;
 	Contact = {};
@@ -531,6 +609,29 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 	const vec2 Before = Player.m_Vel;
 	const vec2 Previous = Player.m_Pos;
 	Tick++;
+	for(auto &Resource : Resources) Resource.Advance();
+	if(PartnerRespawn && !--PartnerRespawn) ResetPartner();
+	if(Respawn)
+	{
+		Guard.Update(false, Aim);
+		Player.m_TriggeredEvents = 0;
+		memset(Shots, 0, sizeof(Shots));
+		memset(Bubbles, 0, sizeof(Bubbles));
+		Gun.Tick(false, false);
+		Cannon.Tick(false, false);
+		SinceLaunch++;
+		SinceContact++;
+		if(!--Respawn)
+		{
+			HP = Economy::MaxHP;
+			Gun.Supply(Blaster::Capacity);
+			Cannon.Supply(Bubble::Capacity);
+			reset();
+			return 1;
+		}
+		Snapshot(CVoltPose());
+		return 0;
+	}
 	const bool WasRaised = Guard.Active();
 	Guard.Update(Defend != 0, Aim);
 	Input.m_Hook = Hook && !Guard.Active();
@@ -615,8 +716,11 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 	const vec2 Pos = Player.m_Pos;
 	if(Player.m_Death || Pos.y > H*32+128 || Pos.x < -128 || Pos.x > W*32+128)
 	{
-		reset();
-		return 1;
+		HP = 0;
+		Respawn = Shield::Ticks(Economy::RespawnMs);
+		Guard.Lower();
+		Snapshot(CVoltPose());
+		return 0;
 	}
 
 	const vec2 ShotAim = ShotX || ShotY ? normalize(vec2(ShotX, ShotY)) : Aim;
@@ -624,7 +728,16 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 		Shoot(ShotAim, Previous, false);
 	AdvanceShots(Previous, PreviousPartner);
 	AdvanceBubbles(Fire != 0, ShotAim, Previous, PreviousPartner);
-	AdvanceDrill(Previous);
+	if(!PartnerHP && Practice && !PartnerRespawn)
+		PartnerRespawn = Shield::Ticks(Economy::RespawnMs);
+	if(!HP)
+	{
+		Respawn = Shield::Ticks(Economy::RespawnMs);
+		Guard.Lower();
+		ClearDrill();
+	}
+	else AdvanceDrill(Previous);
+	Collect(Previous, PreviousPartner);
 	CVoltInput In;
 	In.m_X = Player.m_Vel.x;
 	In.m_Y = Player.m_Vel.y;
