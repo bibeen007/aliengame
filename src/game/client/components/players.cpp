@@ -97,13 +97,28 @@ void CPlayers::RenderHook(
 	}
 }
 
+void CPlayers::OnReset()
+{
+	for(int i = 0; i < MAX_CLIENTS; ++i)
+	{
+		m_aMotion[i] = CVoltMotion();
+		m_aHurt[i] = false;
+	}
+}
+
+void CPlayers::OnDamage(int ClientID)
+{
+	if(ClientID >= 0 && ClientID < MAX_CLIENTS)
+		m_aHurt[ClientID] = true;
+}
+
 void CPlayers::RenderPlayer(
 	const CNetObj_Character *pPrevChar,
 	const CNetObj_Character *pPlayerChar,
 	const CNetObj_PlayerInfo *pPlayerInfo,
 	const CTeeRenderInfo *pRenderInfo,
 	int ClientID
-	) const
+	)
 {
 	CNetObj_Character Prev = *pPrevChar;
 	CNetObj_Character Player = *pPlayerChar;
@@ -142,6 +157,46 @@ void CPlayers::RenderPlayer(
 
 	bool Stationary = Player.m_VelX <= 1 && Player.m_VelX >= -1;
 	bool InAir = !Collision()->CheckPoint(Player.m_X, Player.m_Y+16);
+	if(RenderInfo.m_VoltTexture.IsValid())
+	{
+		// Consume the same interpolated pose as the weapon. Neither snapshot is written.
+		CVoltInput Input;
+		Input.m_X = Vel.x;
+		Input.m_Y = Vel.y;
+		Input.m_AimX = Direction.x;
+		Input.m_AimY = Direction.y;
+		Input.m_InAir = InAir;
+		Input.m_Jump = (Player.m_TriggeredEvents & (COREEVENTFLAG_GROUND_JUMP|COREEVENTFLAG_AIR_JUMP)) != 0;
+		Input.m_Hurt = m_aHurt[ClientID];
+		Input.m_Critical = Player.m_Health > 0 && Player.m_Health <= 2;
+		Input.m_Reduced = Config()->m_ClReduceCartoon != 0;
+		Input.m_Hooked = Player.m_HookState == HOOK_GRABBED;
+		if(Input.m_Hooked)
+		{
+			vec2 Pull = vec2(Player.m_HookX, Player.m_HookY)-Position;
+			if(length(Pull) > 1.0f)
+			{
+				Pull = normalize(Pull);
+				Input.m_PullX = Pull.x;
+				Input.m_PullY = Pull.y;
+			}
+		}
+		const float Tick = Client()->PrevGameTick()+Client()->GameTickTime()*Client()->GameTickSpeed();
+		if(Player.m_AttackTick > 0)
+			Input.m_SinceAttack = maximum(0.0f, (Tick-Player.m_AttackTick)/Client()->GameTickSpeed());
+		const CNetObj_GameDataTeam *pScore = m_pClient->m_Snap.m_pGameDataTeam;
+		const CNetObj_GameData *pGame = m_pClient->m_Snap.m_pGameData;
+		int Team = m_pClient->m_aClients[ClientID].m_Team;
+		if(pScore && pGame && (pGame->m_GameStateFlags&GAMESTATEFLAG_GAMEOVER) &&
+			(Team == TEAM_RED || Team == TEAM_BLUE) && pScore->m_TeamscoreRed != pScore->m_TeamscoreBlue)
+		{
+			bool RedWon = pScore->m_TeamscoreRed > pScore->m_TeamscoreBlue;
+			Input.m_Result = RedWon == (Team == TEAM_RED) ? 1 : -1;
+		}
+		RenderInfo.m_VoltPose = m_aMotion[ClientID].Update(Input, Tick/Client()->GameTickSpeed(), Paused);
+	}
+	m_aHurt[ClientID] = false;
+
 	bool WantOtherDir = (Player.m_Direction == -1 && Vel.x > 0) || (Player.m_Direction == 1 && Vel.x < 0);
 
 	// evaluate animation
@@ -391,7 +446,11 @@ void CPlayers::OnRender()
 	for(int i = 0; i < MAX_CLIENTS; ++i)
 	{
 		if(!m_pClient->m_Snap.m_aCharacters[i].m_Active)
+		{
+			m_aMotion[i] = CVoltMotion();
+			m_aHurt[i] = false;
 			continue;
+		}
 
 		s_apInfo[i] = (const CNetObj_PlayerInfo *)Client()->SnapFindItem(IClient::SNAP_CURRENT, NETOBJTYPE_PLAYERINFO, i);
 		s_aRenderInfo[i] = m_pClient->m_aClients[i].m_RenderInfo;
@@ -404,6 +463,7 @@ void CPlayers::OnRender()
 			{
 				const CSkins::CSkin *pNinja = m_pClient->m_pSkins->Get(Skin);
 				s_aRenderInfo[i].m_Alien = false;
+				s_aRenderInfo[i].m_VoltTexture.Invalidate();
 				for(int p = 0; p < NUM_SKINPARTS; p++)
 				{
 					if(IsTeamplay)

@@ -13,6 +13,11 @@ BINARIES = ("teeworlds.exe", "teeworlds_srv.exe", "SDL2.dll", "freetype.dll")
 
 
 def check_characters(skins):
+    with (skins.parent / "characters/volt.png").open("rb") as png:
+        header = png.read(26)
+    if header[:8] != b"\x89PNG\r\n\x1a\n" or header[16:] != struct.pack(">IIBB", 1024, 1024, 8, 6):
+        raise SystemExit("Expected Volt's 4 by 4 RGBA expression atlas")
+
     # Check the packaged presets against the atlas layout used by RenderTee.
     sizes = {"body": (512, 512), "feet": (256, 128), "hands": (256, 128), "eyes": (256, 256)}
     for name in ("ag_volt", "ag_rift", "ag_cortex", "ag_vesper"):

@@ -92,7 +92,30 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 		{
 			float AnimScale = pInfo->m_Size * 1.0f/64.0f;
 			float BaseSize = pInfo->m_Size;
-			if(f == 1)
+			if(f == 1 && pInfo->m_VoltTexture.IsValid())
+			{
+				// The painted silhouette already includes its ink pass and facial features.
+				if(!OutLine)
+				{
+					const CVoltPose &Pose = pInfo->m_VoltPose;
+					const float u = (Pose.m_Face % 4)*0.25f;
+					const float v = (Pose.m_Face / 4)*0.25f;
+					const float Facing = Flip ? -1.0f : 1.0f;
+					const float Tilt = m_pConfig->m_ClReduceCartoon ? 0.0f : Pose.m_Tilt+Direction.y*Facing*0.11f;
+					vec2 Pivot(pAnim->GetBody()->m_X, pAnim->GetBody()->m_Y-4.0f);
+					vec2 Center = Position + (Pivot-Direction*(1.35f*Pose.m_Kick))*AnimScale;
+					const float Size = BaseSize*0.75f;
+					IGraphics::CQuadItem Portrait(Center.x, Center.y, Size*(1-Pose.m_Stretch), Size*(1+Pose.m_Stretch));
+					Graphics()->TextureSet(pInfo->m_VoltTexture);
+					Graphics()->QuadsBegin();
+					Graphics()->QuadsSetRotation(pAnim->GetBody()->m_Angle*pi*2+Tilt);
+					Graphics()->SetColor(1, 1, 1, pInfo->m_aColors[SKINPART_BODY].a);
+					Graphics()->QuadsSetSubset(Flip ? u+0.25f : u, v, Flip ? u : u+0.25f, v+0.25f);
+					Graphics()->QuadsDraw(&Portrait, 1);
+					Graphics()->QuadsEnd();
+				}
+			}
+			else if(f == 1)
 			{
 				vec2 BodyPos = Position + vec2(pAnim->GetBody()->m_X, pAnim->GetBody()->m_Y)*AnimScale;
 				IGraphics::CQuadItem BodyItem(BodyPos.x, BodyPos.y, BaseSize, BaseSize);
@@ -264,8 +287,11 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 			Graphics()->QuadsBegin();
 			CAnimKeyframe *pFoot = f ? pAnim->GetFrontFoot() : pAnim->GetBackFoot();
 
-			float w = BaseSize/2.1f;
-			float h = w;
+			// The sole in the 128 px tile is 35 px below its pivot.
+			// Keep it planted when reducing Volt's boots to free the mouth.
+			const float FootSize = BaseSize/2.1f;
+			const float w = pInfo->m_VoltTexture.IsValid() ? FootSize*0.82f : FootSize;
+			const float SoleOffset = (FootSize-w)*35.0f/128.0f;
 
 			Graphics()->QuadsSetRotation(pFoot->m_Angle*pi*2);
 
@@ -284,7 +310,7 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 				SelectSprite(SPRITE_TEE_FOOT, Flip);
 			}
 
-			IGraphics::CQuadItem QuadItem(Position.x+pFoot->m_X*AnimScale, Position.y+pFoot->m_Y*AnimScale, w, h);
+			IGraphics::CQuadItem QuadItem(Position.x+pFoot->m_X*AnimScale, Position.y+pFoot->m_Y*AnimScale+SoleOffset, w, w);
 			Graphics()->QuadsDraw(&QuadItem, 1);
 			Graphics()->QuadsEnd();
 		}

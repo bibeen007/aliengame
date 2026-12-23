@@ -2,9 +2,9 @@ name: AlienGame Windows x64
 
 on:
   push:
-    branches: [master, codex/windows-portable, codex/alien-interface]
+    branches: [master, codex/windows-portable, codex/alien-interface, codex/volt-punk]
   pull_request:
-    branches: [master]
+    branches: [master, codex/alien-interface]
   workflow_dispatch:
 
 permissions:
@@ -48,7 +48,7 @@ jobs:
       # Upload the directory so the downloaded artifact is a single playable ZIP.
       - uses: actions/upload-artifact@v6
         with:
-          name: AlienGame-Interface-Windows-x64
+          name: AlienGame-Volt-Windows-x64
           path: dist/
           if-no-files-found: error
           retention-days: 14

@@ -1113,6 +1113,7 @@ void CGameClient::ProcessEvents()
 		if(Item.m_Type == NETEVENTTYPE_DAMAGE)
 		{
 			CNetEvent_Damage *ev = (CNetEvent_Damage *)pData;
+			gs_Players.OnDamage(ev->m_ClientID);
 			m_pEffects->DamageIndicator(vec2(ev->m_X, ev->m_Y), ev->m_HealthAmount + ev->m_ArmorAmount, ev->m_Angle / 256.0f, ev->m_ClientID);
 		}
 		else if(Item.m_Type == NETEVENTTYPE_EXPLOSION)
@@ -1765,6 +1766,7 @@ void CGameClient::CClientData::UpdateBotRenderInfo(CGameClient *pGameClient, int
 
 	if(pGameClient->m_Snap.m_apPlayerInfos[ClientID] && pGameClient->m_Snap.m_apPlayerInfos[ClientID]->m_PlayerFlags&PLAYERFLAG_BOT)
 	{
+		m_RenderInfo.m_VoltTexture.Invalidate();
 		m_RenderInfo.m_BotTexture = pGameClient->m_pSkins->m_BotTexture;
 		if(!m_RenderInfo.m_BotColor.a) // bot color has not been set; pick a random color once
 		{
@@ -1843,6 +1845,8 @@ void CGameClient::CClientData::UpdateRenderInfo(CGameClient *pGameClient, int Cl
 	}
 
 	m_RenderInfo = m_SkinInfo;
+	const int Palette = (pGameClient->m_GameInfo.m_GameFlags&GAMEFLAG_TEAMS) ? m_Team : TEAM_SPECTATORS;
+	m_RenderInfo.m_VoltTexture = pGameClient->m_pSkins->VoltTexture(m_SkinInfo, Palette);
 
 	// force team colors
 	if(pGameClient->m_GameInfo.m_GameFlags&GAMEFLAG_TEAMS)

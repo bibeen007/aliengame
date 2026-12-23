@@ -1,5 +1,14 @@
 # Journal technique d’AlienGame
 
+## Mission 005B · Volt
+
+- [Direction artistique cartoon punk](conception/ART_DIRECTION.md) et
+  [premier personnage de référence](VOLT.md) sur la base de la mission 005.
+- Seize poses peintes, cycle de gomme au repos, priorités d’expression,
+  couleurs d’équipe et déformations limitées au dessin du corps.
+- Option de réduction des effets, cinq tests supplémentaires. Aucun changement
+  des règles serveur, de la prédiction, des collisions ou du protocole.
+
 ## Mission 005 · interface
 
 - [Accueil et HUD](INTERFACE.md), navigation au clavier et à la souris,

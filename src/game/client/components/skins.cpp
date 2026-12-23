@@ -214,6 +214,54 @@ int CSkins::SkinScan(const char *pName, int IsDir, int DirType, void *pUser)
 	return 0;
 }
 
+IGraphics::CTextureHandle CSkins::VoltTexture(const CTeeRenderInfo &Info, int Team) const
+{
+	// Keep the original component renderer for custom eyes, paint and decorations.
+	if(!m_VoltBody.IsValid() || Info.m_aTextures[SKINPART_BODY].Id() != m_VoltBody.Id() ||
+		Info.m_aTextures[SKINPART_EYES].Id() != m_VoltEyes.Id() ||
+		Info.m_aTextures[SKINPART_MARKING].IsValid() || Info.m_aTextures[SKINPART_DECORATION].IsValid() ||
+		Info.m_BotTexture.IsValid())
+		return IGraphics::CTextureHandle();
+	return m_aVolt[Team == TEAM_RED ? 1 : Team == TEAM_BLUE ? 2 : 0];
+}
+
+void CSkins::LoadVolt()
+{
+	int Body = FindSkinPart(SKINPART_BODY, "ag_volt", false);
+	int Eyes = FindSkinPart(SKINPART_EYES, "ag_focus", false);
+	CImageInfo Image;
+	if(Body < 0 || Eyes < 0 || !Graphics()->LoadPNG(&Image, "characters/volt.png", IStorage::TYPE_ALL))
+		return;
+	if(Image.m_Format == CImageInfo::FORMAT_RGBA && Image.m_Width == 1024 && Image.m_Height == 1024)
+	{
+		m_VoltBody = GetSkinPart(SKINPART_BODY, Body)->m_OrgTexture;
+		m_VoltEyes = GetSkinPart(SKINPART_EYES, Eyes)->m_OrgTexture;
+		const unsigned char *pSource = (const unsigned char *)Image.m_pData;
+		m_aVolt[0] = Graphics()->LoadTextureRaw(Image.m_Width, Image.m_Height, Image.m_Format, Image.m_pData, Image.m_Format, 0);
+		const int Pixels = Image.m_Width*Image.m_Height;
+		unsigned char *pTeam = (unsigned char *)mem_alloc(Pixels*4);
+		for(int i = 1; i < 3; ++i)
+		{
+			mem_copy(pTeam, pSource, Pixels*4);
+			// Only map the lime and emerald inks. Preserve teeth, eyes, horn and gum.
+			for(int j = 0; j < Pixels; ++j)
+			{
+				unsigned char *p = pTeam+j*4;
+				int r = p[0], g = p[1], b = p[2];
+				if(g > r+5 && g > b+8)
+				{
+					p[0] = i == 1 ? g : (r+3*b)/4;
+					p[1] = i == 1 ? (r+2*b)/3 : (3*r+b)/4;
+					p[2] = i == 1 ? (g+4*b)/5 : g;
+				}
+			}
+			m_aVolt[i] = Graphics()->LoadTextureRaw(Image.m_Width, Image.m_Height, Image.m_Format, pTeam, Image.m_Format, 0);
+		}
+		mem_free(pTeam);
+	}
+	mem_free(Image.m_pData);
+}
+
 int CSkins::GetInitAmount() const
 {
 	return NUM_SKINPARTS*5 + 8;
@@ -272,6 +320,8 @@ void CSkins::OnInit()
 
 		m_pClient->m_pMenus->RenderLoading(5);
 	}
+
+	LoadVolt();
 
 	// create dummy skin
 	m_DummySkin.m_Flags = SKINFLAG_STANDARD;

@@ -1,4 +1,4 @@
-AlienGame — mission 005 sur Teeworlds 0.7.5 pour Windows x64
+AlienGame — mission 005B sur Teeworlds 0.7.5 pour Windows x64
 
 Extraire tout le ZIP dans un dossier. Lancer teeworlds.exe en conservant les
 DLL et le dossier data à côté. Le jeu utilise le profil Teeworlds existant
@@ -7,6 +7,11 @@ dans %APPDATA% pour les réglages. Aucun compilateur requis.
 Choisir la langue et le pseudo au premier démarrage. Dans Personnage,
 sélectionner Volt, Rift, Cortex ou Vesper. Pour une partie privée, utiliser
 Jouer > Réseau local et saisir l’adresse du serveur. Valider avec Entrée.
+
+Pour tester Volt, sélectionner sa fiche dans Personnage. Au repos, patienter
+six secondes pour voir le cycle de gomme. En CTF, le rouge ou le bleu remplace
+la peau verte. Le réglage Paramètres > Interface > Réduire les effets cartoon
+retire la gomme et les déformations. Les visages restent expressifs.
 
 Pour s’entraîner, lancer Training.bat dans le dossier extrait. Garder cette
 fenêtre ouverte puis choisir Entraînement > Rejoindre en local. Le serveur
