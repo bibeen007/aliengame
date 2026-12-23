@@ -5,6 +5,7 @@
 #include <string.h>
 #include "shield.h"
 #include "rope.h"
+#include "hammer.h"
 
 #ifdef __wasm__
 #define API(name) extern "C" __attribute__((export_name(#name)))
@@ -49,6 +50,19 @@ CWorldCore World;
 CCharacterCore Player;
 CVoltMotion Motion;
 int Tick, LastShot;
+Hammer::CSwing Swing, ReturnSwing;
+Hammer::CHit Contact;
+int SinceContact = 1000, SinceSwing = 1000;
+bool Equipped = false, Received = false;
+float ContactStart = 0;
+float Mallet[28];
+CWorldCore SparWorld;
+CCharacterCore Partner;
+Shield::CGuard PartnerGuard;
+enum EPractice { NONE, ENEMY, ALLY, FRONT, BACK, RETURN };
+int Practice = NONE;
+constexpr int LaneX = 103 * 32 + 16, LaneY = 73 * 32 - 15;
+constexpr int Spacing = 84;
 float State[34];
 vec2 Spawn;
 
@@ -201,6 +215,53 @@ void AdvanceShots(vec2 Previous)
 	}
 }
 
+void ResetPartner()
+{
+	Partner.Reset();
+	Partner.m_Input = {};
+	Partner.m_Pos = vec2(LaneX + Spacing, LaneY);
+	PartnerGuard = {};
+	ReturnSwing = {};
+}
+
+// Separate training core. No new peer, collision proxy or AI in the normal run.
+void AdvanceHammer(vec2 Aim, bool Fire)
+{
+	SinceContact++;
+	SinceSwing++;
+	const bool SwingNow = Swing.Tick(Equipped && Fire, Guard, Aim);
+	if(SwingNow) SinceSwing = 0;
+	if(!Practice) return;
+
+	Partner.m_Input.m_TargetX = Practice == BACK ? 1 : -1;
+	PartnerGuard.Update(Practice == FRONT || Practice == BACK,
+		vec2(Practice == BACK ? 1 : -1, 0));
+	Partner.Tick(true);
+	Partner.AddDragVelocity();
+	Partner.ResetDragVelocity();
+	Hammer::CHit Hit;
+	bool Incoming = false;
+	if(SwingNow)
+		Hit = Hammer::Strike(Player, Partner, PartnerGuard, Aim, Collision);
+	if(ReturnSwing.Tick(Practice == RETURN && Tick % 100 == 50, PartnerGuard, vec2(-1, 0)) && !Hit.m_Hit)
+	{
+		Incoming = true;
+		Hit = Hammer::Strike(Partner, Player, Guard, ReturnSwing.m_Aim, Collision);
+	}
+	if(Hit.m_Hit)
+	{
+		ContactStart = Incoming ? Player.m_Pos.x : Partner.m_Pos.x;
+		Contact = Hit;
+		Received = Incoming;
+		SinceContact = 0;
+		if(Incoming && Hit.m_Blocked) Report(3, Hit.m_Point);
+	}
+	Partner.Move();
+	Partner.Quantize();
+	if(Partner.m_Death || Partner.m_Pos.y > H * 32 || Partner.m_Pos.x < 0 || Partner.m_Pos.x >= W * 32)
+		ResetPartner();
+}
+
 void Snapshot(CVoltPose Pose)
 {
 	if(Guard.Active())
@@ -208,6 +269,20 @@ void Snapshot(CVoltPose Pose)
 		Pose.m_Face = CVoltPose::FOCUS;
 		Pose.m_Gum = 0;
 	}
+	if(Received && SinceContact < 20) Pose.m_Face = CVoltPose::PANIC;
+	const float Combat[] = {
+		float(Equipped), float(Practice), float(Swing.m_Left), float(Hammer::Interval),
+		float(SinceSwing), Swing.m_Aim.x, Swing.m_Aim.y, float(SinceContact),
+		Contact.m_Point.x, Contact.m_Point.y, float(Contact.m_Blocked), float(Received),
+		Partner.m_Pos.x, Partner.m_Pos.y, Partner.m_Vel.x, Partner.m_Vel.y,
+		float(PartnerGuard.Active()), PartnerGuard.m_Aim.x, PartnerGuard.m_Aim.y,
+		float(PartnerGuard.m_Remaining), float(ReturnSwing.m_Left), Hammer::Reach,
+		Contact.m_Impulse.x, Contact.m_Impulse.y, float(PartnerGuard.m_Phase),
+		Contact.m_Local.x, Contact.m_Local.y,
+		Contact.m_Hit ? fabsf((Received ? Player.m_Pos.x : Partner.m_Pos.x) - ContactStart) : 0
+	};
+	static_assert(sizeof(Combat) == sizeof(Mallet), "Hammer state");
+	memcpy(Mallet, Combat, sizeof(Combat));
 	Defense[20] = float(Guard.m_Phase);
 	Defense[21] = float(Guard.m_Remaining);
 	Defense[22] = Shield::Ticks(Shield::ActiveMs);
@@ -237,6 +312,8 @@ void Snapshot(CVoltPose Pose)
 }
 
 // Stable packed views over WebAssembly memory. See README.md for the field order.
+API(hammer) float *hammer() { return Mallet; }
+API(equip) void equip(int Enabled) { Equipped = Enabled != 0; }
 API(indices) unsigned char *indices() { return Map.m_aIndices; }
 API(state) float *state() { return State; }
 API(shots) float *shots() { return Shots[0]; }
@@ -263,13 +340,28 @@ API(reset) void reset()
 	ClearDrill();
 	Line.Clear();
 	Player.m_Input = {};
-	Player.m_Pos = Spawn;
+	Player.m_Pos = Practice ? vec2(LaneX, LaneY) : Spawn;
+	ResetPartner();
+	SinceContact = SinceSwing = 1000;
+	Contact = {};
+	Received = false;
 	Motion = CVoltMotion();
 	Tick = 0;
 	LastShot = -500;
 	for(auto &Bolt : Bolts) Bolt.m_Age = 0;
 	memset(Shots, 0, sizeof(Shots));
 	Snapshot(CVoltPose());
+}
+
+API(practice) void practice(int Mode)
+{
+	Practice = clamp(Mode, int(NONE), int(RETURN));
+	if(Practice)
+	{
+		drill(0);
+		Equipped = true;
+	}
+	reset();
 }
 
 API(init) int init(int Count)
@@ -294,6 +386,8 @@ API(init) int init(int Count)
 	World.m_apCharacters[0] = &Player;
 	Player.Init(&World, &Collision);
 	Launcher.Init(&DrillWorld, &Collision);
+	Partner.Init(&SparWorld, &Collision);
+	SparWorld.m_apCharacters[0] = &Partner;
 	reset();
 	return 1;
 }
@@ -313,7 +407,7 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 	const bool WasRaised = Guard.Active();
 	Guard.Update(Defend != 0, Aim);
 	Input.m_Hook = Hook && !Guard.Active();
-	const bool Firing = Fire && Guard.CanAttack() && Tick-LastShot >= 125*50/1000;
+	const bool Firing = !Equipped && Fire && Guard.CanAttack() && Tick-LastShot >= 125*50/1000;
 	const auto Range = World.m_Tuning.m_HookLength;
 	const auto Drag = World.m_Tuning.m_HookDragAccel;
 	const auto AirSpeed = World.m_Tuning.m_AirControlSpeed;
@@ -376,6 +470,7 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 	}
 	Player.AddDragVelocity();
 	Player.ResetDragVelocity();
+	AdvanceHammer(Aim, Fire != 0);
 	Player.Move();
 	if(Pendulum)
 	{
@@ -418,8 +513,10 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 		In.m_PullX = Pull.x;
 		In.m_PullY = Pull.y;
 	}
-	In.m_Weapon = CVoltInput::RIFLE;
-	In.m_SinceAttack = (Tick-LastShot)/50.0f;
+	In.m_Weapon = Equipped ? CVoltInput::HAMMER : CVoltInput::RIFLE;
+	In.m_SinceAttack = (Equipped ? SinceSwing : Tick - LastShot) / 50.0f;
+	In.m_Blast = Received && SinceContact == 0;
+	In.m_PushX = In.m_Blast ? Contact.m_Impulse.x : 0;
 	In.m_Landing = Before.y;
 	if(fabsf(Before.x)>8 && fabsf(In.m_X)<1 && Collision.CheckPoint(Pos.x+sign(Before.x)*16,Pos.y))
 		In.m_Wall = Before.x;

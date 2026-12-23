@@ -10,3 +10,4 @@ c++ -std=c++14 -O2 -Idist -I../src tests/contact.cpp -o dist/contact
 dist/contact
 node tests/shield.mjs
 node tests/rope.mjs
+node tests/hammer.mjs
