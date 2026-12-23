@@ -3,6 +3,7 @@ const levels = {
   boink: .27, swing: .095, wobble: .075, plop: .19, splatch: .16, ploc: .14, empty: .14,
   inflate: .14, ploing: .23, deflate: .115, ready: .08, zip: .16, stick: .14,
   stretch: .062, retract: .115,
+  fwoop: .21, slap: .17, hiss: .066, squeal: .093, kablopop: .29, hollow: .14,
 };
 
 export class EffectsBus {

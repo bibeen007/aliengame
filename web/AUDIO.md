@@ -1,4 +1,4 @@
-# Volt · Production sonore Web 016
+# Volt · Production sonore Web 017
 
 ## Écoute
 
@@ -8,12 +8,13 @@ Dans **Commandes** ou **Pause**, régler **Voix des aliens** (75 % initialement)
 
 ## Banque livrée
 
-[lines.tsv](audio/lines.tsv) donne les répliques, le chemin de chaque prise et sa direction vocale. Les 26 WAV de `assets/voices/volt` couvrent les 24 demandes et deux réactions brèves à l'expiration de la garde. Les 30 WAV de `assets/effects` donnent deux variantes de chaque son ci-dessous. Les sept originaux dans `assets/` restent les sources du mixage. Le build inclut en outre les trois bruitages historiques de saut, double saut et refus du grappin.
+[lines.tsv](audio/lines.tsv) donne les répliques, le chemin de chaque prise et sa direction vocale. Les 26 WAV de `assets/voices/volt` couvrent les 24 demandes et deux réactions brèves à l'expiration de la garde. Les 42 WAV de `assets/effects` donnent deux variantes de chaque son ci-dessous. Les sept originaux dans `assets/` restent les sources du mixage. Le build inclut en outre les trois bruitages historiques de saut, double saut et refus du grappin.
 
 | Équipement | Fichiers sans le suffixe de variante | Déclencheur |
 |---|---|---|
 | Marteau | swing, boink, wobble | Swing même à vide, impact confirmé, vibration 124 ms après le contact |
 | Fusil | plop, splatch, ploc, empty | Départ, contact corporel, mur, tentative à vide |
+| Lanceur | fwoop, slap, hiss, squeal, kablopop, hollow | Tir, adhérence, pression, alerte, éclatement, tir à vide |
 | Garde | inflate, ploing, deflate, ready | Activation, interception, désactivation, retour disponible |
 | Corde | zip, stick, stretch, retract | Départ, ancrage, variation réelle de longueur limitée à un son tous les 15 pas, relâchement ou rétraction |
 

@@ -1,5 +1,12 @@
 # Journal technique d’AlienGame
 
+## Web 017 · mission 009 · Bubble Launcher
+
+- Canon sur 5, chargeur de trois bulles, tir semi-automatique à une seconde d’intervalle. Vol parabolique, adhérence de deux secondes et explosion instantanée sur un rival.
+- Dégâts décroissants jusqu’à 30 PV. Projection radiale avec protection par les murs, garde directionnelle, projection alliée et Bubble Jump sans dégâts personnels.
+- Quatre expressions pour les bulles, réactions de Volt et six sons originaux en deux variantes. [Commandes, réglages, tests et limites](../../web/LAUNCHER.md).
+- Test dans Chromium et comparaison native/WebAssembly. Le jeu Web reste un entraînement local.
+
 ## Web 016 · mission 008C · voix et bruitages de Volt
 
 - 26 répliques anglaises synthétisées localement, 15 effets d’arsenal à deux variantes et commandes de volume séparées. Les sept sons sources restent conservés.

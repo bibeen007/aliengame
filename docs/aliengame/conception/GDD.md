@@ -1,6 +1,6 @@
 # Game Design Document — Alpha 0.1
 
-**Mission 008C · voix et bruitages.** [Direction artistique](ART_DIRECTION.md). Le prototype Web 016 est un entraînement local. Le CTF multijoueur décrit ci-dessous reste la cible de conception. Le nom commercial du jeu reste ouvert.
+**Mission 009 · Bubble Launcher.** [Direction artistique](ART_DIRECTION.md). Le prototype Web 017 est un entraînement local. Le CTF multijoueur décrit ci-dessous reste la cible de conception. Le nom commercial du jeu reste ouvert.
 ## 1. Vision
 Arena shooter 2D PC temps réel, clavier/souris, PvP 3v3. Univers extraterrestre original cartoon mature, compétitif et lisible. Mouvement rapide, momentum, maîtrise du grappin, stratégies collectives. L'objectif est un jeu facile à comprendre mais difficile à maîtriser. Référence technique : moteur libre Teeworlds (à auditer); identité, cartes et équipements propres au projet. Pas de nom définitif.
 
@@ -18,7 +18,7 @@ Rejoindre une partie privée → choisir équipe/skin → apparaître avec resso
 
 ## 3. Contrôles et mouvement
 Maintenir une base de mouvement 2D rapide, prévisible : vitesse horizontale, accélération, freinage, gravité, double saut, collision, grappin directionnel, conservation du momentum au détachement. Aucun destructible. Les paramètres exacts doivent résulter d'un banc d'essai et non d'une imitation de valeurs d'un autre jeu.
-Commandes Web par défaut. A/D déplacent le personnage. Espace permet le saut et le double saut. Maintenir le clic droit ou H lance le Gum Rope. Une fois accroché, W et S ajustent sa longueur. La molette contrôle le zoom. Maj gauche commande le Bubble Shield. Le clic gauche utilise l’équipement sélectionné avec 1 (Bubble Hammer) ou 2 (Gum Blaster). La touche 3 ouvre ou change la cible d’exercice.
+Commandes Web par défaut. A/D déplacent le personnage. Espace permet le saut et le double saut. Maintenir le clic droit ou H lance le Gum Rope. Une fois accroché, W et S ajustent sa longueur. La molette contrôle le zoom. Maj gauche commande le Bubble Shield. Le clic gauche utilise l’équipement sélectionné avec 1 (Bubble Hammer), 2 (Gum Blaster) ou 5 (Bubble Launcher). La touche 3 ouvre ou change la cible d’exercice.
 
 ## 4. États et restrictions
 | État | Déplacement | Grappin | Attaque | Bouclier |
@@ -39,14 +39,14 @@ Chaque joueur dispose des mêmes équipements. Aucun bonus de classe ou de compt
 | Bubble Hammer | Projection directionnelle d’alliés ou adversaires | Jouable sur cible locale, illimité |
 | Bubble Shield | Membrane frontale | Jouable |
 | Gum Rope | Balancement à longueur variable | Jouable |
-| Bubble Bomb | Bulle sous pression, projection radiale | Mission ultérieure |
+| Bubble Launcher | Bulle adhésive, projection radiale et Bubble Jump | Jouable en entraînement |
 | Gum Blaster | Boulettes de gomme comprimée | Jouable sur cible locale |
 
 ### Bubble Hammer
 La frappe au clic gauche ne coûte aucune munition et n’inflige aucun dégât. Elle agit dans la direction visée avec une composante de décollage pour les frappes rasantes au sol. L’élan vers la cible accroît l’impulsion dans une limite fixe. Les alliés suivent la même règle que les adversaires. La visée est mémorisée au départ. Le contact est évalué une fois à 140 ms pendant un geste de 350 ms. Une frappe manquée consomme aussi le délai de 800 ms. Aucun étourdissement, ralentissement ni déplacement instantané. Voir [les mesures et réglages](../../../web/BUBBLE.md).
 
 ### Équipements à distance
-Le [Gum Blaster](../../../web/BLASTER.md) tire une boulette par clic. Chaque tir inflige 20 PV à un rival avec une impulsion légère. La garde frontale l’absorbe. Le joueur conserve son élan et sa corde. Le réservoir contient huit boulettes. La touche 4 permet un appoint manuel en entraînement. La Bubble Bomb reste prévue pour une prochaine mission.
+Le [Gum Blaster](../../../web/BLASTER.md) tire une boulette par clic. Chaque tir inflige 20 PV à un rival avec une impulsion légère. La garde frontale l’absorbe. Le joueur conserve son élan et sa corde. Le réservoir contient huit boulettes. La touche 4 permet un appoint manuel en entraînement. Le [Bubble Launcher](../../../web/LAUNCHER.md) propulse une bulle en cloche. Elle éclate au contact d’un adversaire ou deux secondes après adhérence. Le souffle projette aussi les alliés et le tireur, sans leur infliger de dégâts.
 
 Les [réactions de combat](../../../web/REACTIONS.md) traduisent les dégâts, la garde et les projections. Elles restent cosmétiques. Le KO local ne donne aucun point.
 
@@ -57,12 +57,12 @@ Ces valeurs sont des hypothèses testables et non des données finales.
 | Santé max | 100 PV |
 | Bubble Hammer | 0 PV, 0,8 s entre frappes |
 | Fusil | 20 PV, 0,35 s entre tirs, 8 projectiles max |
-| Lance-grenades | 15–40 PV dans rayon d'effet, 1 s entre tirs, 3 grenades max |
+| Bubble Launcher | Jusqu’à 30 PV, rayon de 144 unités, 1 s entre tirs, 3 bulles max |
 | Bubble Shield | 0 PV, vitesse contrôlée au sol à 50 % |
 | Porteur | réduction de vitesse 15 % |
 | PV récupérés | +25 par soin, réapparition 15 s |
 | Munitions fusil | +8, réapparition 10 s |
-| Munitions grenades | +3, réapparition 15 s |
+| Munitions du lanceur | +3, réapparition 15 s |
 
 PV et munitions plafonnés au maximum de la capacité. Aucun rechargement gratuit des réserves/aucune régénération par le temps. Si une animation de rechargement est retenue, elle ne produit pas de nouvelles munitions. Un joueur à zéro munitions peut toujours utiliser marteau, bouclier, grappin. Ressources au centre uniquement. Configurer le comportement de ramassage lorsque plein, le délai de respawn et une règle déterministe en cas de contact simultané. Indicateur visible de disponibilité. Chaque réapparition rend la santé et les munitions initiales.
 Nombre de soins (2 en première carte) et nombre de munitions à ajuster. Répartir les ressources à différentes hauteurs et accessibles par plusieurs routes; ne pas créer un seul point dominant.

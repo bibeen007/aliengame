@@ -13,3 +13,4 @@ node tests/rope.mjs
 node tests/hammer.mjs
 node tests/blaster.mjs
 node tests/reactions.mjs
+node tests/launcher.mjs

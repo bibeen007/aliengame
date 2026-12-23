@@ -48,19 +48,25 @@ function ropeHud(s) {
 const initialHint = coarse
   ? 'Maintiens le doigt sur un rail turquoise pour t’accrocher.'
   : $('hint').textContent;
-let drill = false, practice = 0, equipped = true, variation = 0;
+const BLASTER = 0, HAMMER = 1, LAUNCHER = 2;
+const equipment = [$('rifle'), $('mallet'), $('cannon')];
+let drill = false, practice = 0, equipped = HAMMER, variation = 0;
 const modes = ['Cibles', 'Adversaire', 'Allié', 'Face', 'Dos', 'Riposte'];
-let triggerAngle, triggerTime, earliestPress = 0;
+let triggerAngle, triggerTime;
+const earliestPress = [0, 0, 0];
 function ammoHud() {
-  const [left, capacity] = sim.blaster;
-  const ammo = $('ammo');
-  const text = left + '/' + capacity;
-  if (ammo.textContent !== text) {
-    ammo.textContent = text;
-    ammo.classList.toggle('empty', !left);
+  for (const [id, mag] of [['ammo', sim.blaster], ['bombAmmo', sim.launcher]]) {
+    const [left, capacity] = mag;
+    const ammo = $(id);
+    const text = left + '/' + capacity;
+    if (ammo.textContent !== text) {
+      ammo.textContent = text;
+      ammo.classList.toggle('empty', !left);
+    }
   }
-  $('refill').hidden = !(practice || drill) || equipped;
-  $('refill').disabled = left >= capacity;
+  $('refill').hidden = !(practice || drill) || equipped === HAMMER;
+  const mag = equipped === LAUNCHER ? sim.launcher : sim.blaster;
+  $('refill').disabled = mag[0] >= mag[1];
 }
 $('refill').onclick = () => {
   sync();
@@ -73,9 +79,8 @@ function equip(active) {
   if (active !== equipped) taps.delete('Fire');
   equipped = active;
   ammoHud();
-  sim.engine.equip(+active);
-  $('mallet').setAttribute('aria-pressed', String(active));
-  $('rifle').setAttribute('aria-pressed', String(!active));
+  sim.engine.equip(active);
+  equipment.forEach((button, index) => button.setAttribute('aria-pressed', String(index === active)));
 }
 function setPractice(next) {
   sync();
@@ -97,8 +102,7 @@ function setPractice(next) {
   mouseY = innerHeight * 0.5;
 }
 $('target').onclick = () => setPractice((practice + 1) % modes.length);
-$('mallet').onclick = () => equip(true);
-$('rifle').onclick = () => equip(false);
+equipment.forEach((button, index) => { button.onclick = () => equip(index); });
 function toggleDrill() {
   sync();
   if (practice) setPractice(0);
@@ -325,11 +329,12 @@ function press(key) {
   sync();
   // Do not buffer a press from the last fraction of a cooldown tick.
   if ((key === binding.value || key === 'Shield') && sim.defense[20] === 2) return;
-  if (key === 'Fire' && !equipped) {
+  if (key === 'Fire' && equipped !== HAMMER) {
     // Reject early clicks even within the last 20 ms. The simulation still
     // enforces the whole-tick interval, including across pauses and resets.
     const now = performance.now();
-    if (now < earliestPress || sim.blaster[2] > 1 || sim.state[30] || sim.state[31] || taps.has(key)) return;
+    const mag = equipped === LAUNCHER ? sim.launcher : sim.blaster;
+    if (now < earliestPress[equipped] || mag[2] > 1 || sim.state[30] || sim.state[31] || taps.has(key)) return;
     triggerTime = now;
     triggerAngle = view.aim(mouseX, mouseY);
   }
@@ -348,8 +353,9 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (!e.repeat) {
-    if (playing && e.code === 'Digit1') equip(true);
-    if (playing && e.code === 'Digit2') equip(false);
+    if (playing && e.code === 'Digit1') equip(HAMMER);
+    if (playing && e.code === 'Digit2') equip(BLASTER);
+    if (playing && e.code === 'Digit5') equip(LAUNCHER);
     if (playing && e.code === 'Digit3') $('target').click();
     if (playing && e.code === 'Digit4' && !$('refill').hidden) $('refill').click();
     if (playing && e.code === 'KeyT') toggleDrill();
@@ -446,7 +452,7 @@ function tick(time) {
   if (!use('KeyW')) windingWithW = false;
   else if (hooked && [reelIn.value, reelOut.value].includes('KeyW')) windingWithW = true;
   const holdingGuard = use(binding.value, 'Shield');
-  const shoot = !equipped && taps.has('Fire');
+  const shoot = equipped !== HAMMER && taps.has('Fire');
   const previousGuard = sim.defense[20];
   const died = engine.step(
     move,
@@ -489,7 +495,7 @@ function tick(time) {
   if (s[7] & 2) sound('air');
   if (s[7] & 16) sound('reject');
   if (s[27] === 0 || sim.blaster[3]) {
-    if (!sim.blaster[3]) earliestPress = triggerTime + sim.blaster[7];
+    if (!sim.blaster[3]) earliestPress[BLASTER] = triggerTime + sim.blaster[7];
     sound(sim.blaster[3] ? 'empty' : 'plop', 1 + Math.sin(++variation * 2) * 0.055);
     ammoHud();
   }
@@ -498,7 +504,27 @@ function tick(time) {
     if (hit < 2 || (drill && hit === 3)) continue;
     sound(hit === 2 ? 'ploc' : hit === 3 ? 'ploing' : 'splatch', 1 + Math.cos(++variation * 2) * 0.06);
   }
-  view.effects(s, sim.shots);
+  const { launcher, bubbles } = sim;
+  if (launcher[4] === 0 || launcher[3]) {
+    if (!launcher[3]) earliestPress[LAUNCHER] = triggerTime + launcher[7];
+    sound(launcher[3] ? 'hollow' : 'fwoop');
+    ammoHud();
+  }
+  $('pressure').style.transform = 'scaleX(' + (1 - launcher[2] * sim.defense[7] / launcher[7]) + ')';
+  for (let i = 0; i < bubbles.length; i += 12) {
+    const phase = bubbles[i], age = bubbles[i + 7];
+    if (phase === 2) {
+      if (!age) sound('slap');
+      if (age === 8 || age === Math.floor(launcher[8] / 2)) sound('hiss', age === 8 ? 1 : 1.28);
+      if (age === launcher[8] - launcher[10]) sound('squeal');
+    }
+    if (phase === 3) {
+      sound('kablopop');
+      if (bubbles[i + 11]) sound('ploing');
+    }
+    if (phase === 4) sound('ploing');
+  }
+  view.effects(s, sim.shots, bubbles, launcher);
   $('jump1').style.opacity = s[9] ? 1 : 0.23;
   $('jump2').style.opacity = s[8] & 2 ? 0.23 : 1;
   guardHud(s);
@@ -538,7 +564,7 @@ function frame(now) {
     angle = view.aim(mouseX, mouseY);
     $('sight').style.left = mouseX + 'px';
     $('sight').style.top = mouseY + 'px';
-    view.draw(old, sim.state, sim.shots, alpha, angle, sim.defense, sim.hammer, prev, sim.blaster);
+    view.draw(old, sim.state, sim.shots, alpha, angle, sim.defense, sim.hammer, prev, sim.blaster, sim.launcher, sim.bubbles);
   }
   requestAnimationFrame(frame);
 }
@@ -550,9 +576,9 @@ Promise.all([initEngine(data), createView(canvas, data, reactions), prepareAudio
     $('swing').onchange = () => sim.engine.pendulum(+$('swing').checked);
     $('swing').onchange();
     setZoom(zoom, false);
-    equip(true);
+    equip(HAMMER);
     reset();
-    view.draw(old, sim.state, sim.shots, 0, 0, sim.defense, sim.hammer, prev, sim.blaster);
+    view.draw(old, sim.state, sim.shots, 0, 0, sim.defense, sim.hammer, prev, sim.blaster, sim.launcher, sim.bubbles);
     $('start').disabled = false;
     $('start').querySelector('span').textContent = 'Jouer';
     openedAt = performance.now();

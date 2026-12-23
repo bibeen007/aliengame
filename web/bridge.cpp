@@ -6,7 +6,7 @@
 #include "shield.h"
 #include "rope.h"
 #include "hammer.h"
-#include "blaster.h"
+#include "launcher.h"
 
 #ifdef __wasm__
 #define API(name) extern "C" __attribute__((export_name(#name)))
@@ -57,7 +57,13 @@ float Magazine[8];
 Hammer::CSwing Swing, ReturnSwing;
 Hammer::CHit Contact;
 int SinceContact = 1000, SinceSwing = 1000;
-bool Equipped = false, Received = false;
+enum EEquipment { BLASTER, HAMMER, BUBBLE };
+EEquipment Equipped = BLASTER;
+bool Received = false;
+Bubble::CWeapon Cannon;
+Bubble::CBomb Bombs[Bubble::Slots];
+int SinceLaunch = 1000;
+float Chamber[12], Bubbles[Bubble::Slots][12];
 float ContactStart = 0;
 float Mallet[28];
 CWorldCore SparWorld;
@@ -248,6 +254,53 @@ void AdvanceShots(vec2 Previous, vec2 PreviousPartner)
 	}
 }
 
+void AdvanceBubbles(bool Fire, vec2 Aim, vec2 Previous, vec2 PreviousPartner)
+{
+	++SinceLaunch;
+	for(auto &Bomb : Bombs)
+		if(Bomb.m_Phase == Bubble::BURST || Bomb.m_Phase == Bubble::BLOCKED)
+			Bomb = {};
+	if(Cannon.Tick(Fire, Equipped == BUBBLE && Guard.CanAttack()))
+	{
+		SinceLaunch = 0;
+		// Pool size is derived from worst-case flight + fuse at maximum fire rate.
+		for(auto &Bomb : Bombs)
+			if(Bomb.m_Phase == Bubble::FREE)
+			{
+				Bomb = {Bubble::FLYING, 0, Previous, Aim};
+				break;
+			}
+	}
+	for(int i = 0; i < Bubble::Slots; ++i)
+	{
+		auto &Bomb = Bombs[i];
+		float *p = Bubbles[i];
+		p[0] = 0;
+		if(Bomb.m_Phase == Bubble::FREE) continue;
+		const vec2 From = Bomb.m_Pos;
+		Bomb.Advance(Collision, PartnerGuard, Practice && Practice != ALLY && PartnerHP,
+			PreviousPartner, Partner.m_Pos, Partner.PHYS_SIZE * .5f);
+		Bubble::CEffect Self, Other;
+		if(Bomb.m_Phase == Bubble::BURST)
+		{
+			Self = Bubble::Apply(Bomb, Player, Guard, Collision, Bubble::SelfDamage,
+				Bubble::SelfScale, Line.m_Length > 0);
+			if(Practice && PartnerHP)
+			{
+				const bool Ally = Practice == ALLY;
+				Other = Bubble::Apply(Bomb, Partner, PartnerGuard, Collision,
+					Ally ? Bubble::AllyDamage : Bubble::Damage, Ally ? Bubble::AllyScale : 1);
+				PartnerHP = maximum(0, PartnerHP - Other.m_Damage);
+			}
+		}
+		const float Row[] = {float(Bomb.m_Phase), From.x, From.y, Bomb.m_Pos.x, Bomb.m_Pos.y,
+			Bomb.m_Normal.x, Bomb.m_Normal.y, float(Bomb.m_Age), Self.m_Push, Other.m_Push,
+			float(Other.m_Damage), float(Self.m_Blocked + Other.m_Blocked * 2)};
+		static_assert(sizeof(Row) == sizeof(Bubbles[0]), "Bubble snapshot");
+		memcpy(p, Row, sizeof(Row));
+	}
+}
+
 void ResetPartner()
 {
 	Partner.Reset();
@@ -263,10 +316,10 @@ void AdvanceHammer(vec2 Aim, bool Fire)
 {
 	SinceContact++;
 	SinceSwing++;
-	const bool SwingNow = Swing.Tick(Equipped && Fire, Guard, Aim);
+	const bool SwingNow = Swing.Tick(Equipped == HAMMER && Fire, Guard, Aim);
 	if(SwingNow) SinceSwing = 0;
 	// Cancel pending contact on defense or switching away, without refunding time.
-	if(!Equipped || Guard.Active()) SinceSwing = 1000;
+	if(Equipped != HAMMER || Guard.Active()) SinceSwing = 1000;
 	if(!Practice) return;
 
 	Partner.m_Input.m_TargetX = Practice == BACK ? 1 : -1;
@@ -301,7 +354,7 @@ void AdvanceHammer(vec2 Aim, bool Fire)
 
 void Snapshot(CVoltPose Pose)
 {
-	if(Guard.Active() || (!Equipped && Tick - LastShot < 7))
+	if(Guard.Active() || (Equipped == BLASTER && Tick - LastShot < 7) || (Equipped == BUBBLE && SinceLaunch < 9))
 	{
 		Pose.m_Face = CVoltPose::FOCUS;
 		Pose.m_Gum = 0;
@@ -312,6 +365,11 @@ void Snapshot(CVoltPose Pose)
 		Pose.m_Gum = 0;
 	}
 	if(Received && SinceContact < 20) Pose.m_Face = CVoltPose::PANIC;
+	const float Load[] = {float(Cannon.m_Ammo), Bubble::Capacity, float(Cannon.m_Wait), float(Cannon.m_Empty),
+		float(SinceLaunch), Bubble::Muzzle, Bubble::Radius, Bubble::IntervalMs, Bubble::Fuse,
+		Bubble::BlastRadius, Bubble::Warning, Bubble::Slots};
+	static_assert(sizeof(Load) == sizeof(Chamber), "Launcher snapshot");
+	memcpy(Chamber, Load, sizeof(Load));
 	Magazine[0] = Gun.m_Ammo;
 	Magazine[1] = Blaster::Capacity;
 	Magazine[2] = Gun.m_Wait;
@@ -362,15 +420,23 @@ void Snapshot(CVoltPose Pose)
 }
 
 // Stable packed views over WebAssembly memory. See README.md for the field order.
+API(launcher) float *launcher() { return Chamber; }
+API(bubbles) float *bubbles() { return Bubbles[0]; }
 API(blaster) float *blaster() { return Magazine; }
 API(trainingRefill) void trainingRefill()
 {
 	if(!Practice && !Drill) return;
+	if(Equipped == BUBBLE)
+	{
+		Cannon.Supply(Bubble::Capacity);
+		Chamber[0] = Cannon.m_Ammo;
+		return;
+	}
 	Gun.Supply(Blaster::Capacity);
 	Magazine[0] = Gun.m_Ammo;
 }
 API(hammer) float *hammer() { return Mallet; }
-API(equip) void equip(int Enabled) { Equipped = Enabled != 0; }
+API(equip) void equip(int Id) { Equipped = Id == BUBBLE ? BUBBLE : Id ? HAMMER : BLASTER; }
 API(indices) unsigned char *indices() { return Map.m_aIndices; }
 API(state) float *state() { return State; }
 API(shots) float *shots() { return Shots[0]; }
@@ -405,7 +471,10 @@ API(reset) void reset()
 	Motion = CVoltMotion();
 	Tick = 0;
 	LastShot = -500;
-	Gun.m_Empty = false;
+	Gun.m_Empty = Cannon.m_Empty = false;
+	SinceLaunch = 1000;
+	for(auto &Bomb : Bombs) Bomb = {};
+	memset(Bubbles, 0, sizeof(Bubbles));
 	for(auto &Bolt : Bolts) Bolt.m_Age = 0;
 	memset(Shots, 0, sizeof(Shots));
 	Snapshot(CVoltPose());
@@ -417,7 +486,7 @@ API(practice) void practice(int Mode)
 	if(Practice)
 	{
 		drill(0);
-		Equipped = true;
+		Equipped = HAMMER;
 	}
 	reset();
 }
@@ -550,9 +619,11 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 		return 1;
 	}
 
-	if(Gun.Tick(Fire != 0, !Equipped && Guard.CanAttack()))
-		Shoot(ShotX || ShotY ? normalize(vec2(ShotX, ShotY)) : Aim, Previous, false);
+	const vec2 ShotAim = ShotX || ShotY ? normalize(vec2(ShotX, ShotY)) : Aim;
+	if(Gun.Tick(Fire != 0, Equipped == BLASTER && Guard.CanAttack()))
+		Shoot(ShotAim, Previous, false);
 	AdvanceShots(Previous, PreviousPartner);
+	AdvanceBubbles(Fire != 0, ShotAim, Previous, PreviousPartner);
 	AdvanceDrill(Previous);
 	CVoltInput In;
 	In.m_X = Player.m_Vel.x;
@@ -572,8 +643,9 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 		In.m_PullX = Pull.x;
 		In.m_PullY = Pull.y;
 	}
-	In.m_Weapon = Equipped ? CVoltInput::HAMMER : CVoltInput::RIFLE;
-	In.m_SinceAttack = (Equipped ? SinceSwing : Tick - LastShot) / 50.0f;
+	In.m_Weapon = Equipped == HAMMER ? CVoltInput::HAMMER :
+		Equipped == BUBBLE ? CVoltInput::GRENADE : CVoltInput::RIFLE;
+	In.m_SinceAttack = (Equipped == HAMMER ? SinceSwing : Equipped == BUBBLE ? SinceLaunch : Tick - LastShot) / 50.0f;
 	In.m_Blast = Received && SinceContact == 0;
 	In.m_PushX = In.m_Blast ? Contact.m_Impulse.x : 0;
 	In.m_Landing = Before.y;

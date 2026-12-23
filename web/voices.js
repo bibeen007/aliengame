@@ -2,7 +2,7 @@
 // Empty categories remain silent. Future events have no gameplay emitters here.
 export const policy = {
   DAMAGE_LIGHT: [70, 1], DAMAGE_LOW: [75, 1], DAMAGE_CRITICAL: [80, 1],
-  DAMAGE_REPEATED: [70, 1], HAMMER_HIT: [60, 1], ALLY_BOOST: [50, 0.85],
+  DAMAGE_REPEATED: [70, 1], BLAST: [70, 1], HAMMER_HIT: [60, 1], ALLY_BOOST: [50, 0.85],
   SHIELD_BLOCK: [25, 0.33], SHIELD_EXPIRED: [20, 0.6],
   KILL: [90, 0.7], DEATH: [100, 1],
   HEALTH_PICKUP: [15, 0.25], AMMO_PICKUP: [15, 0.25],
@@ -34,7 +34,8 @@ export class VoiceBus {
   }
 
   play(actor, category, bank, distance) {
-    const clips = bank?.[category];
+    // Reuse Volt's cries of panic, without duplicating the samples in the build.
+    const clips = bank?.[category] ?? (category === 'BLAST' ? bank?.HAMMER_HIT : null);
     if (!clips?.length || !this.master.gain.value || !policy[category]) return false;
     const { gapMs, simultaneous, fullDistance, silentDistance, gain } = this.options;
     const [priority, probability] = policy[category];

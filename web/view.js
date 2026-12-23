@@ -1,3 +1,4 @@
+import { createLauncher, cannon } from './launcher.js';
 import { drawBlaster, pellet, burst } from './blaster.js';
 import { mallet, splat } from './gum.js';
 import { drawCable } from './rope.js';
@@ -234,18 +235,21 @@ export async function createView(canvas, data, reactions) {
   const hammer = batch('gum', 80, 201), splash = batch('gum', 12, 209);
   const partner = new Float32Array(34), cover = new Float32Array(24);
   let cast = -100, release = -100, lastX = 0, lastY = 0, attached = false;
-  const active = [...shield.batches, ...secondShield.batches, hammer, splash, cable, gun, glove, feet, body, bolts, fx, dust, sparks];
+  const launcher = createLauncher(batch, terrain);
+  const active = [...launcher.batches, ...shield.batches, ...secondShield.batches, hammer, splash, cable, gun, glove, feet, body, bolts, fx, dust, sparks];
   const marker = document.getElementById('marker');
   const motes = [], impacts = [];
   function reset() {
     motes.length = impacts.length = 0;
     shield.reset();
     secondShield.reset();
+    launcher.reset();
     cast = release = -100;
     attached = false;
     cover.fill(0);
   }
-  function effects(st, shots) {
+  function effects(st, shots, bubbles, load) {
+    launcher.effects(st[28], bubbles, load, impacts);
     for (let i = 0; i < shots.length; i += 5) {
       if (shots[i + 4] < 2) continue;
       const x = shots[i + 2], y = shots[i + 3];
@@ -299,7 +303,7 @@ export async function createView(canvas, data, reactions) {
     if (st[7] & 16) add(sparks, st[4], st[5], 0, -1, 320, 0, 28, 8);
   }
 
-  function draw(old, st, shots, t, angle, defense, m, prev, blaster) {
+  function draw(old, st, shots, t, angle, defense, m, prev, blaster, load, bubbles) {
     if (dpr !== devicePixelRatio) resize();
     const x = mix(old[0], st[0], t),
       y = mix(old[1], st[1], t);
@@ -321,12 +325,14 @@ export async function createView(canvas, data, reactions) {
         chunk.y + 768 > y - h / 2;
     const time = st[28] + t;
     const now = time * defense[7];
+    launcher.draw(time, t, load, bubbles);
+    launcher.trail(reactions.local, now, x, y, st[2], st[3]);
     if (m[1]) {
       const px = mix(prev[12], m[12], t), py = mix(prev[13], m[13], t);
       marker.style.transform = 'translate(-50%, -100%) translate(' +
         ((px - x) * rect.width / w) + 'px,' + ((py - y - 37) * rect.height / h) + 'px)';
       const name = m[1] === 2 ? '+ ALLIÉ' : m[16] ? 'GARDE ' + Math.ceil(m[19] / 50) + ' s' : 'RIVAL';
-      const status = m[0] ? name : name + ' · ' + blaster[4] + ' PV';
+      const status = m[0] === 1 ? name : name + ' · ' + blaster[4] + ' PV';
       if (marker.textContent !== status) marker.textContent = status;
       const hurt = !m[11] && m[7] < 24;
       const back = m[1] === 4, age = m[7] + t;
@@ -337,6 +343,7 @@ export async function createView(canvas, data, reactions) {
       partner[30] = m[16];
       for (const side of [-1, 1])
         feet.quad(px + 8 * side, py + 11, 16, 8.6, 18, 47, 92, 50, hurt ? 0.45 * side : 0, !back);
+      launcher.trail(reactions.partner, now, px, py, m[14], m[15]);
       const pose = reactions.partner.sample(partner, now);
       portrait(body, pose, px, py + 11, back ? 1 : -1, 0);
       if (reactions.partner.band === 'DEFEAT') {
@@ -390,7 +397,9 @@ export async function createView(canvas, data, reactions) {
     shield.draw(defense, st, x, y, t, m);
     if (st[30]) {
       glove.quad(x + ax * 24, y + ay * 24, 18, 18, 0, 0, 128, 128, angle, false, flip);
-    } else if (m[0]) {
+    } else if (m[0] === 2) {
+      cannon(launcher.barrel, glove, x, y, angle, load, t);
+    } else if (m[0] === 1) {
       const age = m[4] + t;
       const impact = Math.atan2(m[6], m[5]);
       const delta = Math.atan2(Math.sin(angle - impact), Math.cos(angle - impact));

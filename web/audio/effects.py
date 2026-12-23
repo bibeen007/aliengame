@@ -6,7 +6,8 @@ from scipy.io import wavfile
 # Layer names with a matching original keep that recording in the foreground.
 DURATIONS = dict(boink=.43, swing=.15, wobble=.23, plop=.30, splatch=.30,
                  ploc=.30, empty=.30, inflate=.21, ploing=.21, deflate=.19,
-                 ready=.19, zip=.22, stick=.15, stretch=.21, retract=.17)
+                 ready=.19, zip=.22, stick=.15, stretch=.21, retract=.17,
+                 fwoop=.245, slap=.182, hiss=.63, squeal=.34, kablopop=.49, hollow=.233)
 
 
 def render(root, name, rate, rng, pitch):
@@ -81,6 +82,34 @@ def render(root, name, rate, rng, pitch):
         air(0, .141, [500, 3700], .38, .6)
         tone(0, .168, [820, 480, 155, 85], .31, .14, 3)
         drops(2, .077, .105, .095)
+    elif name == 'fwoop':
+        air(0, .19, [220, 2200], .43, .27)
+        tone(0, .23, [82, 108, 228, 513, 910], .48, .15, 2)
+        tone(.044, .15, [285, 152, 74], .31)
+        drops(3, .12, .17, .10)
+    elif name == 'slap':
+        air(0, .123, [420, 2970], .53, .1)
+        tone(0, .132, [310, 124, 83], .4)
+        drops(11, .01, .106, .143)
+    elif name == 'hiss':
+        air(0, .61, [1900, 5300], .28, .35)
+        tone(.023, .555, [174, 262, 322, 412], .058, .075, 9)
+        drops(5, .083, .5, .023)
+    elif name == 'squeal':
+        tone(0, .149, [672, 1190, 1027, 782], .19, .16, 3)
+        tone(.145, .19, [871, 1730, 1307], .23, .18, 5)
+        air(.135, .082, [740, 2200], .09)
+    elif name == 'kablopop':
+        tone(0, .26, [285, 96, 59, 47], .71)
+        air(0, .24, [120, 2100], .57, .08)
+        tone(.037, .218, [107, 275, 484, 183], .41, .36, 2)
+        tone(.132, .235, [208, 621, 440], .31, .28, 4)
+        drops(17, .04, .203, .121)
+        drops(7, .193, .411, .075)
+    elif name == 'hollow':
+        air(0, .12, [770, 1890], .15, .7)
+        tone(.014, .149, [406, 264, 161], .22, .19, 2)
+        tone(.134, .095, [345, 673, 843], .095)
     original = root / (name + '.wav')
     if original.exists():
         fs, samples = wavfile.read(original)

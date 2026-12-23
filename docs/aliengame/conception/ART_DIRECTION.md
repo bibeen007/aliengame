@@ -15,10 +15,10 @@ La voix visée est légèrement aiguë, effrontée et spontanée. Réserver les 
 - **Bubble Hammer** — énorme maillet de gomme cabossée sur un manche court. La masse tarde à suivre le poignet, s’étire, s’écrase puis rebondit. Quelques fils collants et une onde brève signalent le contact. Son grave et élastique « BOUÏÏÏNK ! » avec de petites variations de hauteur.
 - **Bubble Shield** — membrane gonflée translucide. Le bourrelet externe indique le vrai secteur frontal. Le pli interne se creuse au contact et oscille. Un « PLOÏNG ! » plus aigu distingue une interception.
 - **Gum Rope** — filament brillant aminci par la tension, terminé par un tampon adhésif. La pointe s’étale à l’accroche et revient au gant au relâchement. « FZWIIIIIP ! » bref et sec. La souplesse du dessin respecte la longueur simulée.
-- **Bubble Bomb** — future bulle sous pression, à projection radiale.
+- **Bubble Launcher** — gueule dentée, piston turquoise et réservoir rose. La bulle passe du sourire insolent à la surprise puis à la panique. Ses yeux gonflent pendant le couinement final. Les gouttes et l’onde du « KABLOPOP ! » suivent le souffle.
 - **Gum Blaster** — pompe violette à réservoir transparent, canon menthe évasé et ouverture étoilée. La gomme se comprime, le canon recule et la boulette rose laisse une traînée courte. « PLOP » au départ, « SPLATCH » sur Volt, « PLOC » sur une paroi, « PLOÏNG » sur une garde et aspiration à vide.
 
-L’anticipation se lit dans la matière et ne retarde jamais une commande. Les filaments disparaissent sans immobiliser la cible. Pas d’éclat plein écran, de sang ni d’indication d’une zone de dégâts. Les sons courts laissent passer les informations de jeu. Conserver les asymétries insolentes de Volt et le décor d’Outpost.
+L’anticipation se lit dans la matière et ne retarde jamais une commande. Les filaments disparaissent sans immobiliser la cible. Pas d’éclat plein écran, de sang ni de faux rayon de dégâts. Les sons courts laissent passer les informations de jeu. Conserver les asymétries insolentes de Volt et le décor d’Outpost.
 
 Cette direction remplace les consignes visuelles contradictoires de la V1.
 La [planche historique](references/skins_alien_direction_validee.jpg) documente

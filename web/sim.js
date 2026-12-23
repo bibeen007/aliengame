@@ -19,8 +19,10 @@ export async function initEngine(data) {
   if (tiles.length !== 270 * 120) throw Error('Carte invalide');
   new Uint8Array(memory.buffer, engine.indices(), tiles.length).set(tiles);
   if (!engine.init(tiles.length)) throw Error('Point de départ introuvable');
+  const launcher = new Float32Array(memory.buffer, engine.launcher(), 12);
   return {
-    engine,
+    engine, launcher,
+    bubbles: new Float32Array(memory.buffer, engine.bubbles(), 12 * launcher[11]),
     state: new Float32Array(memory.buffer, engine.state(), 34),
     blaster: new Float32Array(memory.buffer, engine.blaster(), 8),
     hammer: new Float32Array(memory.buffer, engine.hammer(), 28),

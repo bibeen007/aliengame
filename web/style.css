@@ -770,7 +770,7 @@ pre {
 }
 #gear kbd, #target kbd { padding: 1px 5px; font-size: 12px; }
 #gear button:hover, #target:hover { background: #7e2356; }
-#windup {
+#windup, #pressure {
   position: absolute;
   bottom: 0;
   left: 0;
@@ -779,7 +779,7 @@ pre {
   transform-origin: left;
   background: #ff68a6;
 }
-#mallet[aria-pressed=false] i { display: none; }
+#cannon[aria-pressed=false] i, #mallet[aria-pressed=false] i { display: none; }
 #guardStatus[data-phase=active] { --field: #ff96ca; background: #591637ee; color: #fff; }
 @media (pointer:coarse) {
   #gear kbd, #target kbd { display: none; }
@@ -830,12 +830,12 @@ pre {
   color: #ffe3a0;
 }
 @media (pointer: coarse) { #flight { top: calc(4vh + 189px); } }
-#ammo {
+#ammo, #bombAmmo {
   color: #82ffe3;
   padding-left: 5px;
   font-variant-numeric: tabular-nums;
 }
-#ammo.empty { color: #ff965f; }
+#ammo.empty, #bombAmmo.empty { color: #ff965f; }
 #gear #refill { color: #82ffe3; }
 #marker { white-space: nowrap; }
 @media (max-width: 550px) {
@@ -850,3 +850,11 @@ pre {
 }
 #voiceLevel, #fxLevel { width: 3.4em; text-align: right; color: #82ffe3; }
 #controls #voiceNote { font-size: 13px; margin: 4px 0 12px; }
+
+#pressure { background: #ffe476; }
+@media (max-width: 660px) {
+  #gear { width: 96vw; justify-content: center; flex-wrap: wrap; gap: 4px; }
+  #gear button { font-size: 12px; padding: 6px; }
+  #gear kbd { display: none; }
+  #hint { display: none; }
+}

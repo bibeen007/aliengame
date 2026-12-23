@@ -11,7 +11,7 @@ export const faces = {
   DIZZY: 4, LAUGH: 1, CRITICAL: 5, VICTORY: 8, DEFEAT: 9, WORRIED: 6,
 };
 const flinches = ['HURT', 'SHOCKED', 'PANIC'];
-const priority = { reply: 0, expiry: 1, block: 2, launch: 3, damage: 4, down: 5 };
+const priority = { reply: 0, expiry: 1, block: 2, launch: 3, blast: 4, damage: 4, down: 5 };
 const saturate = x => Math.max(0, Math.min(1, x));
 const ease = x => x * x * (3 - 2 * x);
 
@@ -101,7 +101,7 @@ class Actor {
       brow = 1 - 1.65 * squint;
       jaw = 0.84 - 0.68 * squint;
       if (face === 'HURT' && age < 42) face = 'ANGRY';
-    } else if (a.kind === 'launch') {
+    } else if (a.kind === 'launch' || a.kind === 'blast') {
       stretch = -a.intensity * (0.055 + 0.085 * snap);
       tilt = a.side * a.intensity * (0.26 + 0.08 * snap);
       brow = 0.9;
@@ -143,7 +143,7 @@ export class Reactions {
     this.replyAt = null;
   }
 
-  confirm({ state: s, blaster: b, hammer: m, defense: d, shots }, holdingGuard) {
+  confirm({ state: s, blaster: b, hammer: m, defense: d, shots, bubbles }, holdingGuard) {
     const tick = s[28];
     if (tick <= this.tick) return; // Duplicate or stale snapshot in this round.
     this.tick = tick;
@@ -158,8 +158,16 @@ export class Reactions {
       if (shots[i] === 4) body = true;
     }
     // The defense drill reports body contacts but never removes health.
-    if (lane && body && b[4] < this.hp) {
-      partner.damage(now, speak);
+    let selfPush = 0, otherPush = 0, blastDamage = 0;
+    for (let i = 0; i < bubbles.length; i += 12) {
+      if (bubbles[i] === 4) blocked = true;
+      if (bubbles[i] !== 3) continue;
+      selfPush = Math.max(selfPush, bubbles[i + 8]);
+      otherPush = Math.max(otherPush, bubbles[i + 9]);
+      blastDamage += bubbles[i + 10];
+    }
+    if (lane && (body || blastDamage) && b[4] < this.hp) {
+      if (!blastDamage || !b[4]) partner.damage(now, speak);
       // Let the defeated rival finish speaking before the shooter's comeback.
       if (b[4] === 0 && lane !== 2) this.replyAt = now + tuning.replyMs;
     }
@@ -175,6 +183,11 @@ export class Reactions {
       victim.react('launch', ally ? 'LAUGH' : 'PANIC', ally ? 'ALLY_BOOST' : 'HAMMER_HIT',
         now, tuning.launchMs, speak, Math.min(1.35, force), Math.sign(m[22]));
     }
+    // Prioritize the KO over a launch and coalesce simultaneous bursts per actor.
+    if (selfPush) local.react('blast', 'SHOCKED', 'BLAST', now, tuning.launchMs, speak,
+      Math.min(1, selfPush / 24), Math.sign(s[2]));
+    if (otherPush && b[4]) partner.react('blast', 'PANIC', 'BLAST', now, tuning.launchMs, speak,
+      Math.min(1, otherPush / 24), Math.sign(m[14]));
     if (blocked && (lane || (d[14] === 1 && d[17] === tick)))
       (lane ? partner : local).react('block', 'SMUG', 'SHIELD_BLOCK', now, tuning.blockMs, speak);
     if (holdingGuard && this.guard === 1 && d[20] === 2 && this.random() < tuning.expiryChance)

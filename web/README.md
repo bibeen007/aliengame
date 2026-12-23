@@ -1,13 +1,17 @@
-# AlienGame Web 016 · Alien Outpost
+# AlienGame Web 017 · Alien Outpost
 
 Ce prototype solo vient de la branche 005C au commit `0dd925ef`.
 Ouvrir la page à la racine du site ou **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
 Cliquer sur **Jouer**. Le fichier autonome contient le moteur de mouvement, les
-textures, les polices et 26 prises vocales et 33 bruitages. Aucune requête réseau en jeu.
+textures, les polices, 26 prises vocales et 45 bruitages. Aucune requête réseau en jeu.
 
 ## Réactions de Volt
 
 Les impacts du Blaster, les projections et les parades font réagir le visage et le corps. Le partenaire s’inquiète à 50 % de santé et panique à 25 %. Les [répliques et bruitages](AUDIO.md) ont deux volumes indépendants. Voir [les réactions](REACTIONS.md).
+
+## Essayer le Bubble Launcher
+
+Choisir **5** puis **3**. Tirer sur le rival pour une explosion immédiate ou au sol pour coller une bulle. Elle éclate deux secondes plus tard. Tirer sous ses pieds pour décoller. **4** réapprovisionne le canon en exercice. Voir [le guide du lanceur](LAUNCHER.md).
 
 ## Essayer le Gum Blaster
 
@@ -37,7 +41,7 @@ repoussent le grappin. Les crânes roses renvoient au départ.
 | Bouclier directionnel | Maintenir Maj gauche, touche modifiable dans Commandes |
 | Exercice de défense | T ou bouton Exercice |
 | Frapper ou tirer | Clic gauche |
-| Bubble Hammer / Gum Blaster | 1 / 2 |
+| Bubble Hammer / Gum Blaster / Bubble Launcher | 1 / 2 / 5 |
 | Munitions en entraînement | 4 |
 | Piste des armes, situation suivante ou sortie | 3 |
 | Retour au départ | R |
@@ -102,6 +106,7 @@ python3 build.py
 sh test.sh
 python3 tests/browser.py
 python3 tests/audio.py
+python3 tests/launcher.py
 ```
 
 Si Zig est installé hors du PATH, exporter ZIG avec le chemin de son
