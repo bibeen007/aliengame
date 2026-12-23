@@ -1,13 +1,13 @@
-# AlienGame Web 015 · Alien Outpost
+# AlienGame Web 016 · Alien Outpost
 
 Ce prototype solo vient de la branche 005C au commit `0dd925ef`.
 Ouvrir la page à la racine du site ou **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
 Cliquer sur **Jouer**. Le fichier autonome contient le moteur de mouvement, les
-textures, les polices et dix effets sonores. Aucune requête réseau en jeu.
+textures, les polices et 26 prises vocales et 33 bruitages. Aucune requête réseau en jeu.
 
 ## Réactions de Volt
 
-Les impacts du Blaster, les projections et les parades font réagir le visage et le corps. Le partenaire s’inquiète à 50 % de santé et panique à 25 %. Le curseur des voix est prêt. Les prises vocales restent à fournir. Voir [les essais et la liste des enregistrements](REACTIONS.md).
+Les impacts du Blaster, les projections et les parades font réagir le visage et le corps. Le partenaire s’inquiète à 50 % de santé et panique à 25 %. Les [répliques et bruitages](AUDIO.md) ont deux volumes indépendants. Voir [les réactions](REACTIONS.md).
 
 ## Essayer le Gum Blaster
 
@@ -101,6 +101,7 @@ sh compile.sh
 python3 build.py
 sh test.sh
 python3 tests/browser.py
+python3 tests/audio.py
 ```
 
 Si Zig est installé hors du PATH, exporter ZIG avec le chemin de son

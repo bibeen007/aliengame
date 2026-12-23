@@ -842,11 +842,11 @@ pre {
   #gear button { padding: 7px 6px; font-size: 12px; }
   #gear kbd { display: none; }
 }
-#voiceVolume {
+#voiceVolume, #fxVolume {
   flex: 1;
   min-width: 55px;
   max-width: 180px;
   accent-color: #ff75bc;
 }
-#voiceLevel { width: 3.4em; text-align: right; color: #82ffe3; }
+#voiceLevel, #fxLevel { width: 3.4em; text-align: right; color: #82ffe3; }
 #controls #voiceNote { font-size: 13px; margin: 4px 0 12px; }

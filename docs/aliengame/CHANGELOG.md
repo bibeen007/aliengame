@@ -1,5 +1,11 @@
 # Journal technique d’AlienGame
 
+## Web 016 · mission 008C · voix et bruitages de Volt
+
+- 26 répliques anglaises synthétisées localement, 15 effets d’arsenal à deux variantes et commandes de volume séparées. Les sept sons sources restent conservés.
+- Voix synchronisées avec les réactions confirmées. Fenêtre de dégâts répétés portée à 1 450 ms pour respecter la temporisation vocale de 1 000 ms. Réponse du tireur après le KO local. Aucun changement de simulation.
+- Générateur reproductible et [guide audio](../../web/AUDIO.md). Test du décodage et de la lecture dans Chromium.
+
 ## Web 015 · mission 008B · réactions de Volt
 
 - Trois réactions aux dégâts du Gum Blaster, expressions persistantes selon la santé, KO de la cible locale et distinction entre projection alliée et adverse. Parade satisfaite et surprise occasionnelle à l’expiration de la garde.

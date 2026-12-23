@@ -39,7 +39,7 @@
 <button id="help"><svg><use href="#keys"/></svg>Commandes</button>
 </div>
 </div>
-<footer><span>PROTOTYPE WEB &nbsp; / &nbsp; 015</span><button id="credits">Crédits</button></footer>
+<footer><span>PROTOTYPE WEB &nbsp; / &nbsp; 016</span><button id="credits">Crédits</button></footer>
 </section>
 <section id="hud" hidden>
 <div class="meter" title="Sauts disponibles"><b>VOLT</b><i id="jump1"></i><i id="jump2"></i></div>
@@ -80,7 +80,10 @@
 <div class="voiceSetting"><label for="voiceVolume">Voix des aliens</label>
 <input type="range" id="voiceVolume" min="0" max="100" step="5" value="75">
 <output for="voiceVolume" id="voiceLevel"></output></div>
-<p id="voiceNote">Voix en attente d’enregistrement. Les bruitages restent disponibles.</p>
+<div class="voiceSetting"><label for="fxVolume">Bruitages</label>
+<input type="range" id="fxVolume" min="0" max="100" step="5" value="85">
+<output for="fxVolume" id="fxLevel"></output></div>
+<p id="voiceNote" hidden>Certains sons sont indisponibles dans ce navigateur.</p>
 <div><label for="leftKey">Gauche · Q ou ←</label><select id="leftKey"></select></div>
 <div><label for="rightKey">Droite · →</label><select id="rightKey"></select></div>
 <div><span>Saut et double saut</span><kbd>Espace</kbd></div>
@@ -107,7 +110,7 @@
 </div>
 <div id="actions"><button class="primary" id="again"><svg><use href="#play"/></svg>Reprendre</button><button id="back">Accueil</button></div>
 <div id="notices" hidden>
-<p>AlienGame · Prototype solo 015. Bubblegum Punk · illustrations originales et effets sonores créés avec Sound. Volt et les décors d’Alien Outpost sont des créations du projet avec assistance générative. Adaptation du moteur de Magnus Auvinen et des contributeurs de Teeworlds. Carte dérivée de ctf5. Ressources adaptées distribuées sous CC BY-SA 3.0. Rendu Three.js, polices Bangers et Barlow.</p>
+<p>AlienGame · Prototype solo 016. Bubblegum Punk · voix synthétique originale produite localement avec Piper (en_US-joe-medium, modèle CC0), prosodie et bruitages du projet, effets originaux créés avec Sound. Volt et les décors d’Alien Outpost sont des créations du projet avec assistance générative. Adaptation du moteur de Magnus Auvinen et des contributeurs de Teeworlds. Carte dérivée de ctf5. Ressources adaptées distribuées sous CC BY-SA 3.0. Rendu Three.js, polices Bangers et Barlow.</p>
 <pre>__LICENSES__</pre>
 </div>
 </dialog>

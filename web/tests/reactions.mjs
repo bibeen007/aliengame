@@ -61,6 +61,8 @@ assert.equal(healthBand(60, 200, {low: 0.4, critical: 0.3}), 'CRITICAL');
   step(1); advance(8);
   assert.equal(rx.partner.action.kind, 'down');
   assert.equal(events.length, 5);
+  advance(50);
+  assert.deepEqual(events.slice(5), [[0, 'KILL']]);
   sim.engine.reset(); rx.reset(sim);
   assert.equal(rx.partner.action, null);
   assert.equal(rx.partner.band, 'IDLE');
@@ -107,7 +109,14 @@ for (const hold of [0, 1]) {
   assert.deepEqual(events, hold ? [[0, 'SHIELD_EXPIRED']] : []);
 }
 
-// Test audio scheduling without pretending to have recorded vocal assets.
+// A second hit can qualify as repeated after the one-second voice gap.
+{
+  const { step, advance, events } = await setup(1);
+  step(1); advance(55); step(1); step();
+  assert.deepEqual(events, [[1,'DAMAGE_LIGHT'],[1,'DAMAGE_REPEATED']]);
+}
+
+// Test audio scheduling independently of Web Audio wall time.
 const ctx = {
   currentTime: 0,
   createGain: () => ({ gain: {value: 1}, connect() {} }),

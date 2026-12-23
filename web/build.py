@@ -78,12 +78,15 @@ def make_assets():
     images = {name: f"mapres/{name}.png" for name in ("ao_hull","ao_relay","ao_sky","ao_spires")}
     images.update(blaster="../web/assets/blaster.png", gum="../web/assets/gum.png", particles="particles.png", flux="arsenal/flux.png", volt="characters/volt.png", feet="skins/feet/ag_volt.png",
                   hands="skins/hands/ag_volt.png", combat="arsenal/combat.png")
-    sounds = {name: b64(Path(f"assets/{name}.wav").read_bytes()) for name in ("boink", "zip", "ploing", "plop", "splatch", "empty", "ploc")}
+    sounds = {}
+    for path in sorted(Path("assets/effects").glob("*-*.wav")):
+        name = path.stem.rsplit("-", 1)[0]
+        sounds.setdefault(name, []).append(b64(path.read_bytes()))
     for key, name in dict(jump="foley_foot_left", air="foley_dbljump",
                           reject="hook_noattach").items():
-        sounds[key] = b64(subprocess.check_output([
+        sounds[key] = [b64(subprocess.check_output([
             "ffmpeg", "-loglevel", "error", "-i", DATA / f"audio/{name}-01.wv",
-            "-ar", "24000", "-ac", "1", "-f", "wav", "pipe:1"]))
+            "-ar", "24000", "-ac", "1", "-f", "wav", "pipe:1"]))]
     return dict(map=outpost(), voices=voice_banks(), wasm=b64((DIST / "engine.wasm").read_bytes()), sounds=sounds,
                 images={k:"data:image/png;base64,"+b64((DATA/v).read_bytes()) for k,v in images.items()})
 

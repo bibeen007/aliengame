@@ -8,7 +8,7 @@ Bubblegum Punk est la direction artistique de la mission 007. Le nom du jeu rest
 
 La première lecture vient du visage. Un coup reçu coupe le sourire, les paupières se resserrent et la mâchoire tombe. L’inquiétude s’installe à mi-santé. Au dernier quart, les pupilles cherchent une issue. La projection alliée lui arrache un rire, celle du rival une grimace de panique. Quand la garde tient, Volt relève un sourcil. Le corps accompagne l’expression sans perdre sa silhouette.
 
-La voix visée est légèrement aiguë, effrontée et spontanée. Réserver les cris longs aux grandes envolées. Laisser de la place au bruit de la gomme. Voir [les indications de jeu et la banque à enregistrer](../../../web/REACTIONS.md).
+La voix visée est légèrement aiguë, effrontée et spontanée. Réserver les cris longs aux grandes envolées. Laisser de la place au bruit de la gomme. Voir [les indications de jeu et la banque vocale](../../../web/AUDIO.md).
 
 ## Une matière, cinq silhouettes
 

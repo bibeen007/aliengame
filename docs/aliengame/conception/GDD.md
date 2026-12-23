@@ -1,6 +1,6 @@
 # Game Design Document — Alpha 0.1
 
-**Mission 008B · réactions de combat.** [Direction artistique](ART_DIRECTION.md). Le prototype Web 015 est un entraînement local. Le CTF multijoueur décrit ci-dessous reste la cible de conception. Le nom commercial du jeu reste ouvert.
+**Mission 008C · voix et bruitages.** [Direction artistique](ART_DIRECTION.md). Le prototype Web 016 est un entraînement local. Le CTF multijoueur décrit ci-dessous reste la cible de conception. Le nom commercial du jeu reste ouvert.
 ## 1. Vision
 Arena shooter 2D PC temps réel, clavier/souris, PvP 3v3. Univers extraterrestre original cartoon mature, compétitif et lisible. Mouvement rapide, momentum, maîtrise du grappin, stratégies collectives. L'objectif est un jeu facile à comprendre mais difficile à maîtriser. Référence technique : moteur libre Teeworlds (à auditer); identité, cartes et équipements propres au projet. Pas de nom définitif.
 

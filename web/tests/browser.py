@@ -31,6 +31,11 @@ with sync_playwright() as pw:
         page.keyboard.press("Home")
         assert page.inner_text("#voiceLevel") == "Muet"
         assert page.get_attribute("#audio","aria-pressed") == "true"
+        assert not page.is_visible("#voiceNote")
+        page.focus("#fxVolume")
+        page.keyboard.press("End")
+        assert page.inner_text("#fxLevel") == "100 %"
+        assert page.input_value("#voiceVolume") == "0"
         assert page.input_value("#guardKey") == "ShiftLeft"
         if not touch:
             assert page.input_value("#reelIn") == "KeyW"
@@ -64,6 +69,7 @@ with sync_playwright() as pw:
             page.reload()
             page.wait_for_selector("#start:enabled")
             assert page.input_value("#voiceVolume") == "0"
+            assert page.input_value("#fxVolume") == "100"
             page.click("#start")
             assert page.inner_text("#zoom") == "120 %"
             assert page.evaluate("""() => !document.querySelector('#world').dispatchEvent(

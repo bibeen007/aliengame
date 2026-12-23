@@ -1,6 +1,6 @@
 // Presentation only. All ages come from confirmed 50 Hz simulation steps.
 export const tuning = {
-  low: 0.5, critical: 0.25, repeatedMs: 800, expiryChance: 0.35,
+  low: 0.5, critical: 0.25, repeatedMs: 1450, replyMs: 580, expiryChance: 0.35,
   normalMs: 240, lowMs: 280, criticalMs: 320, launchMs: 420, blockMs: 340,
   referenceImpulse: 40,
 };
@@ -11,7 +11,7 @@ export const faces = {
   DIZZY: 4, LAUGH: 1, CRITICAL: 5, VICTORY: 8, DEFEAT: 9, WORRIED: 6,
 };
 const flinches = ['HURT', 'SHOCKED', 'PANIC'];
-const priority = { expiry: 1, block: 2, launch: 3, damage: 4, down: 5 };
+const priority = { reply: 0, expiry: 1, block: 2, launch: 3, damage: 4, down: 5 };
 const saturate = x => Math.max(0, Math.min(1, x));
 const ease = x => x * x * (3 - 2 * x);
 
@@ -140,6 +140,7 @@ export class Reactions {
     this.hp = this.max = sim.blaster[4];
     this.guard = this.cover = 0;
     this.tick = sim.state[28];
+    this.replyAt = null;
   }
 
   confirm({ state: s, blaster: b, hammer: m, defense: d, shots }, holdingGuard) {
@@ -157,7 +158,15 @@ export class Reactions {
       if (shots[i] === 4) body = true;
     }
     // The defense drill reports body contacts but never removes health.
-    if (lane && body && b[4] < this.hp) partner.damage(now, speak);
+    if (lane && body && b[4] < this.hp) {
+      partner.damage(now, speak);
+      // Let the defeated rival finish speaking before the shooter's comeback.
+      if (b[4] === 0 && lane !== 2) this.replyAt = now + tuning.replyMs;
+    }
+    if (this.replyAt !== null && now >= this.replyAt) {
+      if (lane && !b[4]) local.react('reply', 'LAUGH', 'KILL', now, 480, speak);
+      this.replyAt = null;
+    }
     this.hp = b[4];
     if (lane && m[7] === 0) {
       const ally = lane === 2;

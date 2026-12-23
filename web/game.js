@@ -1,3 +1,4 @@
+import { EffectsBus, EquipmentCues } from './effects.js';
 import { Reactions } from './reactions.js';
 import { VoiceBus, decodeBanks, volumeKey } from './voices.js';
 import { setupBindings } from './bindings.js';
@@ -138,57 +139,63 @@ function guardHud(s) {
       (coarse ? 'le bouclier' : binding.selectedOptions[0].text);
   if ($('hint').textContent !== message) $('hint').textContent = message;
 }
-let audio, voices, banks;
+let audio, voices, banks, effects, clips;
+const cues = new EquipmentCues();
 const voiceVolume = $('voiceVolume');
 const profiles = ['volt', 'volt'];
 const reactions = new Reactions((actor, category) => {
-  if (muted || !banks) return;
+  if (muted || !banks || !voices) return;
   const distance = actor === 0 ? 0 :
     Math.hypot(sim.hammer[12] - sim.state[0], sim.hammer[13] - sim.state[1]);
   voices.play(actor, category, banks[profiles[actor]], distance);
 });
-try {
-  voiceVolume.value = localStorage.getItem(volumeKey) ?? '75';
-} catch { /* Private browsing may disable storage. */ }
-function adjustVoices() {
-  const volume = voiceVolume.valueAsNumber;
-  $('voiceLevel').textContent = volume ? volume + ' %' : 'Muet';
-  voices?.setVolume(volume / 100);
+function slider(control, label, key, update) {
+  try {
+    control.value = localStorage.getItem(key) ?? control.value;
+  } catch { /* Session only. */ }
+  function adjust() {
+    label.textContent = control.valueAsNumber ? control.value + ' %' : 'Muet';
+    update(control.valueAsNumber / 100);
+  }
+  control.oninput = () => {
+    adjust();
+    try { localStorage.setItem(key, control.value); } catch { /* Session only. */ }
+  };
+  adjust();
+  return adjust;
 }
-voiceVolume.oninput = () => {
-  adjustVoices();
-  try { localStorage.setItem(volumeKey, voiceVolume.value); } catch { /* Session only. */ }
-};
-$('voiceNote').hidden = !!data.voices.volt;
-adjustVoices();
-const clips = {};
+const adjustVoices = slider(voiceVolume, $('voiceLevel'), volumeKey, value => voices?.setVolume(value));
+const adjustEffects = slider($('fxVolume'), $('fxLevel'), 'aliengame.effects.v1', value => effects?.setVolume(value));
+
+async function prepareAudio() {
+  // Decode in memory before Play, without opening a speaker or requiring autoplay.
+  try {
+    const decoder = new OfflineAudioContext(1, 1, 32000);
+    const decoded = await decodeBanks(decoder, { ...data.voices, effects: data.sounds }, bytes,
+      () => { $('voiceNote').hidden = false; });
+    banks = decoded;
+    clips = decoded.effects;
+  } catch {
+    $('voiceNote').hidden = false;
+  }
+}
 function enableAudio() {
-  if (!window.AudioContext || muted) return;
+  if (!window.AudioContext || !clips || muted) return;
   if (!audio) {
     audio = new AudioContext();
     voices = new VoiceBus(audio);
+    effects = new EffectsBus(audio, clips);
     adjustVoices();
-    decodeBanks(audio, data.voices, bytes).then(result => { banks = result; })
-      .catch(() => { $('voiceNote').hidden = false; });
-    for (const [key, clip] of Object.entries(data.sounds)) {
-      audio
-        .decodeAudioData(bytes(clip).buffer)
-        .then((buf) => (clips[key] = buf))
-        .catch(() => {});
-    }
+    adjustEffects();
   }
   if (audio.state === 'suspended') audio.resume().catch(() => {});
 }
-function sound(key, rate = 1, level = 1) {
-  if (muted || !clips[key]) return;
-  const voice = audio.createBufferSource(),
-    gain = audio.createGain();
-  voice.buffer = clips[key];
-  voice.playbackRate.value = rate;
-  gain.gain.value = key === 'ploing' ? 0.40 : key === 'boink' ? 0.32 : 0.21;
-  voice.connect(gain).connect(audio.destination);
-  gain.gain.value *= level;
-  voice.start();
+function silence() {
+  voices?.stop();
+  effects?.stop();
+}
+function sound(key, rate, delay) {
+  if (!muted) effects?.play(key, rate, delay);
 }
 function clear() {
   windingWithW = false;
@@ -200,7 +207,8 @@ function reset() {
   clear();
   sim.engine.reset();
   reactions.reset(sim);
-  voices?.stop();
+  cues.reset();
+  silence();
   $('flight').hidden = true;
   old.set(sim.state);
   prev.set(sim.hammer);
@@ -231,7 +239,7 @@ function closePanel() {
 }
 function openPanel(name) {
   if (panel.open) return;
-  voices?.stop();
+  silence();
   paused = playing;
   clear();
   $('heading').textContent = name;
@@ -260,7 +268,7 @@ $('start').onclick = () => {
 };
 $('audio').onclick = () => {
   muted = !muted;
-  if (muted) voices?.stop();
+  if (muted) silence();
   $('audio').setAttribute('aria-pressed', String(!muted));
   if (!muted) {
     enableAudio();
@@ -439,6 +447,7 @@ function tick(time) {
   else if (hooked && [reelIn.value, reelOut.value].includes('KeyW')) windingWithW = true;
   const holdingGuard = use(binding.value, 'Shield');
   const shoot = !equipped && taps.has('Fire');
+  const previousGuard = sim.defense[20];
   const died = engine.step(
     move,
     +(use('Space', 'ArrowUp') || (!windingWithW && use('KeyW'))),
@@ -454,7 +463,8 @@ function tick(time) {
   taps.clear();
   if (died) {
     reactions.reset(sim);
-    voices?.stop();
+    cues.reset();
+    silence();
     $('flight').hidden = true;
     old.set(s);
     prev.set(sim.hammer);
@@ -465,15 +475,15 @@ function tick(time) {
   if (!$('flight').hidden && (prev[27] !== m[27] || m[7] === 0)) {
     $('flight').textContent = (m[10] ? 'Parade' : 'Projection') + ' · ' + m[27] + ' u';
   }
-  if (m[4] === 3) sound('zip', 1.36, 0.48);
+  if (m[4] === 3) sound('swing');
   if (m[7] === 0) {
     const pitch = [1, 0.94, 1.055, 0.975][variation++ % 4];
     sound('boink', pitch);
+    sound('wobble', pitch, .124);
     if (m[10]) sound('ploing', 1.1);
   }
   if (sim.defense[17] === s[28] && [1, 2].includes(sim.defense[14])) sound('ploing');
-  if (s[30] && !old[30]) sound('ploing', 0.88);
-  if (!old[6] && (s[6] === 4 || s[7] & 8)) sound('zip', 0.84);
+  if (!died) cues.step(s, old, sim.defense[20], previousGuard, sound);
   if (m[2] !== prev[2] || !s[28]) $('windup').style.transform = 'scaleX(' + (1 - m[2] / m[3]) + ')';
   if (s[7] & 1) sound('jump');
   if (s[7] & 2) sound('air');
@@ -533,7 +543,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 if (coarse) $('hint').textContent = 'Maintiens le doigt sur un rail turquoise pour t’accrocher.';
-Promise.all([initEngine(data), createView(canvas, data, reactions)])
+Promise.all([initEngine(data), createView(canvas, data, reactions), prepareAudio()])
   .then(([simulation, scene]) => {
     sim = simulation;
     view = scene;

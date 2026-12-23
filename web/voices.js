@@ -77,14 +77,26 @@ export class VoiceBus {
   }
 }
 
-export async function decodeBanks(audio, encoded, bytes) {
+// Keep working clips available even if one file cannot be decoded.
+export async function decodeBanks(audio, encoded, bytes, onError) {
   const banks = Object.create(null);
+  const pending = [];
   for (const [profile, groups] of Object.entries(encoded)) {
     const bank = banks[profile] = Object.create(null);
     for (const [category, files] of Object.entries(groups)) {
-      if (!Object.hasOwn(policy, category)) continue;
-      bank[category] = await Promise.all(files.map(file => audio.decodeAudioData(bytes(file).buffer)));
+      const decode = async file => {
+        try {
+          return await audio.decodeAudioData(bytes(file).buffer);
+        } catch {
+          onError(profile, category);
+          return null;
+        }
+      };
+      pending.push(Promise.all(files.map(decode)).then(clips => {
+        bank[category] = clips.filter(Boolean);
+      }));
     }
   }
+  await Promise.all(pending);
   return banks;
 }
