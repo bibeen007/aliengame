@@ -96,6 +96,7 @@ def bundle():
     page = page.replace("__STYLE__",css).replace("__ASSETS__",json.dumps(assets,separators=(",",":")))
     page = page.replace("__SCRIPT__", js.replace("</script", "<\\/script"))
     (DIST/"AlienGame.html").write_text(page)
+    (DIST/"index.html").write_text(page)
 
 
 if __name__ == "__main__":

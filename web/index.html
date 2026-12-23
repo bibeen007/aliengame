@@ -38,10 +38,11 @@
 <button id="help"><svg><use href="#keys"/></svg>Commandes</button>
 </div>
 </div>
-<footer><span>PROTOTYPE WEB &nbsp; / &nbsp; 006</span><button id="credits">Crédits</button></footer>
+<footer><span>PROTOTYPE WEB &nbsp; / &nbsp; 007</span><button id="credits">Crédits</button></footer>
 </section>
 <section id="hud" hidden>
 <div class="meter" title="Sauts disponibles"><b>VOLT</b><i id="jump1"></i><i id="jump2"></i></div>
+<button id="zoom" title="Zoom · cliquer pour revenir à 100 %" aria-label="Réinitialiser le zoom">100 %</button>
 <div id="hint">Vise un rail turquoise et maintiens le clic droit pour t’accrocher.</div>
 <div id="touch">
 <button data-key="KeyA" aria-label="Aller à gauche">◀</button>
@@ -65,12 +66,15 @@
 <div><span>Aller à gauche</span><span><kbd>Q</kbd> ou <kbd>A</kbd> ou <kbd>←</kbd></span></div>
 <div><span>Aller à droite</span><span><kbd>D</kbd> ou <kbd>→</kbd></span></div>
 <div><span>Saut et double saut</span><kbd>Espace</kbd></div>
+<div><span>Zoom caméra</span><kbd>Molette ou + / −</kbd></div>
+<div><span>Zoom initial</span><kbd>0</kbd></div>
 <div><span>Viser</span><kbd>Souris</kbd></div>
+<div><label for="swing">Grappin pendulaire</label><input id="swing" type="checkbox" checked></div>
 <div><span>Grappin</span><kbd>Clic droit ou H</kbd></div>
 <div><span>Tir d’essai</span><kbd>Clic gauche</kbd></div>
 <div><span>Retour au départ</span><kbd>R</kbd></div>
 <div><span>Pause</span><kbd>Échap</kbd></div>
-<p>Maintiens le grappin pour te tracter vers un rail turquoise. Les bandes orange le repoussent. Évite les crânes roses.</p>
+<p>Accroche un rail turquoise et relâche pour conserver ton élan. Décoche « Grappin pendulaire » pour retrouver la traction classique. Les bandes orange le repoussent. Évite les crânes roses.</p>
 <p class="touchhelp">Sur écran tactile, maintiens le doigt sur le décor pour viser et tirer le grappin. Touche brièvement pour tirer au fusil.</p>
 </div>
 <div id="actions"><button class="primary" id="again"><svg><use href="#play"/></svg>Reprendre</button><button id="back">Accueil</button></div>

@@ -1,21 +1,28 @@
 """Offline smoke test of the unmodified HTML bundle using Python Playwright."""
 from pathlib import Path
+import os
 import shutil
 from playwright.sync_api import sync_playwright
 
 dist = Path(__file__).resolve().parents[1] / "dist"
 page_source = (dist/"AlienGame.html").read_text()
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=shutil.which("chromium"),
+    browser = pw.chromium.launch(executable_path=os.getenv("BROWSER_BIN") or shutil.which("chromium"),
         args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"])
+    print("Browser", browser.version, flush=True)
     errors = []
     requests = []
     for touch in (False,True):
         page = browser.new_page(viewport=({"width":390,"height":844} if touch else {"width":1280,"height":720}),
                                 has_touch=touch,offline=True)
         page.on("pageerror",lambda err: errors.append(str(err)))
-        page.on("request",lambda req: requests.append(req.url[:90]) if req.url.startswith("http") else None)
-        page.set_content(page_source)
+        page.on("console",lambda msg: errors.append(msg.text[:300]) if msg.type=="error" else None)
+        url = "https://aliengame.test/"
+        page.on("request",lambda req: requests.append(req.url[:90])
+                if req.url.startswith("http") and req.url != url else None)
+        # Give localStorage a real origin. Even navigation is fulfilled in memory.
+        page.route(url, lambda route: route.fulfill(content_type="text/html", body=page_source))
+        page.goto(url)
         page.wait_for_selector("#start:enabled")
         assert not page.is_visible("#problem")
         page.click("#help")
@@ -35,7 +42,29 @@ with sync_playwright() as pw:
         else:
             page.click("#start")
             page.wait_for_function("document.querySelector('#jump1').style.opacity === '1'")
+            meter = page.locator(".meter").bounding_box()
+            page.mouse.move(730,420)
+            page.mouse.wheel(0,-120)
+            page.wait_for_function("document.querySelector('#zoom').textContent === '120 %'")
+            assert page.locator(".meter").bounding_box() == meter
+            page.wait_for_function("Number(localStorage.getItem('aliengame.camera.zoom.v1')) > 1")
+            page.reload()
+            page.click("#start")
+            assert page.inner_text("#zoom") == "120 %"
+            assert page.evaluate("""() => !document.querySelector('#world').dispatchEvent(
+                new WheelEvent('wheel',{deltaY:120,ctrlKey:true,bubbles:true,cancelable:true}))""")
+            assert page.inner_text("#zoom") == "100 %"
+            page.keyboard.press("-")
+            assert page.inner_text("#zoom") == "87 %"
+            page.click("#zoom")
+            assert page.inner_text("#zoom") == "100 %"
+            for width,height in [(960,540),(1920,1080),(1024,768),(1280,720)]:
+                page.set_viewport_size(dict(width=width,height=height))
+                page.wait_for_function("world.width === innerWidth && world.height === innerHeight")
+                assert page.evaluate("scrollY === 0 && devicePixelRatio === 1")
             page.mouse.move(340,60)
+            page.mouse.wheel(0,-120)
+            page.wait_for_function("document.querySelector('#zoom').textContent === '120 %'")
             page.mouse.down(button="right")
             page.wait_for_function("document.querySelector('#jump1').style.opacity === '0.23'")
             page.screenshot(path=dist/"Grappin.png")
@@ -54,6 +83,8 @@ with sync_playwright() as pw:
             assert page.get_attribute("#audio","aria-pressed")=="false"
             page.keyboard.press("Escape")
             assert page.is_visible("#panel")
+            page.uncheck("#swing")
+            assert not page.is_checked("#swing")
             page.click("#again")
             assert not page.is_visible("#panel")
             page.click("#retry")

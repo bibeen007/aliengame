@@ -1,7 +1,7 @@
-# AlienGame Web 006 · Alien Outpost
+# AlienGame Web 007 · Alien Outpost
 
 Ce prototype solo vient de la branche 005C au commit `0dd925ef`.
-Ouvrir **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
+Ouvrir la page à la racine du site ou **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
 Cliquer sur **Jouer**. Le fichier autonome contient le moteur de mouvement, les
 textures, les polices et cinq effets sonores. Aucune requête réseau en jeu.
 
@@ -16,6 +16,9 @@ repoussent le grappin. Les crânes roses renvoient au départ.
 | Gauche et droite | Q ou A, puis D, ou les flèches |
 | Saut et double saut | Espace, relâcher, puis Espace |
 | Viser | Souris |
+| Zoom de 65 % à 180 % | Molette, + ou − |
+| Zoom à 100 % | 0 ou clic sur le pourcentage |
+| Traction classique | Décocher « Grappin pendulaire » dans Commandes ou Pause |
 | Grappin | Maintenir le clic droit ou H |
 | Tir d’essai | Clic gauche |
 | Retour au départ | R |
@@ -25,6 +28,23 @@ repoussent le grappin. Les crânes roses renvoient au départ.
 Sur écran tactile, les flèches commandent le déplacement et le saut.
 Maintenir un doigt sur le décor déclenche le grappin. Un toucher bref tire.
 Les deux repères verts indiquent les sauts disponibles.
+
+## Caméra et grappin
+
+La molette au-dessus du jeu actif, même avec Ctrl, commande la caméra.
+Les menus restent utilisables avec les commandes du navigateur. Le zoom est
+enregistré dans le stockage local du site si le navigateur l’autorise.
+Le HUD reste en pixels CSS. La projection orthographique et la visée
+utilisent les mêmes dimensions du canevas, y compris après redimensionnement.
+La densité de pixels du rendu est plafonnée à 1,6 pour limiter la charge GPU.
+
+En solo, la corde pendulaire prend à l’accroche une longueur de repos de
+55 % de la distance, avec un minimum de 46 unités. Au-delà, un ressort amorti
+agit sur la composante radiale de la vitesse. La traction est plafonnée par
+le réglage du moteur et s’annule lorsque la corde est détendue. Le câble
+se courbe alors légèrement. La vitesse tangentielle reste soumise au mouvement
+habituel. Le vol, le refus des surfaces orange et le relâchement utilisent
+toujours le moteur commun. Le mode classique rétablit sa traction intégrale.
 
 ## Périmètre
 
@@ -40,14 +60,16 @@ CLayers, CCollision, CCharacterCore et CVoltMotion directement. Les quatre
 unités C++ existantes restent inchangées. Une boucle à 50 ticks/s lit les
 entrées, puis appelle Tick, AddDragVelocity, ResetDragVelocity, Move et
 Quantize. Le rendu interpole les positions entre deux ticks. En cas de
-blocage, le rattrapage est limité à 100 ms par image. Perdre le focus
+blocage, chaque appel traite au plus 12 pas de 20 ms et conserve le retard
+pour la suite. Les entrées font avancer la même horloge avant de changer
+de valeur. Perdre le focus
 suspend l’exercice. Le rendu reconstruit le portrait sur un maillage de
 12 × 12 et utilise les rectangles de l’arsenal 005C.
 
 Le tableau Float32 de `state()` contient la position et la vitesse (0–3),
 l’ancrage et l’état du grappin (4–6), les événements, sauts et appuis (7–9),
 le visage et ses paramètres de déformation (10–22), les effets (23–26),
-l’âge du dernier tir et le tick (27–28). Chaque entrée de `shots()` contient
+l’âge du dernier tir et le tick (27–28), puis le mou de la corde (29). Chaque entrée de `shots()` contient
 deux positions et un état. Les emplacements sont réutilisés sans allocation.
 
 ## Reproduire sous Linux
@@ -66,7 +88,10 @@ python3 tests/browser.py
 
 Si Zig est installé hors du PATH, exporter ZIG avec le chemin de son
 exécutable. Le script génère le protocole à partir des sources du dépôt.
-Le seul fichier à distribuer est `dist/AlienGame.html`.
+Publier uniquement `dist/index.html` à la racine du site. Son double
+`dist/AlienGame.html` peut être téléchargé pour jouer hors connexion.
+Le workflow AlienGame Web construit et teste la page sous Linux puis
+conserve le fichier index.html comme artefact.
 Pour tester en HTTP local, lancer `python3 -m http.server 3000 --bind 127.0.0.1 --directory dist`
 puis ouvrir http://127.0.0.1:3000/AlienGame.html.
 
@@ -75,7 +100,14 @@ et WebAssembly, puis valident les sauts, le refus du troisième saut,
 l’accroche et le relâchement, les surfaces non agrippables, un impact
 de tir et la gomme. Le test Chromium charge le contenu HTML en mémoire
 hors réseau. Les essais tactiles sont émulés. Le chargement par double-clic
-sur Windows et les performances sur carte graphique intégrée restent à vérifier.
+sur les appareils des joueurs et les performances GPU restent à vérifier.
+La variable BROWSER_BIN sélectionne un exécutable Chrome ou Edge.
+Le test timing.mjs rejoue les mêmes commandes horodatées à neuf fréquences
+simulées entre 30 et 240 Hz et vérifie la visée du format portrait à la 4K.
+Il mesure aussi six instances WASM isolées. Cette mesure exclut le rendu et
+les échanges réseau. Toute future intégration en ligne du mode pendulaire
+devra partager la loi de traction avec le serveur avant de pouvoir activer
+la prédiction de ce mouvement.
 
 ## Provenance
 

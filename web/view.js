@@ -1,3 +1,4 @@
+import { projection } from './camera.js';
 import * as T from 'three';
 import { bytes } from './sim.js';
 
@@ -132,22 +133,36 @@ export async function createView(canvas, data) {
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, -1, 1, 0, 20);
   camera.position.z = 10;
-  let w, h;
-  function resize() {
-    const aspect = innerWidth / innerHeight;
-    w = Math.min(1250, Math.max(560, 510 * aspect));
-    h = Math.min(1120, w / aspect);
-    w = h * aspect;
+  let w,
+    h,
+    rect,
+    zoom = 1,
+    lens,
+    dpr;
+  function project() {
+    lens = projection(rect, zoom);
+    ({ w, h } = lens);
     camera.left = -w / 2;
     camera.right = w / 2;
     camera.top = -h / 2;
     camera.bottom = h / 2;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
-    renderer.setSize(innerWidth, innerHeight, false);
+  }
+  function resize() {
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    rect = bounds;
+    project();
+    dpr = devicePixelRatio;
+    renderer.setDrawingBufferSize(rect.width, rect.height, Math.min(dpr, 1.6));
   }
   resize();
+  new ResizeObserver(resize).observe(canvas);
   window.addEventListener('resize', resize);
+  function setZoom(value) {
+    zoom = value;
+    project();
+  }
 
   // Original fixed-point quads and group parallax factors from alien_outpost.map.
   const layers = new Map();
@@ -250,6 +265,7 @@ export async function createView(canvas, data) {
   }
 
   function draw(old, st, shots, t, angle) {
+    if (dpr !== devicePixelRatio) resize();
     const x = mix(old[0], st[0], t),
       y = mix(old[1], st[1], t);
     const ax = Math.cos(angle),
@@ -257,8 +273,11 @@ export async function createView(canvas, data) {
       flip = ax < 0;
     camera.position.x = x;
     camera.position.y = y;
-    for (const { px, py, b } of layers.values())
+    for (const { px, py, b } of layers.values()) {
       b.mesh.position.set(x * (1 - px / 100), y * (1 - py / 100), 0);
+      // Cover wide and portrait views at minimum zoom with the sky alone.
+      if (px === 2) b.mesh.scale.setScalar(Math.max(1, w / 1500, h / 1060));
+    }
     for (const chunk of chunks)
       chunk.mesh.visible =
         chunk.x < x + w / 2 &&
@@ -272,8 +291,29 @@ export async function createView(canvas, data) {
         length = Math.hypot(hx - x, hy - y);
       const dx = Math.cos(dir),
         dy = Math.sin(dir);
-      for (let i = 12; i < length && i < 550; i += 15.8)
-        cable.quad(hx - dx * i, hy - dy * i, 16, 16, 64, 0, 32, 32, dir);
+      // Only sag when there is slack. Both cable endpoints stay attached.
+      const sag = Math.min(24, length * 0.3, mix(old[29], st[29], t) * 0.6);
+      const segments = Math.min(36, Math.ceil(length / 15.8));
+      let u = x,
+        v = y;
+      for (let i = 1; i <= segments; i++) {
+        const f = i / segments;
+        const nx = mix(x, hx, f),
+          ny = mix(y, hy, f) + 4 * sag * f * (1 - f);
+        cable.quad(
+          (nx + u) / 2,
+          (ny + v) / 2,
+          Math.hypot(nx - u, ny - v) + 0.4,
+          16,
+          64,
+          0,
+          32,
+          32,
+          Math.atan2(ny - v, nx - u),
+        );
+        u = nx;
+        v = ny;
+      }
       cable.quad(hx, hy, 24, 16, 96, 0, 64, 32, dir);
       if (st[6] === 5) cable.quad(hx, hy, 15, 15, 480, 0, 64, 64, dir);
       glove.quad(x + dx * 21, y + dy * 21, 18, 18, 0, 0, 128, 128, dir - Math.PI / 2);
@@ -371,6 +411,7 @@ export async function createView(canvas, data) {
     draw,
     reset,
     effects,
-    aim: (dx, dy) => Math.atan2((dy * h) / innerHeight, (dx * w) / innerWidth),
+    setZoom,
+    aim: (x, y) => lens.aim(x, y),
   };
 }

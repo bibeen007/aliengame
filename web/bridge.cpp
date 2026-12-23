@@ -50,6 +50,32 @@ int Tick, LastShot;
 float State[32];
 vec2 Spawn;
 
+// Local training only. The core still owns hook flight, map tests and release.
+// A unilateral damped spring changes radial velocity, never the tangent.
+bool Pendulum = true;
+float RestLength = 0;
+
+void PullRope()
+{
+	if(Player.m_HookState != HOOK_GRABBED)
+	{
+		RestLength = 0;
+		return;
+	}
+	const vec2 Delta = Player.m_HookPos - Player.m_Pos;
+	const float Distance = length(Delta);
+	if(!RestLength)
+		RestLength = maximum(46.0f, Distance * 0.55f);
+	if(Distance <= RestLength)
+		return;
+	const vec2 Axis = Delta / Distance;
+	const float Closing = dot(Player.m_Vel, Axis);
+	const float Limit = minimum(float(World.m_Tuning.m_HookDragAccel),
+		float(World.m_Tuning.m_HookDragSpeed) - Closing);
+	const float Tension = 0.07f * (Distance - RestLength) - 0.34f * Closing;
+	Player.m_Vel += Axis * maximum(0.0f, minimum(Limit, Tension));
+}
+
 struct CBolt
 {
 	vec2 m_Start, m_Dir;
@@ -108,7 +134,8 @@ void Snapshot(const CVoltPose &Pose)
 		float(Pose.m_Face), Pose.m_Stretch, Pose.m_Tilt, Pose.m_Shear, Pose.m_Follow,
 		Pose.m_Boot, Pose.m_Slide, Pose.m_Blink, Pose.m_Brow, Pose.m_Jaw, Pose.m_Gum,
 		Pose.m_Kick, Pose.m_Recoil, Pose.m_Dust, Pose.m_Trail, Pose.m_Ring, Pose.m_Stars,
-		float(Tick-LastShot), float(Tick)
+		float(Tick-LastShot), float(Tick),
+		maximum(0.0f, RestLength - distance(Player.m_HookPos, Player.m_Pos))
 	};
 	static_assert(sizeof(Values) <= sizeof(State), "State buffer");
 	memcpy(State, Values, sizeof(Values));
@@ -120,9 +147,16 @@ API(indices) unsigned char *indices() { return Map.m_aIndices; }
 API(state) float *state() { return State; }
 API(shots) float *shots() { return Shots[0]; }
 
+API(pendulum) void pendulum(int Enabled)
+{
+	Pendulum = Enabled != 0;
+	RestLength = 0;
+}
+
 API(reset) void reset()
 {
 	Player.Reset();
+	RestLength = 0;
 	Player.m_Input = {};
 	Player.m_Pos = Spawn;
 	Motion = CVoltMotion();
@@ -172,7 +206,13 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire)
 	Tick++;
 	AdvanceShots();
 	if(Fire && Tick-LastShot >= 125*50/1000) Shoot(Aim);
+	const auto Drag = World.m_Tuning.m_HookDragAccel;
+	if(Pendulum)
+		World.m_Tuning.m_HookDragAccel = 0;
 	Player.Tick(true);
+	World.m_Tuning.m_HookDragAccel = Drag;
+	if(Pendulum)
+		PullRope();
 	Player.AddDragVelocity();
 	Player.ResetDragVelocity();
 	Player.Move();

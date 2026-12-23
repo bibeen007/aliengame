@@ -576,3 +576,29 @@ pre {
     animation: none;
   }
 }
+#world {
+  overscroll-behavior: none;
+}
+#zoom {
+  position: absolute;
+  top: calc(4vh + 52px);
+  left: 3vw;
+  padding: 5px 12px;
+  border-radius: 10px;
+  pointer-events: auto;
+  background: #130c27cb;
+  color: #fff;
+  font:
+    700 14px Barlow,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#zoom:hover {
+  color: var(--lime);
+}
+#swing {
+  width: 21px;
+  height: 21px;
+  accent-color: var(--lime);
+  cursor: pointer;
+}

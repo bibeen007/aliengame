@@ -1,5 +1,14 @@
 # Journal technique d’AlienGame
 
+## Web 007 · caméra et grappin
+
+- Zoom mémorisé de 65 à 180 %, visée adaptée au canevas et HUD indépendant.
+- Grappin pendulaire amorti dans l’entraînement solo, traction classique
+  disponible dans le menu. Aucun changement du serveur ou du protocole.
+- Simulation à pas de 20 ms partagée par les commandes et le rendu.
+  Relecture déterministe de 30 à 240 Hz et vérification de la visée.
+- [Page Web autonome](../../web/README.md), construction et tests sous Linux.
+
 ## Mission 006 · prototype Web solo
 
 - [Alien Outpost dans le navigateur](../../web/README.md), export autonome

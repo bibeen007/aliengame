@@ -1,3 +1,5 @@
+import { loadZoom, limitZoom, wheelZoom, ZOOM_KEY } from './camera.js';
+import { fixedClock } from './clock.js';
 import { initEngine, bytes } from './sim.js';
 import { createView } from './view.js';
 
@@ -13,8 +15,7 @@ let sim,
   playing = false,
   paused = false,
   muted = false,
-  clock = 0,
-  last = 0;
+  zoom = loadZoom();
 const old = new Float32Array(32),
   keys = new Set(),
   taps = new Set();
@@ -59,8 +60,7 @@ function reset() {
   view.reset();
   mouseX = innerWidth * 0.32;
   mouseY = innerHeight * 0.18;
-  clock = 0;
-  last = performance.now();
+  clock.reset(performance.now());
 }
 function mode(active) {
   playing = active;
@@ -76,7 +76,7 @@ function mode(active) {
 function closePanel() {
   panel.close();
   paused = false;
-  last = performance.now();
+  clock.reset(performance.now());
   document.activeElement?.blur();
 }
 function openPanel(name) {
@@ -125,7 +125,44 @@ $('fullscreen').onclick = async () => {
   }
 };
 
+const clock = fixedClock(tick);
+function sync() {
+  if (playing && !paused) clock.sample(performance.now());
+}
+let saveTimer;
+function saveZoom() {
+  try {
+    localStorage.setItem(ZOOM_KEY, String(zoom));
+  } catch {
+    /* Storage may be blocked. */
+  }
+}
+function setZoom(value, persist = true) {
+  zoom = limitZoom(value);
+  view.setZoom(zoom);
+  $('zoom').textContent = Math.round(zoom * 100) + ' %';
+  if (persist) {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveZoom, 120);
+  }
+}
+window.addEventListener('pagehide', () => {
+  if (saveTimer) saveZoom();
+});
+$('zoom').onclick = () => setZoom(1);
+document.querySelector('main').addEventListener(
+  'wheel',
+  (e) => {
+    if (!playing || paused) return;
+    e.preventDefault();
+    const mode = e.deltaMode;
+    if (e.deltaY) setZoom(wheelZoom(zoom, e.deltaY, mode));
+    if (e.target === canvas) aim(e);
+  },
+  { passive: false },
+);
 function press(key) {
+  sync();
   keys.add(key);
   taps.add(key);
 }
@@ -133,7 +170,13 @@ function use(...codes) {
   return codes.some((code) => keys.has(code) || taps.has(code));
 }
 window.addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey || panel.open) return;
+  if (panel.open) return;
+  if (playing && !e.altKey && ['=', '+', '-', '0'].includes(e.key)) {
+    e.preventDefault();
+    setZoom(e.key === '0' ? 1 : zoom * (e.key === '-' ? 1 / 1.15 : 1.15));
+    return;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (!e.repeat) {
     if (e.code === 'KeyM') $('audio').click();
     if (e.code === 'KeyF') $('fullscreen').click();
@@ -154,7 +197,11 @@ window.addEventListener('keydown', (e) => {
     if (!e.repeat) press(e.code);
   }
 });
-window.addEventListener('keyup', (e) => keys.delete(e.code));
+function lift(code) {
+  sync();
+  keys.delete(code);
+}
+window.addEventListener('keyup', (e) => lift(e.code));
 window.addEventListener('blur', () => {
   if (playing && !paused) openPanel('Pause');
 });
@@ -162,6 +209,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && playing) openPanel('Pause');
 });
 function aim(e) {
+  sync();
   mouseX = e.clientX;
   mouseY = e.clientY;
 }
@@ -181,6 +229,7 @@ canvas.onpointerdown = (e) => {
   else if (e.button === 0) press('Fire');
 };
 function release(e) {
+  sync();
   if (touchId === e.pointerId) {
     touchId = null;
     if (e.type !== 'pointercancel' && performance.now() - touchTime < 150) taps.add('Fire');
@@ -192,16 +241,17 @@ canvas.onmousedown = (e) => {
   if (e.button === 2) press('Hook');
   if (e.button === 0) press('Fire');
 };
-window.addEventListener('mouseup', (e) => keys.delete(e.button === 2 ? 'Hook' : 'Fire'));
+window.addEventListener('mouseup', (e) => lift(e.button === 2 ? 'Hook' : 'Fire'));
 for (const btn of document.querySelectorAll('[data-key]')) {
   btn.onpointerdown = (e) => {
     btn.setPointerCapture(e.pointerId);
     press(btn.dataset.key);
   };
-  btn.onlostpointercapture = () => keys.delete(btn.dataset.key);
+  btn.onlostpointercapture = () => lift(btn.dataset.key);
 }
-const dt = 1000 / 50;
-function tick() {
+function tick(time) {
+  if (touchId !== null && time - touchTime >= 150) keys.add('Hook');
+  angle = view.aim(mouseX, mouseY);
   const { engine, state: s } = sim;
   old.set(s);
   const move = Number(use('KeyD', 'ArrowRight')) - Number(use('KeyA', 'ArrowLeft', 'KeyQ'));
@@ -254,18 +304,12 @@ function frame(now) {
       lastFace = face;
     }
   } else if (!paused) {
-    if (touchId !== null && now - touchTime >= 150) keys.add('Hook');
-    clock += Math.min(100, Math.max(0, now - last));
-    angle = view.aim(mouseX - innerWidth / 2, mouseY - innerHeight / 2);
-    while (clock >= dt) {
-      tick();
-      clock -= dt;
-    }
+    const alpha = clock.sample(now);
+    angle = view.aim(mouseX, mouseY);
     $('sight').style.left = mouseX + 'px';
     $('sight').style.top = mouseY + 'px';
-    view.draw(old, sim.state, sim.shots, clock / dt, angle);
+    view.draw(old, sim.state, sim.shots, alpha, angle);
   }
-  last = now;
   requestAnimationFrame(frame);
 }
 if (coarse) $('hint').textContent = 'Maintiens le doigt sur un rail turquoise pour t’accrocher.';
@@ -273,6 +317,9 @@ Promise.all([initEngine(data), createView(canvas, data)])
   .then(([simulation, scene]) => {
     sim = simulation;
     view = scene;
+    $('swing').onchange = () => sim.engine.pendulum(+$('swing').checked);
+    $('swing').onchange();
+    setZoom(zoom, false);
     reset();
     view.draw(old, sim.state, sim.shots, 0, 0);
     $('start').disabled = false;
