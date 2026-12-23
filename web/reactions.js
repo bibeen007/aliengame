@@ -11,7 +11,7 @@ export const faces = {
   DIZZY: 4, LAUGH: 1, CRITICAL: 5, VICTORY: 8, DEFEAT: 9, WORRIED: 6,
 };
 const flinches = ['HURT', 'SHOCKED', 'PANIC'];
-const priority = { reply: 0, expiry: 1, block: 2, launch: 3, blast: 4, damage: 4, down: 5 };
+const priority = { pickup: 0, reply: 0, expiry: 1, block: 2, launch: 3, blast: 4, damage: 4, down: 5 };
 const saturate = x => Math.max(0, Math.min(1, x));
 const ease = x => x * x * (3 - 2 * x);
 
@@ -80,7 +80,7 @@ class Actor {
     const snap = Math.exp(-age / 95) * Math.cos(age * 0.039);
     let stretch = 0, tilt = 0, lid = 0, jaw = 0, brow = 0;
     if (a.kind === 'down') {
-      // A depleted dummy stays depleted. Never turn a local KO into a match result.
+      // The KO pose lasts until respawn. Never turn a local KO into a match result.
       face = age < 180 ? 'PANIC' : age < 460 ? 'DIZZY' : 'DEFEAT';
       stretch = -0.12 * snap - 0.065 * ease(saturate(age / 500));
       tilt = Math.sin(age * 0.023) * 0.22 * Math.exp(-age / 300) - 0.09;
@@ -137,13 +137,16 @@ export class Reactions {
   reset(sim) {
     this.local.reset();
     this.partner.reset();
-    this.hp = this.max = sim.blaster[4];
+    this.hp = sim.blaster[4];
+    this.max = sim.supplies[1];
+    this.health = sim.supplies[0];
+    this.local.band = healthBand(this.health, this.max);
     this.guard = this.cover = 0;
     this.tick = sim.state[28];
     this.replyAt = null;
   }
 
-  confirm({ state: s, blaster: b, hammer: m, defense: d, shots, bubbles }, holdingGuard) {
+  confirm({ state: s, blaster: b, hammer: m, defense: d, shots, bubbles, supplies }, holdingGuard) {
     const tick = s[28];
     if (tick <= this.tick) return; // Duplicate or stale snapshot in this round.
     this.tick = tick;
@@ -157,7 +160,15 @@ export class Reactions {
       if (shots[i] === 3) blocked = true;
       if (shots[i] === 4) body = true;
     }
-    // The defense drill reports body contacts but never removes health.
+    local.band = healthBand(supplies[0], this.max);
+    if (supplies[0] < this.health) local.damage(now, speak);
+    this.health = supplies[0];
+    for (let i = 4; i < supplies.length; i += 8) {
+      if (supplies[i+6] && this.random() < .65) {
+        const actor = supplies[i+5] === 0 ? local : partner;
+        actor.react('pickup', 'LAUGH', supplies[i] ? 'AMMO_PICKUP' : 'HEALTH_PICKUP', now, 360, speak);
+      }
+    }
     let selfPush = 0, otherPush = 0, blastDamage = 0;
     for (let i = 0; i < bubbles.length; i += 12) {
       if (bubbles[i] === 4) blocked = true;

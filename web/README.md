@@ -1,9 +1,13 @@
-# AlienGame Web 017 · Alien Outpost
+# AlienGame Web 018 · Alien Outpost
 
 Ce prototype solo vient de la branche 005C au commit `0dd925ef`.
 Ouvrir la page à la racine du site ou **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
 Cliquer sur **Jouer**. Le fichier autonome contient le moteur de mouvement, les
-textures, les polices, 26 prises vocales et 45 bruitages. Aucune requête réseau en jeu.
+textures, les polices, 30 prises vocales et 51 bruitages. Aucune requête réseau en jeu.
+
+## Ravitaillement
+
+**6** ouvre la zone centrale d’entraînement. Les croix rendent jusqu’à 25 HP, les boîtes quatre boulettes et les capsules une bulle. [Guide des ressources](RESOURCES.md).
 
 ## Réactions de Volt
 
@@ -73,7 +77,7 @@ accessible depuis le menu.
 
 Le client Web présente Volt en vert, la grille complète d’Alien Outpost,
 les quads et leur parallaxe, les deux calques de terrain et le grappin.
-Le Gum Blaster tire sur une cible locale de 100 PV, avec huit boulettes par réservoir. Un lanceur facultatif permet de tester les interceptions. Aucun adversaire en réseau, objet à ramasser, drapeau actif ou compte.
+Le Gum Blaster tire sur une cible locale de 100 PV, avec huit boulettes par réservoir. Un lanceur facultatif permet de tester les interceptions. Les ressources de santé et de munitions sont disponibles au centre. Aucun adversaire en réseau, drapeau actif ou compte.
 Les parties CTF et le multijoueur restent dans le client natif.
 
 `bridge.cpp` adapte les indices de la couche Game à IMap et utilise

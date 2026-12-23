@@ -1,5 +1,6 @@
 // All cues are triggered on confirmed steps. Only the audio clock schedules tails.
 const levels = {
+  heal: .17, pellets: .14, pod: .17,
   boink: .27, swing: .095, wobble: .075, plop: .19, splatch: .16, ploc: .14, empty: .14,
   inflate: .14, ploing: .23, deflate: .115, ready: .08, zip: .16, stick: .14,
   stretch: .062, retract: .115,

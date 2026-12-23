@@ -7,7 +7,7 @@ from scipy.io import wavfile
 DURATIONS = dict(boink=.43, swing=.15, wobble=.23, plop=.30, splatch=.30,
                  ploc=.30, empty=.30, inflate=.21, ploing=.21, deflate=.19,
                  ready=.19, zip=.22, stick=.15, stretch=.21, retract=.17,
-                 fwoop=.245, slap=.182, hiss=.63, squeal=.34, kablopop=.49, hollow=.233)
+                 fwoop=.245, slap=.182, hiss=.63, squeal=.34, kablopop=.49, hollow=.233, heal=.36, pellets=.27, pod=.32)
 
 
 def render(root, name, rate, rng, pitch):
@@ -35,7 +35,14 @@ def render(root, name, rate, rng, pitch):
             f = rng.uniform(350, 1200)
             tone(delay, rng.uniform(.025, .064), [f*.62, f*1.9, f*2], level)
 
-    if name == 'boink':
+    if name == 'heal':
+        for i, f in enumerate([523,659,784]): tone(i*.069,.213,[f*.77,f,f,f],.21,.05,2)
+    elif name == 'pellets':
+        for i in range(4): tone(i*.045,.119,[236,533+i*151,415],.22)
+    elif name == 'pod':
+        tone(0,.31,[113,198,430,335,612],.31,.23,3)
+        drops(3,.07,.18,.09)
+    elif name == 'boink':
         tone(0, .14, [300, 72, 55], .41)
         tone(.025, .32, [142, 380, 155, 240], .16, .48, 3)
     elif name == 'swing':

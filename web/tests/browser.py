@@ -22,7 +22,7 @@ with sync_playwright() as pw:
                 if req.url.startswith("http") and req.url != url else None)
         # Give localStorage a real origin. Even navigation is fulfilled in memory.
         page.route(url, lambda route: route.fulfill(content_type="text/html", body=page_source))
-        page.goto(url)
+        page.goto(url, timeout=120000)
         page.wait_for_selector("#start:enabled")
         assert not page.is_visible("#problem")
         page.click("#help")

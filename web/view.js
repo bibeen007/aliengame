@@ -1,3 +1,4 @@
+import { createSupplies } from './resources.js';
 import { createLauncher, cannon } from './launcher.js';
 import { drawBlaster, pellet, burst } from './blaster.js';
 import { mallet, splat } from './gum.js';
@@ -236,6 +237,7 @@ export async function createView(canvas, data, reactions) {
   const partner = new Float32Array(34), cover = new Float32Array(24);
   let cast = -100, release = -100, lastX = 0, lastY = 0, attached = false;
   const launcher = createLauncher(batch, terrain);
+  const drawSupplies = createSupplies(batch);
   const active = [...launcher.batches, ...shield.batches, ...secondShield.batches, hammer, splash, cable, gun, glove, feet, body, bolts, fx, dust, sparks];
   const marker = document.getElementById('marker');
   const motes = [], impacts = [];
@@ -303,7 +305,7 @@ export async function createView(canvas, data, reactions) {
     if (st[7] & 16) add(sparks, st[4], st[5], 0, -1, 320, 0, 28, 8);
   }
 
-  function draw(old, st, shots, t, angle, defense, m, prev, blaster, load, bubbles) {
+  function draw(old, st, shots, t, angle, defense, m, prev, blaster, load, bubbles, supplies) {
     if (dpr !== devicePixelRatio) resize();
     const x = mix(old[0], st[0], t),
       y = mix(old[1], st[1], t);
@@ -325,6 +327,7 @@ export async function createView(canvas, data, reactions) {
         chunk.y + 768 > y - h / 2;
     const time = st[28] + t;
     const now = time * defense[7];
+    drawSupplies(supplies, time);
     launcher.draw(time, t, load, bubbles);
     launcher.trail(reactions.local, now, x, y, st[2], st[3]);
     if (m[1]) {

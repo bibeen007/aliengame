@@ -61,8 +61,8 @@ Ces valeurs sont des hypothèses testables et non des données finales.
 | Bubble Shield | 0 PV, vitesse contrôlée au sol à 50 % |
 | Porteur | réduction de vitesse 15 % |
 | PV récupérés | +25 par soin, réapparition 15 s |
-| Munitions fusil | +8, réapparition 10 s |
-| Munitions du lanceur | +3, réapparition 15 s |
+| Munitions fusil | +4, réapparition 10 s |
+| Munitions du lanceur | +1, réapparition 15 s |
 
 PV et munitions plafonnés au maximum de la capacité. Aucun rechargement gratuit des réserves/aucune régénération par le temps. Si une animation de rechargement est retenue, elle ne produit pas de nouvelles munitions. Un joueur à zéro munitions peut toujours utiliser marteau, bouclier, grappin. Ressources au centre uniquement. Configurer le comportement de ramassage lorsque plein, le délai de respawn et une règle déterministe en cas de contact simultané. Indicateur visible de disponibilité. Chaque réapparition rend la santé et les munitions initiales.
 Nombre de soins (2 en première carte) et nombre de munitions à ajuster. Répartir les ressources à différentes hauteurs et accessibles par plusieurs routes; ne pas créer un seul point dominant.

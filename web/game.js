@@ -1,3 +1,4 @@
+import { stockHud } from './resources.js';
 import { EffectsBus, EquipmentCues } from './effects.js';
 import { Reactions } from './reactions.js';
 import { VoiceBus, decodeBanks, volumeKey } from './voices.js';
@@ -82,6 +83,14 @@ function equip(active) {
   sim.engine.equip(active);
   equipment.forEach((button, index) => button.setAttribute('aria-pressed', String(index === active)));
 }
+let central = false;
+$('centre').onclick = () => {
+  central = !central;
+  sim.engine.center(+central);
+  $('centre').setAttribute('aria-pressed', String(central));
+  setPractice(0);
+  $('centre').blur();
+};
 function setPractice(next) {
   sync();
   if (drill) toggleDrill();
@@ -356,6 +365,7 @@ window.addEventListener('keydown', (e) => {
     if (playing && e.code === 'Digit1') equip(HAMMER);
     if (playing && e.code === 'Digit2') equip(BLASTER);
     if (playing && e.code === 'Digit5') equip(LAUNCHER);
+    if (playing && e.code === 'Digit6') $('centre').click();
     if (playing && e.code === 'Digit3') $('target').click();
     if (playing && e.code === 'Digit4' && !$('refill').hidden) $('refill').click();
     if (playing && e.code === 'KeyT') toggleDrill();
@@ -454,6 +464,7 @@ function tick(time) {
   const holdingGuard = use(binding.value, 'Shield');
   const shoot = equipped !== HAMMER && taps.has('Fire');
   const previousGuard = sim.defense[20];
+  const oldKO = sim.supplies[2];
   const died = engine.step(
     move,
     +(use('Space', 'ArrowUp') || (!windingWithW && use('KeyW'))),
@@ -476,6 +487,9 @@ function tick(time) {
     prev.set(sim.hammer);
   }
   reactions.confirm(sim, holdingGuard);
+  const supplied = stockHud(sim, sound);
+  if (died || supplied) ammoHud();
+  if (sim.supplies[2] && sim.supplies[2] < oldKO) { guardHud(s); return; }
   const m = sim.hammer;
   if (practice && m[7] === 0) $('flight').hidden = false;
   if (!$('flight').hidden && (prev[27] !== m[27] || m[7] === 0)) {
@@ -564,7 +578,7 @@ function frame(now) {
     angle = view.aim(mouseX, mouseY);
     $('sight').style.left = mouseX + 'px';
     $('sight').style.top = mouseY + 'px';
-    view.draw(old, sim.state, sim.shots, alpha, angle, sim.defense, sim.hammer, prev, sim.blaster, sim.launcher, sim.bubbles);
+    view.draw(old, sim.state, sim.shots, alpha, angle, sim.defense, sim.hammer, prev, sim.blaster, sim.launcher, sim.bubbles, sim.supplies);
   }
   requestAnimationFrame(frame);
 }
@@ -578,7 +592,7 @@ Promise.all([initEngine(data), createView(canvas, data, reactions), prepareAudio
     setZoom(zoom, false);
     equip(HAMMER);
     reset();
-    view.draw(old, sim.state, sim.shots, 0, 0, sim.defense, sim.hammer, prev, sim.blaster, sim.launcher, sim.bubbles);
+    view.draw(old, sim.state, sim.shots, 0, 0, sim.defense, sim.hammer, prev, sim.blaster, sim.launcher, sim.bubbles, sim.supplies);
     $('start').disabled = false;
     $('start').querySelector('span').textContent = 'Jouer';
     openedAt = performance.now();

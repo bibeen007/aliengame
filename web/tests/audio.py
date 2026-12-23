@@ -28,11 +28,15 @@ PROBE = """() => {
       if (!window.meter) {
         window.meter = this.context.createAnalyser();
         meter.fftSize = 8192;
-        window.peak = () => {
+        window.measure = () => {
           const samples = new Float32Array(meter.fftSize);
           meter.getFloatTimeDomainData(samples);
           return Math.max(...samples.map(Math.abs));
         };
+        let high = 0;
+        setInterval(() => { high = Math.max(high,measure()); }, 25);
+        window.resetPeak = () => { high = 0; };
+        window.peak = () => high;
       }
       connect.call(this, meter);
     }
@@ -110,6 +114,7 @@ with sync_playwright() as pw:
     assert sorted(take()) == ["boink", "swing", "wobble"]
     volume("voice", "End")
     volume("fx", "Home")
+    page.evaluate("resetPeak()")
     key("r")
     next_voice()
     hammer()

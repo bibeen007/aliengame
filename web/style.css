@@ -858,3 +858,9 @@ pre {
   #gear kbd { display: none; }
   #hint { display: none; }
 }
+#hp.danger {color:#ff8c83}
+#centre, #gain {position:absolute;left:3vw;top:calc(4vh + 52px);font:700 15px Barlow}
+#centre {left:calc(3vw + 68px);pointer-events:auto;background:#180f31dc;color:white;border:0;border-radius:10px;padding:7px 12px;cursor:pointer}
+#centre[aria-pressed=true] {color:var(--lime)}
+#gain {top:calc(4vh + 5px);left:50%;translate:-50% 0;background:#180f31de;padding:6px 12px;border-radius:10px;color:var(--lime);opacity:0;text-shadow:0 2px 4px #150a23;pointer-events:none}
+@media(max-width:680px){#gain{top:30vh}}

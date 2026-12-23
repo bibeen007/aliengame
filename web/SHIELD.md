@@ -3,7 +3,7 @@
 ## Essai près du départ
 
 1. Cliquer sur Jouer. Maintenir **Maj gauche** et viser à droite, légèrement vers le haut.
-2. Appuyer sur **T** ou sur **Exercice**. Un lanceur fixe alterne un tir et un grappin toutes les 1,5 seconde. Les messages indiquent les contacts mesurés. Les tirs ne retirent aucun PV dans cet entraînement. Un grappin qui passe tire réellement Volt.
+2. Appuyer sur **T** ou sur **Exercice**. Un lanceur fixe alterne un tir et un grappin toutes les 1,5 seconde. Les messages indiquent les contacts mesurés. Un tir non bloqué retire 20 PV depuis Web 018. Un grappin qui passe tire réellement Volt.
 3. Tourner la souris vers la gauche sans relâcher Maj gauche pour exposer le dos. Revenir au départ avec R si nécessaire. T arrête l’exercice.
 4. Une fois le bouclier disponible, lever le bouclier pendant une accroche, puis tester le double saut. Le grappin se détache. Il redevient disponible dès que le bouclier est abaissé. L’attaque attend le délai de transition.
 
@@ -42,7 +42,7 @@ Chaque segment de vol est comparé au déplacement du défenseur dans le même p
 
 Pour une future simulation serveur, conserver un CGuard par joueur et appliquer Update aux entrées validées à chaque pas. Soumettre les déplacements relatifs de toutes les cibles admissibles à un même CContact, dans l’ordre des identifiants pour départager les égalités. Consommer le premier impact avant de distribuer les dégâts directs. Répliquer l’état, la visée, l’échéance et les contacts confirmés. Le client actuel est solo. Le test de protection d’un allié utilise deux cibles dans le calcul de collision, sans réseau.
 
-Le [Bubble Hammer](BUBBLE.md) respecte CanAttack et applique 50 % de son impulsion sur la membrane frontale. Le calcul ne consomme aucun pas de garde supplémentaire. Une explosion doit résoudre séparément la zone autour de son origine. AREA ne bénéficie d’aucune immunité, y compris derrière Volt. La version Web ne contient encore ni PV, ni dégâts de zone, ni grenades jouables, ni combat en ligne.
+Le [Bubble Hammer](BUBBLE.md) respecte CanAttack et applique 50 % de son impulsion sur la membrane frontale. Le calcul ne consomme aucun pas de garde supplémentaire. Une explosion doit résoudre séparément la zone autour de son origine. AREA ne bénéficie d’aucune immunité, y compris derrière Volt. Voir LAUNCHER.md pour les explosions et RESOURCES.md pour la santé. Le combat en ligne reste à intégrer.
 
 ## Rendu et tests
 

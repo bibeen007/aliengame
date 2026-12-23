@@ -1,5 +1,11 @@
 # Journal technique d’AlienGame
 
+## Web 018 · mission 010 · Contrôle du centre
+
+- Six points de ravitaillement sur trois hauteurs. Le premier contact utile prend uniquement la quantité manquante, dans les limites de chaque gomme.
+- Santé de Volt, dégâts des tirs d’exercice et retour après quatre secondes avec les réserves pleines. Les délais de collecte restent indépendants du rendu.
+- HUD, trois icônes, six nouveaux bruitages et quatre répliques. **6** permet de tester le centre. [Guide et limites du prototype solo](../../web/RESOURCES.md).
+
 ## Web 017 · mission 009 · Bubble Launcher
 
 - Canon sur 5, chargeur de trois bulles, tir semi-automatique à une seconde d’intervalle. Vol parabolique, adhérence de deux secondes et explosion instantanée sur un rival.

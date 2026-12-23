@@ -99,7 +99,7 @@ for (const aim of [-1000,1000]) {
   sim.engine.drill(1);
   for (let i = 0; i < 7; i++) step(0, 1, aim);
   step();
-  assert.deepEqual(events, aim === 1000 ? [[0,'SHIELD_BLOCK']] : []);
+  assert.deepEqual(events, aim === 1000 ? [[0,'SHIELD_BLOCK']] : [[0,'DAMAGE_LIGHT']]);
 }
 
 for (const hold of [0, 1]) {

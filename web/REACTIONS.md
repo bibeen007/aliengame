@@ -18,11 +18,11 @@ Choisir **2** puis **3**. Viser le rival à droite et tirer cinq fois. Espacer l
 
 ## Séparation du jeu et du rendu
 
-[reactions.js](reactions.js) observe les tableaux existants après chaque pas confirmé. Un impact du Blaster doit réunir un contact corporel et une baisse des PV du partenaire pendant le même pas. Le lanceur de défense peut signaler un contact sans dégâts. Le marteau utilise exclusivement l’événement de projection et le vecteur d’impulsion. La garde réagit à l’absorption confirmée ou à la transition vers la recharge au terme des trois secondes.
+[reactions.js](reactions.js) observe les tableaux existants après chaque pas confirmé. Un impact du Blaster doit réunir un contact corporel et une baisse des PV du partenaire pendant le même pas. Le lanceur de défense enlève 20 PV à Volt sur contact non protégé. Le marteau utilise exclusivement l’événement de projection et le vecteur d’impulsion. La garde réagit à l’absorption confirmée ou à la transition vers la recharge au terme des trois secondes.
 
 Le contrôleur lit chaque pas une seule fois par exercice et ignore les pas plus anciens. Une réinitialisation explicite ouvre une nouvelle séquence. La cible repart avec ses PV initiaux. Le rendu échantillonne les courbes au temps interpolé de simulation. Les copies locales du portrait ajoutent trois paramètres pour les pupilles et l’asymétrie des sourcils. Aucune écriture dans la mémoire de jeu et aucun message réseau. Le débit d’affichage ne détermine ni la quantité de réactions ni la fréquence des voix.
 
-Le KO a priorité sur les dégâts, puis viennent la projection, la parade, l’expiration, la santé persistante et la pose de base. Les états de victoire et défaite de match restent disponibles pour un futur résultat confirmé. Zéro PV désigne uniquement la cible épuisée sur la piste. Le prototype ne déclare aucune victoire de match, ne compte aucun frag et ne possède pas de serveur Web. Un futur client réseau devra fournir les événements confirmés dans leur ordre de simulation, avec une identité de manche et un identifiant stable par acteur.
+Le KO a priorité sur les dégâts, puis viennent la projection, la parade, l’expiration, la santé persistante et la pose de base. Les états de victoire et défaite de match restent disponibles pour un futur résultat confirmé. Un acteur à zéro PV revient après quatre secondes. Le prototype ne déclare aucune victoire de match, ne compte aucun frag et ne possède pas de serveur Web. Un futur client réseau devra fournir les événements confirmés dans leur ordre de simulation, avec une identité de manche et un identifiant stable par acteur.
 
 ## Banque vocale intégrée
 

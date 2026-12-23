@@ -8,7 +8,7 @@ Dans **Commandes** ou **Pause**, régler **Voix des aliens** (75 % initialement)
 
 ## Banque livrée
 
-[lines.tsv](audio/lines.tsv) donne les répliques, le chemin de chaque prise et sa direction vocale. Les 26 WAV de `assets/voices/volt` couvrent les 24 demandes et deux réactions brèves à l'expiration de la garde. Les 42 WAV de `assets/effects` donnent deux variantes de chaque son ci-dessous. Les sept originaux dans `assets/` restent les sources du mixage. Le build inclut en outre les trois bruitages historiques de saut, double saut et refus du grappin.
+[lines.tsv](audio/lines.tsv) donne les répliques, le chemin de chaque prise et sa direction vocale. Les 30 WAV de `assets/voices/volt` couvrent les 24 demandes ainsi que quatre répliques de ravitaillement et deux réactions brèves à l'expiration de la garde. Les 48 WAV de `assets/effects` donnent deux variantes de chaque son ci-dessous. Les sept originaux dans `assets/` restent les sources du mixage. Le build inclut en outre les trois bruitages historiques de saut, double saut et refus du grappin.
 
 | Équipement | Fichiers sans le suffixe de variante | Déclencheur |
 |---|---|---|
@@ -17,6 +17,8 @@ Dans **Commandes** ou **Pause**, régler **Voix des aliens** (75 % initialement)
 | Lanceur | fwoop, slap, hiss, squeal, kablopop, hollow | Tir, adhérence, pression, alerte, éclatement, tir à vide |
 | Garde | inflate, ploing, deflate, ready | Activation, interception, désactivation, retour disponible |
 | Corde | zip, stick, stretch, retract | Départ, ancrage, variation réelle de longueur limitée à un son tous les 15 pas, relâchement ou rétraction |
+
+Le soin joue heal, les billes pellets et la capsule pod. Les banques HEALTH_PICKUP et AMMO_PICKUP contiennent chacune deux répliques de Volt. Les réactions positives restent secondaires et occasionnelles.
 
 Les effets alternent entre prises, avec variation de vitesse sur les impacts fréquents. La voix et le visage partent du même événement confirmé. Les dégâts ordinaires espacés de moins de 1 450 ms peuvent appeler la catégorie répétée. La limite vocale reste de 1 000 ms. À 0 PV, « I'm done! » a priorité. Si la cible rivale est toujours à terre 580 ms plus tard, le tireur peut répondre avec un rire et une des trois répliques de KO. Une remise à zéro annule la réponse. Aucun résultat de match ou frag n'est attribué.
 

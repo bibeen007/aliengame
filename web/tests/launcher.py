@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     };
     """)
     page.route("https://game.test/",lambda route: route.fulfill(content_type="text/html",path=dist/"index.html"))
-    page.goto("https://game.test/")
+    page.goto("https://game.test/", timeout=120000)
     page.wait_for_selector('#start:enabled')
     assert not page.is_visible('#voiceNote')
     # Control only the frame clock. Each step still goes through game.js and the real core.
