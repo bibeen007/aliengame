@@ -1,5 +1,11 @@
 # Journal technique d’AlienGame
 
+## Web 019 · correction des bras de Volt
+
+- Deux bras articulés pour Volt et son partenaire. Les mains suivent les poignées, le manche flexible, le bouclier et la corde. Une prise passe à la corde en cas de tir simultané.
+- Correction des couches de rendu et des marges transparentes du gant. Les calculs de tir, de swing et de déplacement restent inchangés.
+- Tests des poses et des prises dans Node et Chromium.
+
 ## Web 018 · mission 010 · Contrôle du centre
 
 - Six points de ravitaillement sur trois hauteurs. Le premier contact utile prend uniquement la quantité manquante, dans les limites de chaque gomme.

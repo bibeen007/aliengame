@@ -1,6 +1,7 @@
+import { grips } from './arms.js';
 // Coordinates use the 512-unit viewBox of assets/gum.svg (exported at 2x).
 const clamp = (x) => Math.max(0, Math.min(1, x));
-export function mallet(gum, glove, x, y, angle, ticks, age, hit, reach) {
+export function mallet(gum, x, y, angle, ticks, age, hit, reach) {
   const facing = Math.cos(angle) < 0 ? -1 : 1;
   const idle = Math.sin(ticks * 0.139);
   const ms = age * 20;
@@ -80,8 +81,11 @@ export function mallet(gum, glove, x, y, angle, ticks, age, hit, reach) {
   const low = 1 - 0.46 * near;
   gum.quad(x + c * length, y + s * length, 40 * stretch * low, 52 * low / Math.sqrt(stretch),
     0, 0, 512, 640, wrist - facing * (0.075 * idle - 0.32 * flex + 0.22 * rebound), false, facing < 0);
-  glove.quad(x + 22 * c - curve * s, y + 22 * s + curve * c, 19, 19,
-    0, 0, 128, 128, wrist - facing * 0.35, false, facing < 0);
+  // Use exactly the centreline of the seven handle sections above.
+  return grips(wrist, 22, 33, 0, 0, d => {
+    const u = clamp((d - 14) / Math.max(1, grip - 14));
+    return 4 * u * (1-u) * curve;
+  });
 }
 
 export function splat(batch, x, y, angle, age) {

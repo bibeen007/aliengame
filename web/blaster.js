@@ -1,6 +1,7 @@
+import { grips } from './arms.js';
 // Atlas in assets/blaster.svg. Local X follows aim, local Y always points
 // down when facing horizontally. The front lip rests on the simulation muzzle.
-export function drawBlaster(gun, glove, x, y, angle, age, muzzle) {
+export function drawBlaster(gun, x, y, angle, age, muzzle) {
   const ax = Math.cos(angle), ay = Math.sin(angle), flip = ax < 0;
   const pulse = age < 8 ? Math.sin(age * 0.84) * Math.exp(-0.44 * age) : 0;
   const kick = 6 * pulse;
@@ -10,8 +11,7 @@ export function drawBlaster(gun, glove, x, y, angle, age, muzzle) {
   part(muzzle - 25 - kick, 32 - kick, 25 + kick, 0, 0, 304, 240);
   if (age < 3) part(muzzle + 5 - kick, 20 - age * 4, 16 - age * 4, 224, 228, 200, 150);
   const grip = muzzle - 29 - kick, offset = flip ? -6 : 6;
-  glove.quad(x + ax * grip - ay * offset, y + ay * grip + ax * offset,
-    15, 15, 0, 0, 128, 128, angle, false, flip);
+  return grips(angle, grip, muzzle - 14 - kick, offset, offset*1.1);
 }
 
 export function pellet(batch, x, y, angle, radius, speed) {

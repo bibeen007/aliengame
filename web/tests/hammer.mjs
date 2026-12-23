@@ -184,7 +184,7 @@ function pose(ms, angle, contact = false) {
   mallet({
     vertex() { vertices++; },
     quad(x, y, w, h) { head = { x, y, w, h, vertices }; },
-  }, { quad() {} }, 0, 0, angle, 0, ms / 20, contact, 64);
+  }, 0, 0, angle, 0, ms / 20, contact, 64);
   return head;
 }
 for (const a of [0, Math.PI, Math.PI/2, -Math.PI/2]) {

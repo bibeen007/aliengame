@@ -1,3 +1,4 @@
+import { createArms } from './arms.js';
 import { createSupplies } from './resources.js';
 import { createLauncher, cannon } from './launcher.js';
 import { drawBlaster, pellet, burst } from './blaster.js';
@@ -224,8 +225,8 @@ export async function createView(canvas, data, reactions) {
   const batch = (name, n, z, alpha) => new Batch(scene, textures[name], n, z, true, alpha);
   const terrain = bytes(data.map.collision);
   const cable = batch('gum', 40, 200),
-    gun = batch('blaster', 8, 201),
-    glove = batch('hands', 4, 202);
+    gun = batch('blaster', 8, 201);
+  const arms = createArms(batch);
   const feet = batch('feet', 4, 203),
     body = batch('volt', 288, 204);
   const bolts = batch('blaster', 60, 206),
@@ -238,7 +239,7 @@ export async function createView(canvas, data, reactions) {
   let cast = -100, release = -100, lastX = 0, lastY = 0, attached = false;
   const launcher = createLauncher(batch, terrain);
   const drawSupplies = createSupplies(batch);
-  const active = [...launcher.batches, ...shield.batches, ...secondShield.batches, hammer, splash, cable, gun, glove, feet, body, bolts, fx, dust, sparks];
+  const active = [...launcher.batches, ...shield.batches, ...secondShield.batches, hammer, splash, cable, gun, ...arms.batches, feet, body, bolts, fx, dust, sparks];
   const marker = document.getElementById('marker');
   const motes = [], impacts = [];
   function reset() {
@@ -347,6 +348,8 @@ export async function createView(canvas, data, reactions) {
       for (const side of [-1, 1])
         feet.quad(px + 8 * side, py + 11, 16, 8.6, 18, 47, 92, 50, hurt ? 0.45 * side : 0, !back);
       launcher.trail(reactions.partner, now, px, py, m[14], m[15]);
+      partner[2] = m[14];
+      partner[3] = m[15];
       const pose = reactions.partner.sample(partner, now);
       portrait(body, pose, px, py + 11, back ? 1 : -1, 0);
       if (reactions.partner.band === 'DEFEAT') {
@@ -354,7 +357,9 @@ export async function createView(canvas, data, reactions) {
         if (age < 600)
           fx.quad(px, py - 32, 21, 21, 480, 0, 64, 64, age * 0.014);
       }
-      if (m[1] === 5) mallet(hammer, glove, px, py, Math.PI, time, attackAge, m[11] && age < 12, m[21]);
+      const held = m[16] ? [{x: back ? 29 : -29,y:0}] :
+        m[1] === 5 && blaster[4] ? mallet(hammer, px, py, Math.PI, time, attackAge, m[11] && age < 12, m[21]) : null;
+      arms.draw(px,py,pose,back ? 1 : -1,time,held,null,!blaster[4]);
       cover.set(defense.subarray(0, 8));
       cover[18] = m[17];
       cover[19] = m[18];
@@ -372,6 +377,7 @@ export async function createView(canvas, data, reactions) {
       secondShield.draw(cover, partner, px, py, t);
     }
     if (m[7] < 13) splat(splash, m[8], m[9], Math.atan2(m[23], m[22]), m[7] + t);
+    let weapon, rope;
     const retract = clamp((time - release) / 5);
     if (st[6] > 0 || retract < 1) {
       const hx = st[6] <= 0 ? mix(lastX, x, retract) : old[6] > 0 ? mix(old[4], st[4], t) : st[4],
@@ -380,7 +386,7 @@ export async function createView(canvas, data, reactions) {
       const dx = Math.cos(dir),
         dy = Math.sin(dir);
       const tension = mix(old[33], st[33], t);
-      drawCable(
+      const strand = drawCable(
         cable,
         terrain,
         x,
@@ -395,21 +401,27 @@ export async function createView(canvas, data, reactions) {
       const spread = st[6] === 5 ? 1 + 0.27 * Math.sin((time - cast) * 1.5) * Math.exp(-(time - cast) / 10) : 0.55;
       cable.quad(hx, hy, 17, 23 * spread, 0, 680, 256, 288, dir);
       if (st[6] === 5) cable.quad(hx - dx * 7, hy - dy * 7, 8, 8, 420, 674, 152, 156, dir);
-      glove.quad(x + dx * 21, y + dy * 21, 18, 18, 0, 0, 128, 128, dir - Math.PI / 2);
+      if (st[6] > 0) {
+        const hold = 24 + Math.max(0,-dy)*9 + Math.min(2,tension);
+        rope = strand || {x:dx*hold,y:dy*hold};
+      }
     }
     shield.draw(defense, st, x, y, t, m);
-    if (st[30]) {
-      glove.quad(x + ax * 24, y + ay * 24, 18, 18, 0, 0, 128, 128, angle, false, flip);
+    if (!supplies[0]) {
+      // During the KO both wrists hang loose. No floating held sprite.
+      weapon = null;
+    } else if (st[30]) {
+      weapon = [{x:29*ax,y:29*ay}];
     } else if (m[0] === 2) {
-      cannon(launcher.barrel, glove, x, y, angle, load, t);
+      weapon = cannon(launcher.barrel, x, y, angle, load, t);
     } else if (m[0] === 1) {
       const age = m[4] + t;
       const impact = Math.atan2(m[6], m[5]);
       const delta = Math.atan2(Math.sin(angle - impact), Math.cos(angle - impact));
       const dir = angle - delta * clamp((17.5 - age) / 7.5);
-      mallet(hammer, glove, x, y, dir, time, age, !m[11] && m[7] === m[4] - 7, m[21]);
+      weapon = mallet(hammer, x, y, dir, time, age, !m[11] && m[7] === m[4] - 7, m[21]);
     } else {
-      drawBlaster(gun, glove, x, y, angle, st[27] + t, blaster[5]);
+      weapon = drawBlaster(gun, x, y, angle, st[27] + t, blaster[5]);
     }
     // One support plane for both soles. The core rests 14 units above
     // the last free pixel. Positive Y points down in this camera.
@@ -445,9 +457,11 @@ export async function createView(canvas, data, reactions) {
       );
     }
     // Overlap only the cuffs. Keep the contact point stable on landing.
+    const pose = reactions.local.sample(st, now);
+    arms.draw(x,y,pose,flip ? -1 : 1,time,weapon,rope,!supplies[0]);
     portrait(
       body,
-      reactions.local.sample(st, now),
+      pose,
       x - ax * st[21] * 1.35,
       support - halfHeight - ay * st[21] * 1.35 - Math.abs(lift),
       ax,

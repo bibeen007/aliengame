@@ -76,7 +76,7 @@ def voice_banks():
 
 def make_assets():
     images = {name: f"mapres/{name}.png" for name in ("ao_hull","ao_relay","ao_sky","ao_spires")}
-    images.update(supplies="../web/assets/supplies.png", launcher="../web/assets/launcher.png", blaster="../web/assets/blaster.png", gum="../web/assets/gum.png", particles="particles.png", flux="arsenal/flux.png", volt="characters/volt.png", feet="skins/feet/ag_volt.png",
+    images.update(arm="../web/assets/arm.png", supplies="../web/assets/supplies.png", launcher="../web/assets/launcher.png", blaster="../web/assets/blaster.png", gum="../web/assets/gum.png", particles="particles.png", flux="arsenal/flux.png", volt="characters/volt.png", feet="skins/feet/ag_volt.png",
                   hands="skins/hands/ag_volt.png", combat="arsenal/combat.png")
     sounds = {}
     for path in sorted(Path("assets/effects").glob("*-*.wav")):

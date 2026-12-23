@@ -47,6 +47,8 @@ export function drawCable(batch, tiles, x, y, hx, hy, slack, vx, vy, tension) {
   const count = Math.min(36, Math.ceil(arc / 15.8));
   const halfWidth = 2.65 + Math.min(0.8, slack / 65) - Math.min(0.75, tension / 9);
   const w = 512, h = 512;
+  // First visible section of this exact strip, including any slack.
+  let hand, previousX = 0, previousY = 0;
   let leftX, leftY, rightX, rightY;
   for (let i = 0; i <= count; i++) {
     const f = i / count,
@@ -60,6 +62,18 @@ export function drawCable(batch, tiles, x, y, hx, hy, slack, vx, vy, tension) {
     const nx = -ty * scale,
       ny = tx * scale;
     if (i) {
+      if (!hand) {
+        const rx = px-x, ry = py-y;
+        const d = Math.hypot(rx,ry);
+        const hold = 24 + Math.max(0,-ry/Math.max(1,d))*9 + Math.min(2,tension);
+        if (d >= hold) {
+          const before = Math.hypot(previousX,previousY);
+          const a = Math.max(0, (hold-before)/Math.max(.01,d-before));
+          hand = {x: previousX+(rx-previousX)*a,y: previousY+(ry-previousY)*a};
+        }
+        previousX = rx;
+        previousY = ry;
+      }
       batch.vertex(leftX, leftY, 272 / w, 276 / h);
       batch.vertex(px - nx, py - ny, 502 / w, 276 / h);
       batch.vertex(rightX, rightY, 272 / w, 323 / h);
@@ -70,4 +84,5 @@ export function drawCable(batch, tiles, x, y, hx, hy, slack, vx, vy, tension) {
     rightX = px + nx;
     rightY = py + ny;
   }
+  return hand;
 }

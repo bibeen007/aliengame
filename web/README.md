@@ -1,4 +1,4 @@
-# AlienGame Web 018 · Alien Outpost
+# AlienGame Web 019 · Alien Outpost
 
 Ce prototype solo vient de la branche 005C au commit `0dd925ef`.
 Ouvrir la page à la racine du site ou **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
@@ -143,3 +143,9 @@ Les ressources de base viennent de datasrc. Les illustrations et les trois sons 
 [ARSENAL](../docs/aliengame/ARSENAL.md) et [OUTPOST](../docs/aliengame/OUTPOST.md).
 Les licences du moteur Teeworlds, de ses ressources, de Three.js, des polices
 Bangers et Barlow et des bibliothèques de compilation sont intégrées aux crédits.
+
+## Bras et prises de Volt · Web 019
+
+Le rendu dans `arms.js` relie les deux épaules aux prises des équipements par deux bandes texturées de huit sections. La texture originale `assets/arm.svg` est exportée en PNG 192 × 64. Les gants reprennent la première cellule du sprite existant, recadrée sur le poing et le bracelet. Le corps masque les bras et les mains passent devant. Le manche du marteau fournit sa courbure aux deux poignets. Le grappin utilise le premier segment visible de la corde et libère la prise de soutien de l’arme. Aucun de ces calculs ne modifie la simulation.
+
+Après le build, `node tests/arms.mjs` vérifie les poses par pas de 5 degrés et `CAPTURE=Bras python tests/arms.py` rejoue les commandes dans Chromium. Les captures se trouvent dans dist. La visée basse conserve la position du canon existant, y compris au bord du plancher.

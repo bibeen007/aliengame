@@ -1,7 +1,8 @@
+import { grips } from './arms.js';
 // Only the fixed-step simulation decides when a bubble attaches or bursts.
 const FLYING = 1, STUCK = 2, BURST = 3, BLOCKED = 4;
 const tau = 2 * Math.PI;
-export function cannon(batch, glove, x, y, angle, load, t) {
+export function cannon(batch, x, y, angle, load, t) {
   const c = Math.cos(angle), s = Math.sin(angle), flip = c < 0;
   const age = load[4] + t;
   const pressure = age < 10 ? Math.cos(age * .88) * Math.exp(-age * .33) : 0;
@@ -11,7 +12,7 @@ export function cannon(batch, glove, x, y, angle, load, t) {
   part(load[5] - 36 - kick * .38, 34, 29 + pressure * 2, 0, 398);
   part(load[5] - 12 - kick, 31 - pressure * 3, 30 + pressure * 7, 400, 368);
   const offset = flip ? -8 : 8, grip = load[5] - 36 - kick * .38;
-  glove.quad(x + c * grip - s * offset, y + s * grip + c * offset, 16, 16, 0, 0, 128, 128, angle, false, flip);
+  return grips(angle, grip, load[5] - 21 - kick, offset, offset*1.05);
 }
 
 function drawBomb(batch, row, i, load, t) {
