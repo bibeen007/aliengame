@@ -42,12 +42,12 @@ Chaque segment de vol est comparé au déplacement du défenseur dans le même p
 
 Pour une future simulation serveur, conserver un CGuard par joueur et appliquer Update aux entrées validées à chaque pas. Soumettre les déplacements relatifs de toutes les cibles admissibles à un même CContact, dans l’ordre des identifiants pour départager les égalités. Consommer le premier impact avant de distribuer les dégâts directs. Répliquer l’état, la visée, l’échéance et les contacts confirmés. Le client actuel est solo. Le test de protection d’un allié utilise deux cibles dans le calcul de collision, sans réseau.
 
-Les futures attaques de mêlée et grenades devront passer par CanAttack. Une explosion doit résoudre séparément la zone autour de son origine. AREA ne bénéficie d’aucune immunité, y compris derrière Volt. La version Web ne contient encore ni PV, ni dégâts de zone, ni marteau ou grenades jouables, ni combat en ligne.
+Le [Bubble Hammer](BUBBLE.md) respecte CanAttack et applique 50 % de son impulsion sur la membrane frontale. Le calcul ne consomme aucun pas de garde supplémentaire. Une explosion doit résoudre séparément la zone autour de son origine. AREA ne bénéficie d’aucune immunité, y compris derrière Volt. La version Web ne contient encore ni PV, ni dégâts de zone, ni grenades jouables, ni combat en ligne.
 
 ## Rendu et tests
 
-[shield.js](shield.js) applique la texture existante de 256 × 512 sur 48 segments. Le bord lumineux suit le rayon et la visée du dernier pas de simulation. Seule l’épaisseur interne ondule. L’effet résiduel après relâchement ne protège pas. Les éclats au contact viennent de flux.png.
+[shield.js](shield.js) applique la membrane de gum.png sur 48 segments. Le bord lumineux suit le rayon et la visée du dernier pas de simulation. Seule l’épaisseur interne ondule. L’effet résiduel après relâchement ne protège pas. Les éclats au contact viennent de gum.png.
 
-Le bloc defense() contient la géométrie (0–2), les durées en ms (3–7), l’exercice et son lanceur (8–13), le dernier événement, sa position et son pas (14–17), la direction normalisée (18–19), la phase (20), le temps restant en pas (21) et les deux durées en pas (22–23). Le signe de l’événement distingue blocage et contact direct. La valeur absolue vaut 1 pour le tir et 2 pour le grappin.
+Le bloc defense() contient la géométrie (0–2), les durées en ms (3–7), l’exercice et son lanceur (8–13), le dernier événement, sa position et son pas (14–17), la direction normalisée (18–19), la phase (20), le temps restant en pas (21) et les deux durées en pas (22–23). Le signe de l’événement distingue blocage et contact direct. La valeur absolue vaut 1 pour le tir et 2 pour le grappin. La riposte au marteau interceptée est signalée par 3.
 
 Exécuter les commandes du [guide Web](README.md). Les tests couvrent les angles entiers de −180° à 180°, les limites de l’arc, l’ordre des contacts avec un allié et un mur, les commandes simultanées, les sauts, les vitesses et les relectures de 30 à 240 Hz. Le test navigateur contrôle le changement de touche, le rechargement, les deux interceptions et le retour aux contrôles habituels.

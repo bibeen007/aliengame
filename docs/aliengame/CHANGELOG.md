@@ -1,5 +1,13 @@
 # Journal technique d’AlienGame
 
+## Web 011 · mission 007
+
+- [Bubblegum Punk](conception/ART_DIRECTION.md) devient la direction artistique. Le nom AlienGame reste temporaire.
+- [Bubble Hammer](../../web/BUBBLE.md) avec impulsion orientée sans dégâts, bonus d’élan plafonné et intervalle de 800 ms. Les essais locaux donnent 619 unités en terrain libre, 251 avec une garde frontale.
+- Cinq situations d’entraînement dans Alien Outpost, dont une riposte. La touche 3 change de situation. R replace les personnages. Le fusil d’essai reste sur 2.
+- Nouvelle matière pour le Bubble Shield et le Gum Rope, trois sons originaux. Les règles de mobilité, de corde et de défense sont conservées.
+- Comparaison native et WebAssembly de 1 000 pas supplémentaires. Aucun serveur Web ou mode en ligne ajouté.
+
 ## Web 010 · mission 006C
 
 - [Corde à longueur variable](../../web/ROPE.md) à 50 pas/s. Accroche à distance réelle, W pour remonter, S pour dérouler. Aucun bonus de vitesse au relâchement.

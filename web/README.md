@@ -1,11 +1,15 @@
-# AlienGame Web 010 · Alien Outpost
+# AlienGame Web 011 · Alien Outpost
 
 Ce prototype solo vient de la branche 005C au commit `0dd925ef`.
 Ouvrir la page à la racine du site ou **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
 Cliquer sur **Jouer**. Le fichier autonome contient le moteur de mouvement, les
-textures, les polices et cinq effets sonores. Aucune requête réseau en jeu.
+textures, les polices et sept effets sonores. Aucune requête réseau en jeu.
 
-## Premier essai
+## Essayer le Bubble Hammer
+
+Cliquer sur **Jouer**, puis sur **Essai marteau** ou appuyer sur **3**. Viser la cible à droite et frapper avec le clic gauche. **R** replace les personnages. La touche **3** passe à la cible suivante et finit par quitter la piste. [Réglages et protocole de mesure](BUBBLE.md).
+
+## Essayer le Gum Rope
 
 Depuis le départ, viser le bord turquoise au-dessus à gauche. Maintenir
 le bouton droit. Dès que le compteur apparaît, maintenir W pour monter,
@@ -24,13 +28,15 @@ repoussent le grappin. Les crânes roses renvoient au départ.
 | Raccourcir / dérouler | W / S pendant l’accroche, touches modifiables dans Commandes |
 | Bouclier directionnel | Maintenir Maj gauche, touche modifiable dans Commandes |
 | Exercice de défense | T ou bouton Exercice |
-| Tir d’essai | Clic gauche |
+| Frapper ou tirer | Clic gauche |
+| Bubble Hammer / fusil d’essai | 1 / 2 |
+| Piste du marteau, situation suivante ou sortie | 3 |
 | Retour au départ | R |
 | Pause | Échap |
 | Son et plein écran | M et F |
 
 Sur écran tactile, les flèches commandent le déplacement et le saut.
-Maintenir un doigt sur le décor déclenche le grappin. Un toucher bref tire. Les flèches du compteur ajustent la corde.
+Maintenir un doigt sur le décor déclenche le grappin. Un toucher bref attaque. Les flèches du compteur ajustent la corde.
 Les deux repères verts indiquent les sauts disponibles.
 
 Pour essayer le [bouclier directionnel](SHIELD.md), rester près du départ, viser à droite, maintenir Maj gauche et appuyer sur T. La protection dure au maximum 3 s, puis la recharge dure 10 s. Relâcher et appuyer à nouveau quand la jauge est pleine.
@@ -114,7 +120,7 @@ la prédiction de ce mouvement.
 
 ## Provenance
 
-Les ressources graphiques et sonores viennent de datasrc. Voir les fiches
+Les ressources de base viennent de datasrc. Les illustrations et les trois sons de la mission 007 sont dans [assets](assets), voir [leur provenance](BUBBLE.md). Voir les fiches
 [VOLT](../docs/aliengame/VOLT.md), [MOTION](../docs/aliengame/MOTION.md),
 [ARSENAL](../docs/aliengame/ARSENAL.md) et [OUTPOST](../docs/aliengame/OUTPOST.md).
 Les licences du moteur Teeworlds, de ses ressources, de Three.js, des polices

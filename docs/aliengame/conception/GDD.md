@@ -1,4 +1,6 @@
 # Game Design Document — Alpha 0.1
+
+**Mission 007 · Bubblegum Punk.** [Direction artistique](ART_DIRECTION.md). Le prototype Web 011 est un entraînement local. Le CTF multijoueur décrit ci-dessous reste la cible de conception. Le nom commercial du jeu reste ouvert.
 ## 1. Vision
 Arena shooter 2D PC temps réel, clavier/souris, PvP 3v3. Univers extraterrestre original cartoon mature, compétitif et lisible. Mouvement rapide, momentum, maîtrise du grappin, stratégies collectives. L'objectif est un jeu facile à comprendre mais difficile à maîtriser. Référence technique : moteur libre Teeworlds (à auditer); identité, cartes et équipements propres au projet. Pas de nom définitif.
 
@@ -9,54 +11,52 @@ Arena shooter 2D PC temps réel, clavier/souris, PvP 3v3. Univers extraterrestre
 - Centre des cartes convoité pour les soins et les munitions; bases sans ressources.
 - Arènes fixes, non destructibles, grandes et hybrides (routes horizontales et verticales).
 - CTF traditionnel prioritaire; pas de passes volontaires de drapeau en alpha.
-- Distribution PC par notre site à terme; pas de Steam, pas de navigateur comme cible initiale.
+- Essai direct sur navigateur PC avec WebAssembly et WebGL 2. Aucun programme à installer.
 
 ## 2. Boucle de jeu
 Rejoindre une partie privée → choisir équipe/skin → apparaître avec ressources pleines → se déplacer, combattre, contrôler le centre → protéger/capturer le drapeau → réapparition après élimination → fin de partie et tableau de scores → rejouer. Pas de récompenses ni de grind nécessaires pour apprécier l'alpha.
 
 ## 3. Contrôles et mouvement
 Maintenir une base de mouvement 2D rapide, prévisible : vitesse horizontale, accélération, freinage, gravité, double saut, collision, grappin directionnel, conservation du momentum au détachement. Aucun destructible. Les paramètres exacts doivent résulter d'un banc d'essai et non d'une imitation de valeurs d'un autre jeu.
-Configuration de départ PROVISOIRE : A/D (ou touches reconfigurables) déplacement, Espace saut, clic droit grappin, clic gauche équipement actif, 1 marteau, 2 bouclier, 3 fusil, 4 lance-grenades. Déplacement, sensibilité et touches remappables.
-Grappin sans munitions, portée limitée, ancrages autorisés définis par la carte, relâchement libre. Son comportement sur joueurs et les effets de collision interjoueurs restent à tester; ne pas ajouter une mécanique coopérative sophistiquée sans validation.
+Commandes Web par défaut. A/D déplacent le personnage. Espace permet le saut et le double saut. Maintenir le clic droit ou H lance le Gum Rope. Une fois accroché, W et S ajustent sa longueur. La molette contrôle le zoom. Maj gauche commande le Bubble Shield. Le clic gauche utilise l’équipement sélectionné avec 1 (Bubble Hammer) ou 2 (fusil d’essai). La touche 3 ouvre ou change la cible d’exercice.
 
 ## 4. États et restrictions
 | État | Déplacement | Grappin | Attaque | Bouclier |
 |---|---|---|---|---|
-| Joueur normal | Normal | Oui | Équipement actif | Peut être activé |
-| Bouclier levé | Réduit | Non | Non | Frontal, permanent |
+| Joueur normal | Normal | Oui | Oui | Si prêt |
+| Bouclier levé | Course au sol à 50 % | Non | Non | Frontal, 3 s maximum |
 | Porteur drapeau | Réduit | Oui | Non | Non |
 | Éliminé | Non | Non | Non | Non |
 
-Le bouclier ne se brise jamais, n'a ni durabilité ni énergie et peut être maintenu sans limite de temps. Il bloque les attaques frontales dans une direction liée à la visée; flancs et arrière vulnérables. Lors de son activation, toute accroche existante est libérée. Un délai de transition avant le retour à l'attaque a été proposé; durée à tester. Une parade avec renvoi n'est pas requise pour l'alpha.
+Le bouclier est indestructible. Il couvre 120° autour de la visée et tourne sur 360°. Il relâche la corde, conserve le momentum et laisse les deux sauts disponibles. Toute désactivation engage 10 s de recharge. Il faut un nouvel appui et la reprise d’attaque attend 8 pas de simulation. Les tirs frontaux sont absorbés et les grappins frontaux repoussés. Le Bubble Hammer garde la moitié de son impulsion si le contact touche le secteur protégé.
 Le porteur conserve saut et grappin, ne peut ni attaquer ni lever le bouclier. Il est plus lent et dépend de la protection de l'équipe. La vitesse de mouvement réduite ne doit pas rendre le grappin inutile. Définir la manière de limiter la vitesse sans casser la physique; paramètres mesurables.
 
-## 5. Arsenal (quatre équipements + grappin)
-Chaque joueur réapparaît avec le même arsenal. Aucun ramassage d'arme, aucune classe, aucun pouvoir ultime.
-| Équipement | Rôle | Munitions |
-|---|---|---|
-| Marteau gravitationnel | Frappe courte, projection directionnelle contrôlée, momentum | Illimité |
-| Bouclier énergétique | Protection directionnelle, permanent, non destructible | Illimité |
-| Fusil | Tir précis et polyvalent à distance | Limité |
-| Lance-grenades | Tir à trajectoire courbe, explosion, projection radiale chaotique | Limité |
+## 5. Arsenal Bubblegum Punk
+Chaque joueur dispose des mêmes équipements. Aucun bonus de classe ou de compte.
 
-### Marteau
-Portée courte. La projection est orientée par la visée; son intensité peut augmenter avec la vitesse d'approche (bornée). Dégâts constants indépendants de la vitesse pour le premier test. Peut propulser un allié sans lui infliger de dégâts selon la proposition de coopération retenue à tester. Aucune attaque chargée ni capacité supplémentaire.
-### Fusil
-Projectile rapide, cadence modérée, précision. Amplitude de recul/projection faible ou nulle. Aucune dispersion aléatoire. Délai entre tirs et capacité fixe.
-### Lance-grenades
-Projectile courbe, explosion à zone. Dégâts et intensité de projection varient avec la distance au centre. Direction de projection radiale, calculée d'après la position relative à l'explosion; pas d'angle aléatoire. Effet plus difficile à anticiper qu'un marteau, mais reproductible. Possibilité de se propulser. Le traitement exact du bouclier face à une explosion, les dégâts de sa propre grenade et le friendly fire restent des décisions à valider.
-### Bouclier
-Voir états; le serveur décide de l'orientation et de la protection. Ne doit jamais se dégrader avec le temps ou les impacts. Pas d'attaque, de tir ni de grappin tant que levé.
+| Équipement | Fonction | État Web |
+|---|---|---|
+| Bubble Hammer | Projection directionnelle d’alliés ou adversaires | Jouable sur cible locale, illimité |
+| Bubble Shield | Membrane frontale | Jouable |
+| Gum Rope | Balancement à longueur variable | Jouable |
+| Bubble Bomb | Bulle sous pression, projection radiale | Mission ultérieure |
+| Gum Blaster | Boulettes de gomme comprimée | Mission ultérieure |
+
+### Bubble Hammer
+La frappe instantanée au clic gauche ne coûte aucune munition et n’inflige aucun dégât. Elle agit dans la direction visée avec une composante de décollage pour les frappes rasantes au sol. L’élan vers la cible accroît l’impulsion dans une limite fixe. Les alliés suivent la même règle que les adversaires. L’origine, la visée, les obstacles et l’arc de la membrane sont vérifiés au pas de frappe. Une frappe manquée consomme aussi le délai de 800 ms. Aucun étourdissement, ralentissement ni déplacement instantané. Voir [les mesures et réglages](../../../web/BUBBLE.md).
+
+### Équipements à distance
+Le fusil d’essai existant reste disponible pour tester la visée. Les propositions chiffrées historiques du fusil et du lance-grenades ne définissent pas les deux futurs équipements.
 
 ## 6. Équilibrage initial PROVISOIRE
 Ces valeurs sont des hypothèses testables et non des données finales.
 | Paramètre | Valeur initiale |
 |---|---|
 | Santé max | 100 PV |
-| Marteau | 25 PV, 0,55 s entre frappes |
+| Bubble Hammer | 0 PV, 0,8 s entre frappes |
 | Fusil | 20 PV, 0,35 s entre tirs, 8 projectiles max |
 | Lance-grenades | 15–40 PV dans rayon d'effet, 1 s entre tirs, 3 grenades max |
-| Bouclier | 0 PV, réduction de vitesse 20 % levé |
+| Bubble Shield | 0 PV, vitesse contrôlée au sol à 50 % |
 | Porteur | réduction de vitesse 15 % |
 | PV récupérés | +25 par soin, réapparition 15 s |
 | Munitions fusil | +8, réapparition 10 s |
@@ -78,4 +78,4 @@ Objectif indicatif de traversée complète (à mesurer) : expert 10–15 s, inte
 Alpha : CTF 3v3 privé uniquement en priorité. Duel 1v1, Team Deathmatch 3v3, Time Trial solo : retenus après fondation. Aucun FFA.
 HUD minimal : score, temps, PV, munitions de l'équipement actif, équipement sélectionné, état des deux drapeaux. État bouclier et porteur visible en jeu; différencier les équipes autrement que par couleur si possible (contour/symbole). Menu simple : rejoindre/héberger partie, choisir équipe, options, quitter. Scoreboard : captures, éliminations, morts, ping, score d'équipe.
 ## 10. Hors périmètre alpha
-MMR, clans, comptes, progression cosmétique avancée, économie, boutique, tournois automatiques, site public, launcher, navigateur, destructibilité, passes de drapeau. Quatre skins visés, purement visuels, peuvent arriver après le premier test gris si leur intégration n'est pas bloquante.
+MMR, clans, comptes, progression cosmétique avancée, économie, boutique, tournois automatiques, site public, launcher, destructibilité, passes de drapeau. Quatre skins visés, purement visuels, peuvent arriver après le premier test gris si leur intégration n'est pas bloquante.
