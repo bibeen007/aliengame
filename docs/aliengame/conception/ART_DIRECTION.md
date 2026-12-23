@@ -1,4 +1,4 @@
-# AlienGame · Direction artistique 005B
+# AlienGame · Direction artistique 005C
 
 **Un jeu qui ne se prend pas au sérieux, mais dont les joueurs prennent la compétition très au sérieux.**
 
@@ -27,7 +27,8 @@ La lisibilité de la visée, de l’arme et du drapeau passe avant le gag.
 
 Au calme, la mâchoire travaille, la joue gonfle, la bulle grossit par paliers.
 Un temps de suspension, un éclat rose, puis les yeux ronds sous la gomme.
-Le sourire revient. Interrompre le gag immédiatement quand l’action reprend.
+Le sourire revient. Une marche lente peut prolonger la mastication. Au choc,
+si la bulle est déjà visible, laisser un éclat puis une trace rose très brève.
 Donner une lecture différente à l’attaque, à la frayeur, à la chute et à
 l’inquiétude. Utiliser le score final uniquement quand le résultat est connu.
 
@@ -36,9 +37,26 @@ Comprimer brièvement la silhouette au départ d’un saut et à la réception.
 avec le corps. Suggérer la traction du grappin et le recul avec une petite
 inclinaison ou un décalage du dessin. Le geste du joueur prend effet dès
 l’entrée. Ne jamais déplacer une collision ou un point de tir pour le dessin.
-La [fiche technique](../VOLT.md) décrit ce premier passage et ses limites.
 
-## Suites prévues, hors implémentation 005B
+## Jeu d’acteur de Volt
+
+- **Appuis** — au premier saut, les bottes se replient et la tête s’allonge.
+  Au second, ouvrir les yeux et détacher une petite onde sous les semelles.
+  À la réception, faire lire le poids par la largeur du corps puis le rebond.
+- **Élan** — lancer le corps avant la mèche. Au freinage, les pieds glissent
+  sous lui. Garder un temps très court de fatigue après un arrêt brutal.
+- **Grappin** — regarder la cible au lancer. Faire sentir la diagonale de
+  traction à l’accroche et relâcher progressivement la silhouette. Conserver
+  le tracé du câble et la position de sa tête.
+- **Combat** — la concentration du fusil se distingue de la grimace du
+  marteau. La grenade pousse davantage le gant. Réserver les plus grands
+  yeux aux surprises et à la panique. Les étincelles restent derrière le jeu.
+
+La [fiche de Volt](../VOLT.md) garde la planche d’origine. Les rythmes,
+les limites des poses et les besoins de dessin sont dans le
+[guide du mouvement](../MOTION.md).
+
+## Suites prévues
 
 - **Éliminations.** À partir du message de mort et de la dernière pose connue,
   sélectionner un clip local par cause disponible. Tester la crêpe après le
@@ -57,7 +75,7 @@ La [fiche technique](../VOLT.md) décrit ce premier passage et ses limites.
   les machines animées derrière le terrain. Adoucir le paysage lointain.
   Conserver les tuiles, la parallaxe, les bords francs, les rails turquoise
   agrippables, les hachures orange non agrippables et les repères de base.
-- **Effets et arsenal.** Tester les traits de vitesse, nuages de poussière,
+- **Effets et arsenal.** Évaluer les traits de vitesse, nuages de poussière,
   étoiles d’impact et étincelles par petites touches. Les ondes et explosions
   doivent s’éteindre vite, sans suggérer un rayon fictif. Ne pas couvrir la
   trajectoire, le câble ou les projectiles. Étendre l’option de réduction
