@@ -1,4 +1,4 @@
-import { grips } from './arms.js';
+import { grips } from './hands.js';
 // Only the fixed-step simulation decides when a bubble attaches or bursts.
 const FLYING = 1, STUCK = 2, BURST = 3, BLOCKED = 4;
 const tau = 2 * Math.PI;

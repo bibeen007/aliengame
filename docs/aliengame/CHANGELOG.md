@@ -1,5 +1,11 @@
 # Journal technique d’AlienGame
 
+## Web 020 · Mains flottantes
+
+- Remplacement des bras articulés et des gants par deux points ronds de taille constante pour Volt et son partenaire.
+- Conservation des prises des équipements et du swing ascendant. Aucun changement de la simulation.
+- Contrôles des dimensions, de la séparation des deux mains et des poses, y compris au zoom minimal de 65 %.
+
 ## Web 019 · correction des bras de Volt
 
 - Deux bras articulés pour Volt et son partenaire. Les mains suivent les poignées, le manche flexible, le bouclier et la corde. Une prise passe à la corde en cas de tir simultané.

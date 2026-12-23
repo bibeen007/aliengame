@@ -15,4 +15,4 @@ node tests/blaster.mjs
 node tests/reactions.mjs
 node tests/launcher.mjs
 node tests/resources.mjs
-node tests/arms.mjs
+node tests/hands.mjs

@@ -1,19 +1,20 @@
 import assert from 'node:assert/strict';
-import { createArms } from '../arms.js';
+import { createHands } from '../hands.js';
 import { drawBlaster } from '../blaster.js';
 import { mallet } from '../gum.js';
 import { cannon } from '../launcher.js';
 
 const mesh = {vertex() {}, quad() {}};
 const hands = [];
-let vertices = 0;
-const rig = createArms((key,capacity) => key==='arm' ? {
-  vertex(x,y) { assert.ok(Number.isFinite(x+y)); vertices++; },
-} : {
-  quad(x,y,w,h,u,v,a,b,r) {
-    assert.ok(Number.isFinite(x+y+r));
+const rig = createHands((key, capacity) => {
+  assert.equal(key,'hands');
+  assert.equal(capacity,4);
+  return {quad(x,y,w,h) {
+    assert.ok(Number.isFinite(x+y));
+    assert.equal(w,9);
+    assert.equal(h,9);
     hands.push({x,y});
-  },
+  }};
 });
 const state = new Float32Array(37);
 const load = [0,0,0,0,0,58];
@@ -35,9 +36,8 @@ for(let deg=0;deg<360;deg+=5) {
       [gun],[launcher],[hammer],[gun,rope],[launcher,rope],[hammer,rope],
       [[{x:29*c,y:29*s}]],[null],[null,null,true],
     ]) {
-      hands.length=vertices=0;
+      hands.length=0;
       rig.draw(0,0,state,facing,age,weapon,line,ko);
-      assert.equal(vertices,64);
       assert.equal(hands.length,2);
       const [support,primary]=hands;
       assert.ok(Math.hypot(primary.x-support.x,primary.y-support.y)>=10);
@@ -47,4 +47,4 @@ for(let deg=0;deg<360;deg+=5) {
     }
   }
 }
-console.log('OK: two independent arm strips, paired grips, shield, rope priority, recoil and KO');
+console.log('OK: two fixed-size floating hands, paired grips, shield, rope priority, recoil and KO');

@@ -1,4 +1,4 @@
-import { grips } from './arms.js';
+import { grips } from './hands.js';
 // Coordinates use the 512-unit viewBox of assets/gum.svg (exported at 2x).
 const clamp = (x) => Math.max(0, Math.min(1, x));
 export function mallet(gum, x, y, angle, ticks, age, hit, reach) {

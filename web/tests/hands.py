@@ -64,9 +64,7 @@ with sync_playwright() as pw:
         assert page.evaluate("read('state')[30]") == 1
         if x==480: snap("Shield"+str(y))
     page.keyboard.up('ShiftLeft')
-    if os.getenv('CAPTURE') == 'Before':
-        browser.close()
-        exit()
+
     run(10)
     for slot in ['2','1','5']:
         key(slot)
@@ -96,6 +94,13 @@ with sync_playwright() as pw:
     page.mouse.click(780,320)
     run(2)
     snap('Rope')
+    page.keyboard.down('w')
+    page.keyboard.down('d')
+    run(10)
+    page.keyboard.up('w')
+    page.keyboard.up('d')
+    run(4)
+    snap('SwingRope')
     page.mouse.up(button='right')
     key('3')
     key('1')
@@ -116,5 +121,16 @@ with sync_playwright() as pw:
     assert page.evaluate("read('supplies')[0]") == 0
     run(35)
     snap('KO')
+    key('6')
+    run(210)
+    move(680,320)
+    for _ in range(4):
+        page.mouse.wheel(0,300)
+        run(2)
+    assert page.inner_text('#zoom')=='65 %'
+    for slot in ['1','2','5']:
+        key(slot)
+        run(4)
+        snap('Wide'+slot)
     assert not errors, errors
     browser.close()

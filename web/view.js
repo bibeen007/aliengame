@@ -1,4 +1,4 @@
-import { createArms } from './arms.js';
+import { createHands } from './hands.js';
 import { createSupplies } from './resources.js';
 import { createLauncher, cannon } from './launcher.js';
 import { drawBlaster, pellet, burst } from './blaster.js';
@@ -226,7 +226,7 @@ export async function createView(canvas, data, reactions) {
   const terrain = bytes(data.map.collision);
   const cable = batch('gum', 40, 200),
     gun = batch('blaster', 8, 201);
-  const arms = createArms(batch);
+  const hands = createHands(batch);
   const feet = batch('feet', 4, 203),
     body = batch('volt', 288, 204);
   const bolts = batch('blaster', 60, 206),
@@ -239,7 +239,7 @@ export async function createView(canvas, data, reactions) {
   let cast = -100, release = -100, lastX = 0, lastY = 0, attached = false;
   const launcher = createLauncher(batch, terrain);
   const drawSupplies = createSupplies(batch);
-  const active = [...launcher.batches, ...shield.batches, ...secondShield.batches, hammer, splash, cable, gun, ...arms.batches, feet, body, bolts, fx, dust, sparks];
+  const active = [...launcher.batches, ...shield.batches, ...secondShield.batches, hammer, splash, cable, gun, hands.batch, feet, body, bolts, fx, dust, sparks];
   const marker = document.getElementById('marker');
   const motes = [], impacts = [];
   function reset() {
@@ -359,7 +359,7 @@ export async function createView(canvas, data, reactions) {
       }
       const held = m[16] ? [{x: back ? 29 : -29,y:0}] :
         m[1] === 5 && blaster[4] ? mallet(hammer, px, py, Math.PI, time, attackAge, m[11] && age < 12, m[21]) : null;
-      arms.draw(px,py,pose,back ? 1 : -1,time,held,null,!blaster[4]);
+      hands.draw(px,py,pose,back ? 1 : -1,time,held,null,!blaster[4]);
       cover.set(defense.subarray(0, 8));
       cover[18] = m[17];
       cover[19] = m[18];
@@ -458,7 +458,7 @@ export async function createView(canvas, data, reactions) {
     }
     // Overlap only the cuffs. Keep the contact point stable on landing.
     const pose = reactions.local.sample(st, now);
-    arms.draw(x,y,pose,flip ? -1 : 1,time,weapon,rope,!supplies[0]);
+    hands.draw(x,y,pose,flip ? -1 : 1,time,weapon,rope,!supplies[0]);
     portrait(
       body,
       pose,

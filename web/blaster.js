@@ -1,4 +1,4 @@
-import { grips } from './arms.js';
+import { grips } from './hands.js';
 // Atlas in assets/blaster.svg. Local X follows aim, local Y always points
 // down when facing horizontally. The front lip rests on the simulation muzzle.
 export function drawBlaster(gun, x, y, angle, age, muzzle) {

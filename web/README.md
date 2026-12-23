@@ -1,4 +1,4 @@
-# AlienGame Web 019 · Alien Outpost
+# AlienGame Web 020 · Alien Outpost
 
 Ce prototype solo vient de la branche 005C au commit `0dd925ef`.
 Ouvrir la page à la racine du site ou **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
@@ -144,8 +144,8 @@ Les ressources de base viennent de datasrc. Les illustrations et les trois sons 
 Les licences du moteur Teeworlds, de ses ressources, de Three.js, des polices
 Bangers et Barlow et des bibliothèques de compilation sont intégrées aux crédits.
 
-## Bras et prises de Volt · Web 019
+## Mains flottantes · Web 020
 
-Le rendu dans `arms.js` relie les deux épaules aux prises des équipements par deux bandes texturées de huit sections. La texture originale `assets/arm.svg` est exportée en PNG 192 × 64. Les gants reprennent la première cellule du sprite existant, recadrée sur le poing et le bracelet. Le corps masque les bras et les mains passent devant. Le manche du marteau fournit sa courbure aux deux poignets. Le grappin utilise le premier segment visible de la corde et libère la prise de soutien de l’arme. Aucun de ces calculs ne modifie la simulation.
+Chaque personnage utilise deux exemplaires du même sprite rond de 9 unités. Les mains suivent les prises des armes et la courbure du manche. La main de soutien accompagne la corde pendant le grappin et reste libre pendant la garde. Le dessin original `assets/hand.svg` est exporté en PNG de 96 × 96 pixels. Les déformations du portrait et des armes ne changent jamais les dimensions des mains.
 
-Après le build, `node tests/arms.mjs` vérifie les poses par pas de 5 degrés et `CAPTURE=Bras python tests/arms.py` rejoue les commandes dans Chromium. Les captures se trouvent dans dist. La visée basse conserve la position du canon existant, y compris au bord du plancher.
+Après le build, `node tests/hands.mjs` vérifie les prises par pas de 5 degrés et `CAPTURE=Volt python tests/hands.py` rejoue les commandes dans Chromium. Les captures se trouvent dans dist. La visée basse conserve la position du canon existant, y compris au bord du plancher.
