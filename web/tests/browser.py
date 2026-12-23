@@ -29,6 +29,12 @@ with sync_playwright() as pw:
         assert page.is_visible("#controls")
         assert page.input_value("#guardKey") == "ShiftLeft"
         if not touch:
+            assert page.input_value("#reelIn") == "KeyW"
+            assert page.input_value("#reelOut") == "KeyS"
+            assert page.locator('#hookKey option[value="KeyS"]').is_disabled()
+            page.select_option("#reelIn", "KeyV")
+            assert page.locator('#guardKey option[value="KeyV"]').is_disabled()
+            page.select_option("#reelIn", "KeyW")
             page.select_option("#guardKey", "KeyC")
         page.click("#closePanel")
         page.click("#credits")
@@ -79,9 +85,19 @@ with sync_playwright() as pw:
             page.mouse.wheel(0,-120)
             page.wait_for_function("document.querySelector('#zoom').textContent === '120 %'")
             page.mouse.down(button="right")
+            page.wait_for_selector("#ropeMeter:visible")
+            length = int(page.get_attribute("#ropeMeter","data-length"))
+            page.keyboard.down("w")
+            page.wait_for_function("start => +document.getElementById('ropeMeter').dataset.length < start-15",arg=length)
+            page.keyboard.up("w")
             page.wait_for_function("document.querySelector('#jump1').style.opacity === '0.23'")
             page.screenshot(path=dist/"Grappin.png")
+            short = int(page.get_attribute("#ropeMeter","data-length"))
+            page.keyboard.down("s")
+            page.wait_for_function("short => +document.getElementById('ropeMeter').dataset.length > short",arg=short)
+            page.keyboard.up("s")
             page.mouse.up(button="right")
+            page.wait_for_selector("#ropeMeter",state="hidden")
             page.keyboard.press("r")
             page.wait_for_function("document.querySelector('#jump1').style.opacity === '1'")
             page.keyboard.press("Space")
@@ -89,7 +105,7 @@ with sync_playwright() as pw:
             # The core must see a released tick between the two presses.
             # On a fast runner both keyboard calls can land inside 20 ms.
             page.wait_for_timeout(50)
-            page.keyboard.press("Space")
+            page.keyboard.press("w")
             page.wait_for_function("document.querySelector('#jump2').style.opacity === '0.23'")
             page.mouse.click(960,390)
             page.keyboard.down("d")

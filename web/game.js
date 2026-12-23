@@ -1,3 +1,4 @@
+import { setupBindings } from './bindings.js';
 import { loadZoom, limitZoom, wheelZoom, ZOOM_KEY } from './camera.js';
 import { fixedClock } from './clock.js';
 import { initEngine, bytes } from './sim.js';
@@ -16,7 +17,7 @@ let sim,
   paused = false,
   muted = false,
   zoom = loadZoom();
-const old = new Float32Array(32),
+const old = new Float32Array(34),
   keys = new Set(),
   taps = new Set();
 let mouseX = 0,
@@ -24,27 +25,23 @@ let mouseX = 0,
   angle = 0,
   touchId = null,
   touchTime = 0;
-// Q is already left on AZERTY. Offer only bindings that have no other action.
-const binding = $('guardKey');
-binding.add(new Option('Maj gauche', 'ShiftLeft'));
-for (const letter of 'EBCGIJKNOPSUVXYZ') {
-  binding.add(new Option(letter, 'Key' + letter));
-}
-const preference = 'aliengame.shield.key.v2';
-try {
-  const previous = localStorage.getItem('aliengame.shield.key');
-  const saved = localStorage.getItem(preference) ?? (previous === 'KeyE' ? null : previous);
-  if (Array.from(binding.options).some((o) => o.value === saved)) binding.value = saved;
-} catch {
-  /* Storage may be blocked. */
-}
-binding.onchange = () => {
-  try {
-    localStorage.setItem(preference, binding.value);
-  } catch {
-    /* Session only. */
+const controls = setupBindings();
+const { guardKey: binding, reelIn, reelOut, leftKey, rightKey, hookKey } = controls;
+const remappable = Object.values(controls);
+let windingWithW = false;
+const labelOf = (control) => control.selectedOptions[0].text;
+function ropeHud(s) {
+  const attached = s[32] > 0;
+  $('ropeMeter').hidden = !attached;
+  if (!attached) return;
+  const units = Math.round(s[32]);
+  if ($('ropeMeter').dataset.length !== String(units)) {
+    $('ropeMeter').dataset.length = units;
+    $('ropeLength').textContent = units + ' u';
   }
-};
+  const prompt = coarse ? 'Corde' : labelOf(reelIn) + ' ↑   ' + labelOf(reelOut) + ' ↓';
+  if ($('reelKeys').textContent !== prompt) $('reelKeys').textContent = prompt;
+}
 const initialHint = coarse
   ? 'Maintiens le doigt sur un rail turquoise pour t’accrocher.'
   : $('hint').textContent;
@@ -112,6 +109,7 @@ function sound(key) {
   voice.start();
 }
 function clear() {
+  windingWithW = false;
   keys.clear();
   taps.clear();
   touchId = null;
@@ -121,6 +119,7 @@ function reset() {
   sim.engine.reset();
   old.set(sim.state);
   guardHud(sim.state);
+  ropeHud(sim.state);
   view.reset();
   clock.reset(performance.now());
 }
@@ -256,10 +255,8 @@ window.addEventListener('keydown', (e) => {
   }
   if (!playing) return;
   if (
-    e.code === binding.value ||
-    ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space', 'KeyA', 'KeyD', 'KeyQ', 'KeyW', 'KeyH'].includes(
-      e.code,
-    )
+    remappable.some((control) => e.code === control.value) ||
+    ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space', 'KeyQ', 'KeyW'].includes(e.code)
   ) {
     e.preventDefault();
     if (!e.repeat) press(e.code);
@@ -268,6 +265,7 @@ window.addEventListener('keydown', (e) => {
 function lift(code) {
   sync();
   keys.delete(code);
+  if (code === 'KeyW') windingWithW = false;
 }
 window.addEventListener('keyup', (e) => lift(e.code));
 window.addEventListener('blur', () => {
@@ -322,15 +320,23 @@ function tick(time) {
   angle = view.aim(mouseX, mouseY);
   const { engine, state: s } = sim;
   old.set(s);
-  const move = Number(use('KeyD', 'ArrowRight')) - Number(use('KeyA', 'ArrowLeft', 'KeyQ'));
+  const move =
+    Number(use(rightKey.value, 'Right', 'ArrowRight')) -
+    Number(use(leftKey.value, 'Left', 'ArrowLeft', 'KeyQ'));
+  const hooked = s[32] > 0;
+  const reel = hooked ? Number(use(reelOut.value, 'PayOut')) - Number(use(reelIn.value, 'Wind')) : 0;
+  // Do not convert a held winch key into an unintended air jump on release.
+  if (!use('KeyW')) windingWithW = false;
+  else if (hooked && [reelIn.value, reelOut.value].includes('KeyW')) windingWithW = true;
   const died = engine.step(
     move,
-    +use('Space', 'ArrowUp', 'KeyW'),
-    +use('Hook', 'KeyH'),
+    +(use('Space', 'ArrowUp') || (!windingWithW && use('KeyW'))),
+    +use('Hook', hookKey.value),
     Math.round(Math.cos(angle) * 1000),
     Math.round(Math.sin(angle) * 1000),
     +use('Fire'),
     +use(binding.value, 'Shield'),
+    reel,
   );
   taps.clear();
   if (died) old.set(s);
@@ -343,7 +349,8 @@ function tick(time) {
   $('jump1').style.opacity = s[9] ? 1 : 0.23;
   $('jump2').style.opacity = s[8] & 2 ? 0.23 : 1;
   guardHud(s);
-  $('hint').style.opacity = drill || s[28] < 270 ? 1 : 0;
+  ropeHud(s);
+  $('hint').style.opacity = drill || (s[28] < 270 && !s[32]) ? 1 : 0;
 }
 
 let lastFace = -1,

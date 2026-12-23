@@ -1,5 +1,12 @@
 # Journal technique d’AlienGame
 
+## Web 010 · mission 006C
+
+- [Corde à longueur variable](../../web/ROPE.md) à 50 pas/s. Accroche à distance réelle, W pour remonter, S pour dérouler. Aucun bonus de vitesse au relâchement.
+- Contrôle pendulaire, vérification des collisions et rétraction si un obstacle coupe la corde. Traction classique toujours disponible.
+- Raccourcis personnalisables, boutons tactiles, compteur de longueur et courbure du câble selon le mou. Maj gauche libère immédiatement la corde.
+- Tests sur Alien Outpost et en salle fermée, avec mouvements rapides et comparaison C++ / WebAssembly. Le client Web reste solo.
+
 ## Web 009 · mission 006B
 
 - [Bouclier](../../web/SHIELD.md) sur Maj gauche par défaut, modifiable dans Commandes. Q reste affectée au déplacement.

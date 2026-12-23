@@ -603,7 +603,7 @@ pre {
   cursor: pointer;
 }
 
-#guardKey {
+#controls select {
   font: inherit;
   padding: 3px 8px;
   background: #302347;
@@ -698,5 +698,44 @@ pre {
   #touch button {
     width: min(60px, 19vw);
     height: min(60px, 19vw);
+  }
+}
+
+#ropeMeter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  position: absolute;
+  top: calc(4vh + 143px);
+  left: 3vw;
+  background: #130c27dc;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+#reelKeys { white-space: pre; }
+#ropeLength { color: #72faff; min-width: 38px; text-align: right; }
+#ropeMeter button { display: none; }
+@media (pointer: coarse) {
+  #ropeMeter {
+    left: auto;
+    top: calc(4vh + 110px);
+    right: 3vw;
+    padding: 5px;
+    gap: 4px;
+  }
+  #reelKeys { display: none; }
+  #ropeMeter button {
+    display: block;
+    pointer-events: auto;
+    font-size: 22px;
+    color: #72faff;
+    width: 45px;
+    height: 45px;
+    padding: 0;
+    background: #40355f;
+    box-shadow: none;
   }
 }

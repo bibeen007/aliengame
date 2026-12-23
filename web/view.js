@@ -1,3 +1,4 @@
+import { drawCable } from './rope.js';
 import { createShield } from './shield.js';
 import { projection } from './camera.js';
 import * as T from 'three';
@@ -217,6 +218,7 @@ export async function createView(canvas, data) {
       }
   }
   const batch = (name, n, z, alpha) => new Batch(scene, textures[name], n, z, true, alpha);
+  const terrain = bytes(data.map.collision);
   const cable = batch('combat', 40, 200),
     gun = batch('combat', 8, 201),
     glove = batch('hands', 4, 202);
@@ -294,35 +296,27 @@ export async function createView(canvas, data) {
     if (st[6] > 0) {
       const hx = old[6] > 0 ? mix(old[4], st[4], t) : st[4],
         hy = old[6] > 0 ? mix(old[5], st[5], t) : st[5];
-      const dir = Math.atan2(hy - y, hx - x),
-        length = Math.hypot(hx - x, hy - y);
+      const dir = Math.atan2(hy - y, hx - x);
       const dx = Math.cos(dir),
         dy = Math.sin(dir);
-      // Only sag when there is slack. Both cable endpoints stay attached.
-      const sag = Math.min(24, length * 0.3, mix(old[29], st[29], t) * 0.6);
-      const segments = Math.min(36, Math.ceil(length / 15.8));
-      let u = x,
-        v = y;
-      for (let i = 1; i <= segments; i++) {
-        const f = i / segments;
-        const nx = mix(x, hx, f),
-          ny = mix(y, hy, f) + 4 * sag * f * (1 - f);
-        cable.quad(
-          (nx + u) / 2,
-          (ny + v) / 2,
-          Math.hypot(nx - u, ny - v) + 0.4,
-          16,
-          64,
-          0,
-          32,
-          32,
-          Math.atan2(ny - v, nx - u),
-        );
-        u = nx;
-        v = ny;
-      }
+      const tension = mix(old[33], st[33], t);
+      drawCable(
+        cable,
+        terrain,
+        x,
+        y,
+        hx,
+        hy,
+        mix(old[29], st[29], t),
+        mix(old[2], st[2], t),
+        mix(old[3], st[3], t),
+        tension,
+      );
       cable.quad(hx, hy, 24, 16, 96, 0, 64, 32, dir);
-      if (st[6] === 5) cable.quad(hx, hy, 15, 15, 480, 0, 64, 64, dir);
+      if (st[6] === 5) {
+        const flash = 15 + Math.min(7, tension);
+        cable.quad(hx, hy, flash, flash, 480, 0, 64, 64, dir);
+      }
       glove.quad(x + dx * 21, y + dy * 21, 18, 18, 0, 0, 128, 128, dir - Math.PI / 2);
     }
     shield.draw(defense, st, x, y, t);

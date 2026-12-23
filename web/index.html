@@ -39,17 +39,19 @@
 <button id="help"><svg><use href="#keys"/></svg>Commandes</button>
 </div>
 </div>
-<footer><span>PROTOTYPE WEB &nbsp; / &nbsp; 009</span><button id="credits">Crédits</button></footer>
+<footer><span>PROTOTYPE WEB &nbsp; / &nbsp; 010</span><button id="credits">Crédits</button></footer>
 </section>
 <section id="hud" hidden>
 <div class="meter" title="Sauts disponibles"><b>VOLT</b><i id="jump1"></i><i id="jump2"></i></div>
 <button id="zoom" title="Zoom · cliquer pour revenir à 100 %" aria-label="Réinitialiser le zoom">100 %</button>
 <button id="practice" aria-pressed="false" title="Activer ou arrêter les attaques depuis la droite (T)"><svg><use href="#guard"/></svg><span>Exercice</span><kbd>T</kbd></button>
 <div id="guardStatus"><svg><use href="#guard"/></svg><span id="guardLabel"></span><b id="guardValue"></b><span class="guardTrack"><i id="guardFill"></i></span></div>
+<div id="ropeMeter" hidden><span id="reelKeys"></span><b id="ropeLength"></b>
+<button data-key="Wind" aria-label="Raccourcir la corde">↑</button><button data-key="PayOut" aria-label="Allonger la corde">↓</button></div>
 <div id="hint">Vise un rail turquoise et maintiens le clic droit pour t’accrocher.</div>
 <div id="touch">
-<button data-key="KeyA" aria-label="Aller à gauche">◀</button>
-<button data-key="KeyD" aria-label="Aller à droite">▶</button>
+<button data-key="Left" aria-label="Aller à gauche">◀</button>
+<button data-key="Right" aria-label="Aller à droite">▶</button>
 <button data-key="Shield" aria-label="Maintenir le bouclier"><svg><use href="#guard"/></svg></button>
 <button data-key="Space" aria-label="Sauter">↑</button>
 </div>
@@ -67,8 +69,8 @@
 <button id="closePanel" aria-label="Fermer"><svg><use href="#close"/></svg></button>
 <h2 id="heading"></h2>
 <div id="controls">
-<div><span>Aller à gauche</span><span><kbd>Q</kbd> ou <kbd>A</kbd> ou <kbd>←</kbd></span></div>
-<div><span>Aller à droite</span><span><kbd>D</kbd> ou <kbd>→</kbd></span></div>
+<div><label for="leftKey">Gauche · Q ou ←</label><select id="leftKey"></select></div>
+<div><label for="rightKey">Droite · →</label><select id="rightKey"></select></div>
 <div><span>Saut et double saut</span><kbd>Espace</kbd></div>
 <div><label for="guardKey">Bouclier · maintenir</label><select id="guardKey"></select></div>
 <div><span>Exercice de défense</span><kbd>T</kbd></div>
@@ -76,17 +78,19 @@
 <div><span>Zoom initial</span><kbd>0</kbd></div>
 <div><span>Viser</span><kbd>Souris</kbd></div>
 <div><label for="swing">Grappin pendulaire</label><input id="swing" type="checkbox" checked></div>
-<div><span>Grappin</span><kbd>Clic droit ou H</kbd></div>
+<div><label for="hookKey">Grappin · clic droit ou</label><select id="hookKey"></select></div>
+<div><label for="reelIn">Raccourcir la corde</label><select id="reelIn"></select></div>
+<div><label for="reelOut">Allonger la corde</label><select id="reelOut"></select></div>
 <div><span>Tir d’essai</span><kbd>Clic gauche</kbd></div>
 <div><span>Retour au départ</span><kbd>R</kbd></div>
 <div><span>Pause</span><kbd>Échap</kbd></div>
 <p>Maintiens la touche du bouclier et vise les tirs. Durée maximale de 3 s, puis 10 s de recharge même après une activation brève. Relâche et appuie à nouveau une fois le bouclier prêt. En défense, tu peux sauter mais tu lâches le grappin et ranges ton arme. L’exercice alterne tirs et grappins près du départ.</p>
-<p>Accroche un rail turquoise et relâche pour conserver ton élan. Décoche « Grappin pendulaire » pour retrouver la traction classique. Les bandes orange le repoussent. Évite les crânes roses.</p>
-<p class="touchhelp">Sur écran tactile, maintiens le doigt sur le décor pour viser et tirer le grappin. Touche brièvement pour tirer au fusil. Maintiens le bouton bouclier et vise avec un autre doigt.</p>
+<p>Accroche un rail, raccourcis la corde pour monter et relâche le grappin pour conserver ton élan. Hors accroche, W permet aussi de sauter. Les touches déjà utilisées sont grisées. Décoche « Grappin pendulaire » pour retrouver la traction classique. Les bandes orange le repoussent. Évite les crânes roses.</p>
+<p class="touchhelp">Sur écran tactile, maintiens le doigt sur le décor pour viser et tirer le grappin. Une fois accroché, utilise les boutons ↑ et ↓ du compteur de corde. Touche brièvement le décor pour tirer au fusil. Maintiens le bouton bouclier et vise avec un autre doigt.</p>
 </div>
 <div id="actions"><button class="primary" id="again"><svg><use href="#play"/></svg>Reprendre</button><button id="back">Accueil</button></div>
 <div id="notices" hidden>
-<p>AlienGame · Prototype solo 009. Volt et les décors d’Alien Outpost sont des créations du projet avec assistance générative. Adaptation du moteur de Magnus Auvinen et des contributeurs de Teeworlds. Carte dérivée de ctf5. Ressources adaptées distribuées sous CC BY-SA 3.0. Rendu Three.js, polices Bangers et Barlow.</p>
+<p>AlienGame · Prototype solo 010. Volt et les décors d’Alien Outpost sont des créations du projet avec assistance générative. Adaptation du moteur de Magnus Auvinen et des contributeurs de Teeworlds. Carte dérivée de ctf5. Ressources adaptées distribuées sous CC BY-SA 3.0. Rendu Three.js, polices Bangers et Barlow.</p>
 <pre>__LICENSES__</pre>
 </div>
 </dialog>

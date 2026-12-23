@@ -1,4 +1,4 @@
-# AlienGame Web 009 · Alien Outpost
+# AlienGame Web 010 · Alien Outpost
 
 Ce prototype solo vient de la branche 005C au commit `0dd925ef`.
 Ouvrir la page à la racine du site ou **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
@@ -8,7 +8,8 @@ textures, les polices et cinq effets sonores. Aucune requête réseau en jeu.
 ## Premier essai
 
 Depuis le départ, viser le bord turquoise au-dessus à gauche. Maintenir
-le bouton droit puis le relâcher pour conserver l’élan. Les bandes orange
+le bouton droit. Dès que le compteur apparaît, maintenir W pour monter,
+puis S pour donner du mou. Relâcher le bouton droit pour conserver l’élan. Les bandes orange
 repoussent le grappin. Les crânes roses renvoient au départ.
 
 | Action | Commande |
@@ -20,6 +21,7 @@ repoussent le grappin. Les crânes roses renvoient au départ.
 | Zoom à 100 % | 0 ou clic sur le pourcentage |
 | Traction classique | Décocher « Grappin pendulaire » dans Commandes ou Pause |
 | Grappin | Maintenir le clic droit ou H |
+| Raccourcir / dérouler | W / S pendant l’accroche, touches modifiables dans Commandes |
 | Bouclier directionnel | Maintenir Maj gauche, touche modifiable dans Commandes |
 | Exercice de défense | T ou bouton Exercice |
 | Tir d’essai | Clic gauche |
@@ -28,7 +30,7 @@ repoussent le grappin. Les crânes roses renvoient au départ.
 | Son et plein écran | M et F |
 
 Sur écran tactile, les flèches commandent le déplacement et le saut.
-Maintenir un doigt sur le décor déclenche le grappin. Un toucher bref tire.
+Maintenir un doigt sur le décor déclenche le grappin. Un toucher bref tire. Les flèches du compteur ajustent la corde.
 Les deux repères verts indiquent les sauts disponibles.
 
 Pour essayer le [bouclier directionnel](SHIELD.md), rester près du départ, viser à droite, maintenir Maj gauche et appuyer sur T. La protection dure au maximum 3 s, puis la recharge dure 10 s. Relâcher et appuyer à nouveau quand la jauge est pleine.
@@ -42,13 +44,11 @@ Le HUD reste en pixels CSS. La projection orthographique et la visée
 utilisent les mêmes dimensions du canevas, y compris après redimensionnement.
 La densité de pixels du rendu est plafonnée à 1,6 pour limiter la charge GPU.
 
-En solo, la corde pendulaire prend à l’accroche une longueur de repos de
-55 % de la distance, avec un minimum de 46 unités. Au-delà, un ressort amorti
-agit sur la composante radiale de la vitesse. La traction est plafonnée par
-le réglage du moteur et s’annule lorsque la corde est détendue. Le câble
-se courbe alors légèrement. La vitesse tangentielle reste soumise au mouvement
-habituel. Le vol, le refus des surfaces orange et le relâchement utilisent
-toujours le moteur commun. Le mode classique rétablit sa traction intégrale.
+La [corde à longueur variable](ROPE.md) conserve la distance d’accroche
+entre 32 et 380 unités. Une fois tendue, elle limite l’éloignement du
+joueur et permet de se balancer. Une obstruction provoque la rétraction.
+Les surfaces orange restent non agrippables. La traction classique reste
+accessible depuis le menu.
 
 ## Périmètre
 
@@ -72,7 +72,7 @@ suspend l’exercice. Le rendu reconstruit le portrait sur un maillage de
 Le tableau Float32 de `state()` contient la position et la vitesse (0–3),
 l’ancrage et l’état du grappin (4–6), les événements, sauts et appuis (7–9),
 le visage et ses paramètres de déformation (10–22), les effets (23–26),
-l’âge du dernier tir et le tick (27–28), le mou de la corde (29), le bouclier levé (30) et le délai de tir restant en pas (31). Chaque entrée de `shots()` contient
+l’âge du dernier tir et le tick (27–28), le mou de la corde (29), le bouclier levé (30), le délai de tir restant en pas (31), la longueur de corde (32) et la tension (33). Chaque entrée de `shots()` contient
 deux positions et un état. Les emplacements sont réutilisés sans allocation.
 
 ## Reproduire sous Linux
@@ -109,7 +109,7 @@ Le test timing.mjs rejoue les mêmes commandes horodatées à neuf fréquences
 simulées entre 30 et 240 Hz et vérifie la visée du format portrait à la 4K.
 Il mesure aussi six instances WASM isolées. Cette mesure exclut le rendu et
 les échanges réseau. Toute future intégration en ligne du mode pendulaire
-devra partager la loi de traction avec le serveur avant de pouvoir activer
+devra partager la contrainte et les commandes de longueur avec le serveur avant de pouvoir activer
 la prédiction de ce mouvement.
 
 ## Provenance
