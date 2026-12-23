@@ -1,5 +1,11 @@
 # Journal technique d’AlienGame
 
+## Web 013 · swing ascendant du Bubble Hammer
+
+- Préparation basse derrière Volt, passage devant le corps, contact en remontant puis fin de geste au-dessus de l’épaule. La traînée suit la trajectoire de la tête.
+- Le rendu vise le point de contact existant à 140 ms. Aucun changement de simulation, de puissance, de portée, de hitbox ou de délai.
+- Tests de la position de la tête pendant la remontée, en miroir et en diagonale.
+
 ## Web 012 · correctif Bubble Hammer
 
 - La Web 011 présentait la pose de frappe dès le clic et revenait presque au repos en trois pas. Désormais le geste s’étend sur 350 ms avec anticipation, balayage, contact et récupération, y compris dans le vide.

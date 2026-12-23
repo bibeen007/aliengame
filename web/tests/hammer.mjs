@@ -206,3 +206,21 @@ for (const a of [0, Math.PI, Math.PI/2, -Math.PI/2]) {
   }
 }
 console.log('OK: empty swings, ribbon, contact pose, recovery and rapid commands.');
+
+// The camera's Y axis points down. Compare in the aim frame so a mirrored
+// or diagonal strike must still lift through the exact gameplay contact.
+for (const a of [0, Math.PI, -0.6, Math.PI + 0.6, 0.5, Math.PI - 0.5]) {
+  const c = Math.cos(a), s = Math.sin(a);
+  const local = (ms) => {
+    const { x, y } = pose(ms, a, ms >= 140);
+    return { along: c * x + s * y, down: Math.sign(c) * (c * y - s * x) };
+  };
+  const start = local(50);
+  assert.ok(start.along < -48 && start.down > -10 && start.down < 0);
+  assert.ok(local(120).along > 35 && local(120).down > 0);
+  assert.ok(Math.abs(local(140).along - 64) < 1e-6 && Math.abs(local(140).down) < 1e-6);
+  for (let ms = 115; ms <= 175; ms += 5)
+    assert.ok(local(ms).down < local(ms - 5).down, 'upward through impact');
+  assert.ok(local(200).down < -50 && local(200).along < 0);
+}
+console.log('OK: low backswing, ascending contact and high finish on both sides.');

@@ -1,4 +1,4 @@
-# Bubblegum Punk · Web 012
+# Bubblegum Punk · Web 013
 
 ## Essayer le marteau
 
@@ -23,7 +23,7 @@ Les valeurs de départ sont dans [hammer.h](hammer.h). L’attaque valide l’en
 
 ### Déroulement d’un coup
 
-Le clic fixe la visée au premier pas accepté. Le poignet recule de 0 à 50 ms et le manche se courbe pendant le balayage de 50 à 130 ms. La tête passe par la direction visée entre 130 et 200 ms. Le premier pas physique de cette phase arrive à 140 ms, sept pas après le départ. À cet instant uniquement, la simulation teste la position courante, les obstacles, l’élan et la garde. Une garde levée par l’attaquant, une réinitialisation ou un changement d’arme avant le contact annule le coup sans rembourser le délai. La phase de retour dure de 200 à 350 ms. Le souffle et le ruban suivent chaque geste. L’écrasement, le son d’impact, l’onde et l’impulsion nécessitent un contact confirmé.
+Le clic fixe la visée au premier pas accepté. Le maillet s’arme bas derrière Volt en 50 ms. Le manche se courbe et paraît plus court lorsque la tête passe devant le corps. Le balayage ascendant atteint la portée de 64 unités sur la ligne de visée au septième pas, à 140 ms. La gomme se comprime en cas de contact et la tête poursuit sa course au-dessus de l’épaule jusqu’à 200 ms. Le ruban rose suit les 52 dernières millisecondes du geste. Le tracé est symétrique dans le repère de visée. Au pas de contact uniquement, la simulation teste la position courante, les obstacles, l’élan et la garde. Une garde levée par l’attaquant, une réinitialisation ou un changement d’arme avant le contact annule le coup sans rembourser le délai. La phase de retour dure de 200 à 350 ms. Le souffle et le ruban suivent chaque geste. L’écrasement, le son d’impact, l’onde et l’impulsion nécessitent un contact confirmé.
 
 La tête balaie un segment de 64 unités orienté par la visée. Le rayon offensif est de 18 unités. La cible conserve son demi-diamètre de 14 unités. On vérifie la visibilité de la tête et de la cible dans le terrain. Le bonus vaut 65 % de la vitesse d’approche projetée sur la visée, borné entre 0 et 14 unités par pas. Il s’ajoute à une impulsion de 38 dans le sens visé. Une frappe rasante sur une cible au sol ajoute une composante verticale ascendante de 11 multipliée par le carré de la composante horizontale de la visée. Elle permet de décoller malgré le frottement au sol. Elle disparaît en vol et en visée verticale.
 
