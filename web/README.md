@@ -1,4 +1,4 @@
-# AlienGame Web 008 · Alien Outpost
+# AlienGame Web 009 · Alien Outpost
 
 Ce prototype solo vient de la branche 005C au commit `0dd925ef`.
 Ouvrir la page à la racine du site ou **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
@@ -20,7 +20,7 @@ repoussent le grappin. Les crânes roses renvoient au départ.
 | Zoom à 100 % | 0 ou clic sur le pourcentage |
 | Traction classique | Décocher « Grappin pendulaire » dans Commandes ou Pause |
 | Grappin | Maintenir le clic droit ou H |
-| Bouclier directionnel | Maintenir E, touche modifiable dans Commandes |
+| Bouclier directionnel | Maintenir Maj gauche, touche modifiable dans Commandes |
 | Exercice de défense | T ou bouton Exercice |
 | Tir d’essai | Clic gauche |
 | Retour au départ | R |
@@ -31,7 +31,7 @@ Sur écran tactile, les flèches commandent le déplacement et le saut.
 Maintenir un doigt sur le décor déclenche le grappin. Un toucher bref tire.
 Les deux repères verts indiquent les sauts disponibles.
 
-Pour essayer le [bouclier directionnel](SHIELD.md), rester près du départ, viser à droite, maintenir E et appuyer sur T.
+Pour essayer le [bouclier directionnel](SHIELD.md), rester près du départ, viser à droite, maintenir Maj gauche et appuyer sur T. La protection dure au maximum 3 s, puis la recharge dure 10 s. Relâcher et appuyer à nouveau quand la jauge est pleine.
 
 ## Caméra et grappin
 

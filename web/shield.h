@@ -10,8 +10,10 @@ namespace Shield
 constexpr float Angle = 120.0f;
 constexpr float Radius = 40.0f;
 constexpr float CenterOffset = 0.0f;
-constexpr float GroundPenalty = 0.20f;
+constexpr float GroundPenalty = 0.50f;
 constexpr float EasePerTick = 0.5f;
+constexpr int ActiveMs = 3000, CooldownMs = 10000;
+constexpr int Ticks(int Ms) { return (Ms * SERVER_TICK_SPEED + 999) / 1000; }
 constexpr int AttackDelayMs = 150;
 constexpr int RaiseMs = 120, FadeMs = 80, ImpactMs = 140;
 constexpr float HalfAngle = Angle * 3.14159265f / 360.0f;
@@ -25,21 +27,45 @@ constexpr EResponse Response(EAttack Attack)
 		Attack == EAttack::PROJECTILE ? EResponse::ABSORB : EResponse::PASS;
 }
 
+enum class EPhase { READY, ACTIVE, COOLDOWN };
+
 struct CGuard
 {
-	bool m_Active = false;
-	int m_AttackTick = 0;
+	EPhase m_Phase = EPhase::READY;
+	int m_Remaining = 0;
+	int m_AttackLock = 0;
+	bool m_Held = false;
 	vec2 m_Aim = vec2(1, 0);
 
-	void Update(int Tick, bool Held, vec2 Aim)
+	bool Active() const { return m_Phase == EPhase::ACTIVE; }
+	bool CanAttack() const { return !Active() && !m_AttackLock; }
+
+	void Lower()
 	{
-		if(m_Active && !Held)
-			m_AttackTick = Tick + (AttackDelayMs * SERVER_TICK_SPEED + 999) / 1000;
-		m_Active = Held;
-		m_Aim = Aim;
+		if(!Active()) return;
+		m_Phase = EPhase::COOLDOWN;
+		m_Remaining = Ticks(CooldownMs);
+		m_AttackLock = Ticks(AttackDelayMs);
 	}
 
-	bool CanAttack(int Tick) const { return !m_Active && Tick >= m_AttackTick; }
+	// Exactly one update per simulation step, including while input is locked.
+	void Update(bool Held, vec2 Aim)
+	{
+		const bool Pressed = Held && !m_Held;
+		m_Held = Held;
+		m_Aim = Aim;
+		if(m_AttackLock) --m_AttackLock;
+		if(m_Remaining) --m_Remaining;
+		if(Active() && (!Held || !m_Remaining))
+			Lower();
+		if(m_Phase == EPhase::COOLDOWN && !m_Remaining)
+			m_Phase = EPhase::READY;
+		if(m_Phase == EPhase::READY && Pressed)
+		{
+			m_Phase = EPhase::ACTIVE;
+			m_Remaining = Ticks(ActiveMs);
+		}
+	}
 };
 
 // First entry only. An outgoing shot cannot be caught at the far side.
@@ -67,7 +93,7 @@ struct CContact
 	{
 		if(Response(Attack) == EResponse::PASS)
 			return;
-		if(Guard.m_Active)
+		if(Guard.Active())
 		{
 			const vec2 Offset = Guard.m_Aim * CenterOffset;
 			const float T = Entry(From - Offset, To - Offset, Radius);

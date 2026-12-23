@@ -1,5 +1,12 @@
 # Journal technique d’AlienGame
 
+## Web 009 · mission 006B
+
+- [Bouclier](../../web/SHIELD.md) sur Maj gauche par défaut, modifiable dans Commandes. Q reste affectée au déplacement.
+- Limite de 3 s puis 10 s de recharge complète, y compris après usage bref. Aucun redémarrage automatique si la touche reste enfoncée.
+- Vitesse de course contrôlée réduite de 50 % pendant la défense. Le délai de reprise du tir reste de 8 pas.
+- Jauge et décompte dans le HUD. Tests des transitions, des réinitialisations et des tentatives répétées à différentes fréquences.
+
 ## Web 008 · mission 006, bouclier directionnel
 
 - [Bouclier orientable](../../web/SHIELD.md) sur 120°, maintien de E configurable et bouton tactile. L’activation libère le grappin et interdit les attaques.

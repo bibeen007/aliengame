@@ -8,6 +8,14 @@ const data = { wasm: read('engine.wasm'), map: { collision: read('collision.bin'
 const { engine: e, state: s, shots, defense: d } = await initEngine(data);
 const step = ({ move = 0, jump = 0, hook = 0, x = 1000, y = 0, fire = 0, guard = 1 } = {}) =>
   e.step(move, jump, hook, x, y, fire, guard);
+function fresh() {
+  e.drill(0);
+  e.reset();
+  for (let i=0; i<=500; i++) step({guard:0});
+  e.reset();
+  assert.equal(d[20],0);
+}
+assert.deepEqual([...d.slice(22)], [150,500]);
 assert.equal(d[0], 40);
 assert.equal(d[3], 150);
 assert.equal(d[7], 20);
@@ -18,7 +26,7 @@ for (const [x, y, expected] of [
   [0, 1000, -1],
   [-1000, 0, -1],
 ]) {
-  e.reset();
+  fresh();
   e.drill(1);
   for (let i = 1; i <= 78; i++) {
     step({ x, y, hook: 1, fire: 1 });
@@ -45,27 +53,29 @@ for (const [x, y, expected] of [
   }
 }
 
-// A last-tick turn counts. No activation window, ammo or durability.
-e.reset();
+// A last-tick turn counts. Impacts do not consume shield time.
+fresh();
 e.drill(1);
 for (let i = 0; i < 5; i++) step({ x: -1000 });
 step();
 assert.equal(d[14], 1);
-for (let i = 0; i < 1600; i++) {
+for (let i = 0; i < 144; i++) {
   step();
   assert.ok(d[14] > 0 && s[30]);
 }
 e.drill(0);
-e.reset();
+fresh();
 for (let i = 0; i < 5; i++) step({ guard: 0, move: -1 });
 assert.equal(s[2], -10);
 step({ move: -1 });
 assert.equal(s[2], -10);
-for (let i = 0; i < 5; i++) step({ move: -1 });
-assert.equal(s[2], -8);
+for (let i = 0; i < 10; i++) step({ move: -1 });
+assert.equal(s[2], -5);
+step({move:-1,guard:0});
+assert.equal(s[2],-7);
 
 const other = await initEngine(data);
-e.reset();
+fresh();
 for (let i = 0; i < 8; i++) {
   for (const sim of [e, other.engine]) sim.step(0, 0, 1, -707, -707, 0, 0);
 }
@@ -81,7 +91,7 @@ assert.equal(s[6], 0);
 step({ guard: 0, hook: 1 });
 assert.notEqual(s[6], 0, 'hook independent from attack delay');
 
-e.reset();
+fresh();
 other.engine.reset();
 for (let i = 0; i < 18; i++) {
   const jump = +(i === 0 || i === 10);
@@ -90,7 +100,7 @@ for (let i = 0; i < 18; i++) {
   assert.deepEqual([...s.slice(0, 10)], [...other.state.slice(0, 10)], 'airborne momentum');
   if (i === 10) assert.ok(s[7] & 2);
 }
-e.reset();
+fresh();
 step({ jump: 1, hook: 1, fire: 1 });
 assert.ok(s[7] & 1);
 for (let i = 0; i < 8; i++) {
@@ -100,21 +110,46 @@ for (let i = 0; i < 8; i++) {
 }
 step({ guard: 0, fire: 1 });
 assert.equal(s[27], 0);
-for (let i = 0; i < 40; i++) {
-  step({ guard: i % 2, fire: 1, hook: 1 });
-  assert.equal(s[27], i + 1, 'alternating defense cannot bypass the lock');
+// Exact boundaries, including a held button and repeated respawns.
+fresh();
+for(let i=0;i<150;i++){
+  step({hook:1,fire:1});
+  assert.deepEqual([...d.slice(20,22)],[1,150-i]);
+  assert.equal(s[6],0);
 }
+for(let i=0;i<500;i++){
+  step({fire:1});
+  assert.deepEqual([...d.slice(20,22)],[2,500-i]);
+  if(i===8) assert.equal(s[27],0);
+}
+for(let i=0;i<60;i++){step();assert.equal(d[20],0);}
+step({guard:0});step();
+assert.equal(s[30],1);
+step({guard:0});
+assert.deepEqual([...d.slice(20,22)],[2,500]);
+for(let i=1;i<500;i++){
+  if(i===123 || i===321) e.reset();
+  step({guard:i%2});
+  assert.deepEqual([...d.slice(20,22)],[2,500-i]);
+}
+step();assert.equal(d[20],0);
+step({guard:0});step();assert.equal(d[20],1);
+e.reset();assert.deepEqual([...d.slice(20,22)],[2,500]);
+e.reset();assert.equal(s[31],8);
+for(let i=1;i<500;i++)step({guard:0});
+step();assert.equal(d[20],1,'fresh press on first available tick');
+
 function replay(hz) {
-  e.reset();
+  fresh();
   e.drill(1);
   const samples = [];
   const c = fixedClock((time) => {
-    step({ x: time < 2000 ? 1000 : -1000, guard: +(time < 3200), fire: 1 });
+    step({ x: time < 2000 ? 1000 : -1000, guard: +(time < 13300 || time >= 13600), fire: 1 });
     samples.push([...s, ...d, ...shots]);
   });
   c.reset(0);
-  for (let i = 1; i <= hz * 4; i++) c.sample((i * 1000) / hz);
-  assert.equal(samples.length, 200);
+  for (let i = 1; i <= hz * 14; i++) c.sample((i * 1000) / hz);
+  assert.equal(samples.length, 700);
   return samples;
 }
 const expected = replay(60);

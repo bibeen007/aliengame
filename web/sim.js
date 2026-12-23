@@ -22,7 +22,7 @@ export async function initEngine(data) {
   return {
     engine,
     state: new Float32Array(memory.buffer, engine.state(), 32),
-    defense: new Float32Array(memory.buffer, engine.defense(), 20),
+    defense: new Float32Array(memory.buffer, engine.defense(), 24),
     shots: new Float32Array(memory.buffer, engine.shots(), 100),
   };
 }

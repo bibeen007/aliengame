@@ -26,12 +26,14 @@ let mouseX = 0,
   touchTime = 0;
 // Q is already left on AZERTY. Offer only bindings that have no other action.
 const binding = $('guardKey');
+binding.add(new Option('Maj gauche', 'ShiftLeft'));
 for (const letter of 'EBCGIJKNOPSUVXYZ') {
   binding.add(new Option(letter, 'Key' + letter));
 }
-const preference = 'aliengame.shield.key';
+const preference = 'aliengame.shield.key.v2';
 try {
-  const saved = localStorage.getItem(preference);
+  const previous = localStorage.getItem('aliengame.shield.key');
+  const saved = localStorage.getItem(preference) ?? (previous === 'KeyE' ? null : previous);
   if (Array.from(binding.options).some((o) => o.value === saved)) binding.value = saved;
 } catch {
   /* Storage may be blocked. */
@@ -57,16 +59,27 @@ function toggleDrill() {
   $('practice').blur();
 }
 $('practice').onclick = toggleDrill;
+const phases = ['ready', 'active', 'cooldown'];
 function guardHud(s) {
-  const prompt = coarse ? 'Bouclier' : binding.selectedOptions[0].text + ' · Bouclier';
-  const label = s[30] ? 'Bouclier levé' : s[31] ? 'Arme en attente' : prompt;
-  if ($('guardLabel').textContent !== label) {
-    $('guardLabel').textContent = label;
-    $('guardStatus').classList.toggle('raised', !!s[30]);
-    $('guardStatus').classList.toggle('recover', !!s[31] && !s[30]);
-  }
-  if (!drill) return;
   const d = sim.defense;
+  const status = $('guardStatus');
+  const phase = phases[d[20]];
+  const ticks = d[21];
+  const left = ticks * d[7];
+  const fraction = phase === 'active' ? ticks / d[22] : 1 - ticks / d[23];
+  const key = coarse ? 'Maintenir' : binding.selectedOptions[0].text;
+  const label = phase === 'active' ? 'Actif' : phase === 'cooldown' ? 'Recharge' : 'Bouclier';
+  const seconds = (Math.ceil(left / 100) / 10).toFixed(1).replace('.', ',') + ' s';
+  const value = phase === 'ready' ? key : seconds;
+  if (status.dataset.phase !== phase) {
+    status.classList.toggle('charged', status.dataset.phase === 'cooldown' && phase === 'ready');
+    status.dataset.phase = phase;
+    $('guardLabel').textContent = label;
+  }
+  if ($('guardValue').textContent !== value) $('guardValue').textContent = value;
+  status.classList.toggle('warning', phase === 'active' && ticks <= d[22] / 5);
+  $('guardFill').style.transform = 'scaleX(' + fraction + ')';
+  if (!drill) return;
   const recent = d[14] && s[28] - d[17] < 44;
   const message = recent
     ? { 1: 'Tir bloqué', 2: 'Grappin repoussé', '-1': 'Tir reçu', '-2': 'Accroché !' }[d[14]]
@@ -107,6 +120,7 @@ function reset() {
   clear();
   sim.engine.reset();
   old.set(sim.state);
+  guardHud(sim.state);
   view.reset();
   clock.reset(performance.now());
 }
@@ -213,6 +227,8 @@ document.querySelector('main').addEventListener(
 );
 function press(key) {
   sync();
+  // Do not buffer a press from the last fraction of a cooldown tick.
+  if ((key === binding.value || key === 'Shield') && sim.defense[20] === 2) return;
   keys.add(key);
   taps.add(key);
 }

@@ -27,7 +27,7 @@ with sync_playwright() as pw:
         assert not page.is_visible("#problem")
         page.click("#help")
         assert page.is_visible("#controls")
-        assert page.input_value("#guardKey") == "KeyE"
+        assert page.input_value("#guardKey") == "ShiftLeft"
         if not touch:
             page.select_option("#guardKey", "KeyC")
         page.click("#closePanel")
@@ -68,13 +68,13 @@ with sync_playwright() as pw:
             assert page.input_value("#guardKey") == "KeyC"
             page.mouse.move(975,260)
             page.keyboard.down("c")
-            page.wait_for_selector("#guardStatus.raised")
+            page.wait_for_selector("#guardStatus[data-phase=active]")
             page.keyboard.press("t")
             page.wait_for_function("document.querySelector('#hint').textContent === 'Tir bloqué'")
             page.wait_for_function("document.querySelector('#hint').textContent === 'Grappin repoussé'")
             page.keyboard.press("t")
             page.keyboard.up("c")
-            page.wait_for_selector("#guardStatus:not(.raised):not(.recover)")
+            page.wait_for_selector("#guardStatus[data-phase=cooldown]")
             page.mouse.move(340,60)
             page.mouse.wheel(0,-120)
             page.wait_for_function("document.querySelector('#zoom').textContent === '120 %'")

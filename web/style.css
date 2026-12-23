@@ -631,14 +631,47 @@ pre {
   left: 3vw;
   top: calc(4vh + 90px);
 }
-#guardStatus.raised,
+#guardStatus[data-phase='active'],
 #practice[aria-pressed='true'],
 #touch [data-key='Shield']:active {
   background: #083b50ed;
   color: #8dfbff;
 }
-#guardStatus.recover {
-  color: #ffcb73;
+#guardStatus {
+  display: grid;
+  grid-template-columns: 19px 1fr auto;
+  width: 192px;
+  gap: 5px 7px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  --field: #72faff;
+}
+#guardValue { color: var(--field); }
+.guardTrack {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #ffffff29;
+}
+#guardFill {
+  display: block;
+  height: 100%;
+  background: var(--field);
+  transform-origin: left;
+}
+#guardStatus[data-phase='cooldown'] { --field: #c1bdd2; }
+#guardStatus[data-phase='cooldown'] svg { color: #928ca7; }
+#guardStatus.warning { --field: #ffca70; }
+#guardStatus.charged { animation: charged .42s ease-out; }
+@keyframes charged {
+  from { box-shadow: 0 0 12px #72faffaa; background: #105361; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #guardStatus.charged { animation: none; }
+}
+@media (max-height: 480px), (max-width: 480px) {
+  #guardStatus { font-size: 12px; width: 164px; padding: 5px 8px; }
 }
 #practice {
   right: 3vw;

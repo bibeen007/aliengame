@@ -7,7 +7,7 @@ using namespace Shield;
 int main()
 {
 	CGuard Front;
-	Front.Update(1, true, vec2(1, 0));
+	Front.Update(true, vec2(1, 0));
 	// A high shot misses the guard's body, but intersects its rim first.
 	// If the guard lowers the shield, the teammate behind it takes the contact.
 	for(int Reverse = 0; Reverse < 2; ++Reverse)

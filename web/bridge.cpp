@@ -94,7 +94,7 @@ bool Grounded()
 }
 
 Shield::CGuard Guard;
-float Defense[20] = {Shield::Radius, Shield::CenterOffset, Shield::HalfAngle,
+float Defense[24] = {Shield::Radius, Shield::CenterOffset, Shield::HalfAngle,
 	Shield::AttackDelayMs, Shield::RaiseMs, Shield::FadeMs, Shield::ImpactMs, 1000.0f / SERVER_TICK_SPEED};
 
 // An optional fixed launcher exercises the same contacts without a network peer.
@@ -225,11 +225,15 @@ void AdvanceShots(vec2 Previous)
 
 void Snapshot(CVoltPose Pose)
 {
-	if(Guard.m_Active)
+	if(Guard.Active())
 	{
 		Pose.m_Face = CVoltPose::FOCUS;
 		Pose.m_Gum = 0;
 	}
+	Defense[20] = float(Guard.m_Phase);
+	Defense[21] = float(Guard.m_Remaining);
+	Defense[22] = Shield::Ticks(Shield::ActiveMs);
+	Defense[23] = Shield::Ticks(Shield::CooldownMs);
 	Defense[18] = Guard.m_Aim.x;
 	Defense[19] = Guard.m_Aim.y;
 	Defense[8] = float(Drill);
@@ -247,7 +251,7 @@ void Snapshot(CVoltPose Pose)
 		Pose.m_Kick, Pose.m_Recoil, Pose.m_Dust, Pose.m_Trail, Pose.m_Ring, Pose.m_Stars,
 		float(Tick-LastShot), float(Tick),
 		maximum(0.0f, RestLength - distance(Player.m_HookPos, Player.m_Pos)),
-		float(Guard.m_Active), float(maximum(0, Guard.m_AttackTick - Tick))
+		float(Guard.Active()), float(Guard.m_AttackLock)
 	};
 	static_assert(sizeof(Values) <= sizeof(State), "State buffer");
 	memcpy(State, Values, sizeof(Values));
@@ -276,7 +280,8 @@ API(pendulum) void pendulum(int Enabled)
 API(reset) void reset()
 {
 	Player.Reset();
-	Guard = Shield::CGuard();
+	// Practice resets and respawns never refund a use or clear its timers.
+	Guard.Lower();
 	ClearDrill();
 	RestLength = 0;
 	Player.m_Input = {};
@@ -327,16 +332,16 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 	const vec2 Before = Player.m_Vel;
 	const vec2 Previous = Player.m_Pos;
 	Tick++;
-	const bool WasRaised = Guard.m_Active;
-	Guard.Update(Tick, Defend != 0, Aim);
-	Input.m_Hook = Hook && !Guard.m_Active;
-	const bool Firing = Fire && Guard.CanAttack(Tick) && Tick-LastShot >= 125*50/1000;
+	const bool WasRaised = Guard.Active();
+	Guard.Update(Defend != 0, Aim);
+	Input.m_Hook = Hook && !Guard.Active();
+	const bool Firing = Fire && Guard.CanAttack() && Tick-LastShot >= 125*50/1000;
 	const auto Drag = World.m_Tuning.m_HookDragAccel;
 	if(Pendulum)
 		World.m_Tuning.m_HookDragAccel = 0;
 	// Restrict only the motor. SaturatedAdd leaves excess speed untouched.
 	const auto Normal = World.m_Tuning.m_GroundControlSpeed;
-	if(Guard.m_Active)
+	if(Guard.Active())
 	{
 		const float Limit = float(Normal) * (1 - Shield::GroundPenalty);
 		World.m_Tuning.m_GroundControlSpeed = Limit;
