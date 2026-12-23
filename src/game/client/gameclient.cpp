@@ -1104,6 +1104,10 @@ void CGameClient::ProcessEvents()
 		return;
 
 	int SnapType = IClient::SNAP_CURRENT;
+	// The server queues an explosion immediately before its damage events.
+	// Damage carries no weapon id. Only correlate a matching source in this snapshot.
+	vec2 BlastPos(0, 0);
+	bool HaveBlast = false;
 	int Num = Client()->SnapNumItems(SnapType);
 	for(int Index = 0; Index < Num; Index++)
 	{
@@ -1113,13 +1117,20 @@ void CGameClient::ProcessEvents()
 		if(Item.m_Type == NETEVENTTYPE_DAMAGE)
 		{
 			CNetEvent_Damage *ev = (CNetEvent_Damage *)pData;
-			gs_Players.OnDamage(ev->m_ClientID);
+			const vec2 ToBlast = BlastPos-vec2(ev->m_X, ev->m_Y);
+			const float Source = ev->m_Angle/256.0f;
+			const float Distance = length(ToBlast);
+			const bool Blast = HaveBlast && Distance <= g_pData->m_Explosion.m_Radius &&
+				(Distance < 3 || dot(ToBlast, direction(Source)) > Distance*0.995f);
+			gs_Players.OnDamage(ev->m_ClientID, ev->m_HealthAmount+ev->m_ArmorAmount, Source, Blast);
 			m_pEffects->DamageIndicator(vec2(ev->m_X, ev->m_Y), ev->m_HealthAmount + ev->m_ArmorAmount, ev->m_Angle / 256.0f, ev->m_ClientID);
 		}
 		else if(Item.m_Type == NETEVENTTYPE_EXPLOSION)
 		{
 			CNetEvent_Explosion *ev = (CNetEvent_Explosion *)pData;
-			m_pEffects->Explosion(vec2(ev->m_X, ev->m_Y));
+			HaveBlast = true;
+			BlastPos = vec2(ev->m_X, ev->m_Y);
+			m_pEffects->Explosion(BlastPos);
 		}
 		else if(Item.m_Type == NETEVENTTYPE_HAMMERHIT)
 		{

@@ -13,6 +13,7 @@
 #include <game/client/components/damageind.h>
 #include <game/client/components/sounds.h>
 #include <game/client/gameclient.h>
+#include <game/client/volt.h>
 
 #include "effects.h"
 
@@ -333,4 +334,52 @@ void CEffects::OnRender()
 
 	if(m_Add50hz)
 		m_pClient->m_pFlow->Update();
+}
+
+// Bounded, client-only emissions. The motion clock gates each burst.
+void CEffects::Cartoon(vec2 Pos, vec2 Vel, vec2 Anchor, const CVoltPose &Pose)
+{
+	CParticle Part;
+	Part.SetDefault();
+	Part.m_EndSize = 0;
+	Part.m_Friction = 0.92f;
+	Part.m_FlowAffected = 0;
+	if(Pose.m_Dust > 0)
+	{
+		Part.m_Spr = SPRITE_PART_SMOKE;
+		Part.m_StartSize = 9+13*Pose.m_Dust;
+		Part.m_LifeSpan = 0.19f;
+		Part.m_Color = vec4(0.91f, 0.84f, 1, 0.52f);
+		for(int Side = -1; Side <= 1; Side += 2)
+		{
+			Part.m_Pos = Pos+vec2(Side*9, 12);
+			Part.m_Vel = vec2(Side*65*Pose.m_Dust-Vel.x*4, -44);
+			m_pClient->m_pParticles->Add(CParticles::GROUP_PROJECTILE_TRAIL, &Part);
+		}
+	}
+	if(Pose.m_Trail > 0)
+	{
+		Part.m_Spr = SPRITE_PART_SLICE;
+		Part.m_StartSize = 18+17*Pose.m_Trail;
+		Part.m_LifeSpan = 0.11f;
+		Part.m_Color = vec4(1, 1, 1, 0.50f*Pose.m_Trail);
+		Part.m_Pos = Pos-normalize(Vel)*28.0f;
+		Part.m_Vel = Vel*9.0f;
+		Part.m_Rot = angle(Vel);
+		m_pClient->m_pParticles->Add(CParticles::GROUP_PROJECTILE_TRAIL, &Part);
+	}
+	if(Pose.m_Attach)
+	{
+		Part.m_Spr = SPRITE_PART_EMBER;
+		Part.m_StartSize = 11;
+		Part.m_LifeSpan = 0.16f;
+		Part.m_Color = vec4(0.5f, 1, 1, 0.85f);
+		for(int Side = -1; Side <= 1; Side += 2)
+		{
+			Part.m_Pos = Anchor;
+			Part.m_Rot = Side*0.65f;
+			Part.m_Vel = vec2(Side*91, -62);
+			m_pClient->m_pParticles->Add(CParticles::GROUP_PROJECTILE_TRAIL, &Part);
+		}
+	}
 }

@@ -75,6 +75,67 @@ void CRenderTools::RenderCursor(float CenterX, float CenterY, float Size)
 	Graphics()->WrapNormal();
 }
 
+// Use the painted keys directly. Local controls are in the 256 px portrait's
+// normalized coordinates, before facing, elastic strain and bone rotation.
+static void DrawVolt(IGraphics *pGraphics, const CVoltPose &Pose, vec2 Center, vec2 Dir, float Size, float Angle, bool Reduced)
+{
+	const float u = (Pose.m_Face % 4)*0.25f;
+	const float v = (Pose.m_Face / 4)*0.25f;
+	const float Facing = Dir.x < 0 ? -1.0f : 1.0f;
+	if(Reduced)
+	{
+		IGraphics::CQuadItem Quad(Center.x, Center.y, Size, Size);
+		pGraphics->QuadsSetRotation(Angle);
+		pGraphics->QuadsSetSubset(Facing < 0 ? u+0.25f : u, v, Facing < 0 ? u : u+0.25f, v+0.25f);
+		pGraphics->QuadsDraw(&Quad, 1);
+		return;
+	}
+
+	const float c = cosf(Angle)*Size, s = sinf(Angle)*Size;
+	// Two rolling rows share vertices. All patches stay in one texture batch.
+	const int N = 12;
+	vec2 aRows[2][N+1];
+	for(int j = 0; j <= N; ++j)
+	{
+		const float y = j/(float)N;
+		const float Top = maximum(0.0f, 1-3*y);
+		const float Eyes = maximum(0.0f, 1-4*fabsf(y-0.5f));
+		const float Lids = clamp((0.34f-fabsf(y-0.5f))*6, 0.0f, 1.0f);
+		const float Brow = maximum(0.0f, 1-7*fabsf(y-0.32f));
+		const float Mouth = maximum(0.0f, 1-5*fabsf(y-0.76f));
+		vec2 *pRow = aRows[j%2];
+		for(int i = 0; i <= N; ++i)
+		{
+			const float x = i/(float)N;
+			const float Front = clamp((x-0.27f)*7, 0.0f, 1.0f);
+			const float Pupil = Eyes*maximum(0.0f, 1-6*minimum(fabsf(x-0.63f), fabsf(x-0.86f)));
+			const float Gum = Pose.m_Gum*clamp((x-0.55f)*3, 0.0f, 1.0f)*Mouth;
+			float dx = x-0.5f + 0.024f*Pupil*(fabsf(Dir.x)-1)+0.073f*Gum;
+			float dy = y-0.5f + 0.031f*Pupil*Dir.y;
+			dy -= Front*(Lids*(y-0.5f)*Pose.m_Blink*0.83f + Brow*Pose.m_Brow*0.028f);
+			dy += Front*Mouth*Pose.m_Jaw*0.064f + Gum*(y-0.74f)*0.52f;
+			dx = dx*Facing + Pose.m_Follow*Top*0.48f;
+			const float X = Pose.Width()*dx + Pose.m_Shear*dy;
+			const float Y = Pose.Height()*dy + Pose.m_Shear*dx;
+			pRow[i] = Center + vec2(c*X-s*Y, s*X+c*Y);
+		}
+		if(!j)
+			continue;
+		const vec2 *pLast = aRows[(j-1)%2];
+		const float v0 = v+(j-1)*(0.25f/N), v1 = v+j*(0.25f/N);
+		for(int i = 0; i < N; ++i)
+		{
+			const int l = Facing < 0 ? i+1 : i;
+			const int r = Facing < 0 ? i : i+1;
+			const float u0 = u+l*(0.25f/N), u1 = u+r*(0.25f/N);
+			pGraphics->QuadsSetSubsetFree(u0,v0, u1,v0, u0,v1, u1,v1);
+			IGraphics::CFreeformItem Cell(pLast[l].x, pLast[l].y, pLast[r].x, pLast[r].y,
+				pRow[l].x, pRow[l].y, pRow[r].x, pRow[r].y);
+			pGraphics->QuadsDrawFreeform(&Cell, 1);
+		}
+	}
+}
+
 void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int Emote, vec2 Dir, vec2 Pos)
 {
 	vec2 Direction = Dir;
@@ -82,6 +143,8 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 	bool IsBot = pInfo->m_BotTexture.IsValid();
 	const int Flip = pInfo->m_Alien && Dir.x < 0.0f ? SPRITE_FLAG_FLIP_X : 0;
 
+	const CVoltPose &Pose = pInfo->m_VoltPose;
+	const float BodyAngle = pAnim->GetBody()->m_Angle*pi*2+Pose.m_Tilt;
 	// first pass we draw the outline
 	// second pass we draw the filling
 	for(int p = 0; p < 2; p++)
@@ -97,28 +160,22 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 				// The painted silhouette already includes its ink pass and facial features.
 				if(!OutLine)
 				{
-					const CVoltPose &Pose = pInfo->m_VoltPose;
-					const float u = (Pose.m_Face % 4)*0.25f;
-					const float v = (Pose.m_Face / 4)*0.25f;
-					const float Facing = Flip ? -1.0f : 1.0f;
-					const float Tilt = m_pConfig->m_ClReduceCartoon ? 0.0f : Pose.m_Tilt+Direction.y*Facing*0.11f;
+					const float Look = m_pConfig->m_ClReduceCartoon ? 0.0f : Direction.y*(Flip ? -0.09f : 0.09f);
 					vec2 Pivot(pAnim->GetBody()->m_X, pAnim->GetBody()->m_Y-4.0f);
 					vec2 Center = Position + (Pivot-Direction*(1.35f*Pose.m_Kick))*AnimScale;
 					const float Size = BaseSize*0.75f;
-					IGraphics::CQuadItem Portrait(Center.x, Center.y, Size*(1-Pose.m_Stretch), Size*(1+Pose.m_Stretch));
 					Graphics()->TextureSet(pInfo->m_VoltTexture);
 					Graphics()->QuadsBegin();
-					Graphics()->QuadsSetRotation(pAnim->GetBody()->m_Angle*pi*2+Tilt);
 					Graphics()->SetColor(1, 1, 1, pInfo->m_aColors[SKINPART_BODY].a);
-					Graphics()->QuadsSetSubset(Flip ? u+0.25f : u, v, Flip ? u : u+0.25f, v+0.25f);
-					Graphics()->QuadsDraw(&Portrait, 1);
+					DrawVolt(Graphics(), Pose, Center, Direction, Size, BodyAngle+Look, m_pConfig->m_ClReduceCartoon != 0);
 					Graphics()->QuadsEnd();
 				}
 			}
 			else if(f == 1)
 			{
 				vec2 BodyPos = Position + vec2(pAnim->GetBody()->m_X, pAnim->GetBody()->m_Y)*AnimScale;
-				IGraphics::CQuadItem BodyItem(BodyPos.x, BodyPos.y, BaseSize, BaseSize);
+				BodyPos -= Direction*(Pose.m_Kick*AnimScale);
+				IGraphics::CQuadItem BodyItem(BodyPos.x, BodyPos.y, BaseSize*Pose.Width(), BaseSize*Pose.Height());
 				IGraphics::CQuadItem BotItem(BodyPos.x+(2.f/3.f)*AnimScale, BodyPos.y+(-16+2.f/3.f)*AnimScale, BaseSize, BaseSize); // x+0.66, y+0.66 to correct some rendering bug
 				IGraphics::CQuadItem Item;
 
@@ -155,7 +212,7 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 				{
 					Graphics()->TextureSet(pInfo->m_aTextures[SKINPART_DECORATION]);
 					Graphics()->QuadsBegin();
-					Graphics()->QuadsSetRotation(pAnim->GetBody()->m_Angle*pi*2);
+					Graphics()->QuadsSetRotation(BodyAngle+Pose.m_Follow*0.55f);
 					Graphics()->SetColor(pInfo->m_aColors[SKINPART_DECORATION].r, pInfo->m_aColors[SKINPART_DECORATION].g, pInfo->m_aColors[SKINPART_DECORATION].b, pInfo->m_aColors[SKINPART_DECORATION].a);
 					SelectSprite(OutLine?SPRITE_TEE_DECORATION_OUTLINE:SPRITE_TEE_DECORATION, 0, 0, 0);
 					Item = BodyItem;
@@ -166,7 +223,7 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 				// draw body (behind marking)
 				Graphics()->TextureSet(pInfo->m_aTextures[SKINPART_BODY]);
 				Graphics()->QuadsBegin();
-				Graphics()->QuadsSetRotation(pAnim->GetBody()->m_Angle*pi*2);
+				Graphics()->QuadsSetRotation(BodyAngle);
 				if(OutLine)
 				{
 					Graphics()->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
@@ -186,7 +243,7 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 				{
 					Graphics()->TextureSet(pInfo->m_aTextures[SKINPART_MARKING]);
 					Graphics()->QuadsBegin();
-					Graphics()->QuadsSetRotation(pAnim->GetBody()->m_Angle*pi*2);
+					Graphics()->QuadsSetRotation(BodyAngle);
 					Graphics()->SetColor(pInfo->m_aColors[SKINPART_MARKING].r*pInfo->m_aColors[SKINPART_MARKING].a, pInfo->m_aColors[SKINPART_MARKING].g*pInfo->m_aColors[SKINPART_MARKING].a,
 						pInfo->m_aColors[SKINPART_MARKING].b*pInfo->m_aColors[SKINPART_MARKING].a, pInfo->m_aColors[SKINPART_MARKING].a);
 					SelectSprite(SPRITE_TEE_MARKING, 0, 0, 0);
@@ -200,7 +257,7 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 				{
 					Graphics()->TextureSet(pInfo->m_aTextures[SKINPART_BODY]);
 					Graphics()->QuadsBegin();
-					Graphics()->QuadsSetRotation(pAnim->GetBody()->m_Angle*pi*2);
+					Graphics()->QuadsSetRotation(BodyAngle);
 					Graphics()->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
 					for(int t = 0; t < 2; t++)
 					{
@@ -214,7 +271,7 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 				// draw eyes
 				Graphics()->TextureSet(pInfo->m_aTextures[SKINPART_EYES]);
 				Graphics()->QuadsBegin();
-				Graphics()->QuadsSetRotation(pAnim->GetBody()->m_Angle*pi*2);
+				Graphics()->QuadsSetRotation(BodyAngle);
 				if(IsBot)
 				{
 					Graphics()->SetColor(pInfo->m_BotColor.r, pInfo->m_BotColor.g, pInfo->m_BotColor.b, pInfo->m_BotColor.a);
@@ -224,6 +281,15 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 					Graphics()->SetColor(pInfo->m_aColors[SKINPART_EYES].r, pInfo->m_aColors[SKINPART_EYES].g, pInfo->m_aColors[SKINPART_EYES].b, pInfo->m_aColors[SKINPART_EYES].a);
 				if(p == 1)
 				{
+					if(pInfo->m_Alien && Emote == EMOTE_NORMAL)
+					{
+						if(Pose.m_Face == CVoltPose::PANIC || Pose.m_Face == CVoltPose::IMPACT || Pose.m_Face == CVoltPose::FALL)
+							Emote = EMOTE_SURPRISE;
+						else if(Pose.m_Face == CVoltPose::ATTACK)
+							Emote = EMOTE_ANGRY;
+						else if(Pose.m_Face == CVoltPose::WIN || Pose.m_Face == CVoltPose::SPEED)
+							Emote = EMOTE_HAPPY;
+					}
 					switch (Emote)
 					{
 						case EMOTE_PAIN:
@@ -245,6 +311,7 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 
 					float EyeScale = BaseSize*(pInfo->m_Alien ? 0.54f : 0.60f);
 					float h = Emote == EMOTE_BLINK ? BaseSize*0.15f/2.0f : EyeScale/2.0f;
+					h *= 1-0.78f*Pose.m_Blink;
 					// Keep the eyes below the goggles and dome as the aim changes.
 					vec2 Offset = pInfo->m_Alien ?
 						vec2(Direction.x*0.065f, -0.018f+Direction.y*0.042f)*BaseSize :
@@ -259,7 +326,7 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 				{
 					Graphics()->TextureSet(pInfo->m_HatTexture);
 					Graphics()->QuadsBegin();
-					Graphics()->QuadsSetRotation(pAnim->GetBody()->m_Angle*pi * 2);
+					Graphics()->QuadsSetRotation(BodyAngle);
 					Graphics()->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
 					int Flag = Direction.x < 0.0f ? SPRITE_FLAG_FLIP_X : 0;
 					switch(pInfo->m_HatSpriteIndex)
@@ -293,7 +360,8 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 			const float w = pInfo->m_VoltTexture.IsValid() ? FootSize*0.82f : FootSize;
 			const float SoleOffset = (FootSize-w)*35.0f/128.0f;
 
-			Graphics()->QuadsSetRotation(pFoot->m_Angle*pi*2);
+			const float Side = f ? 1.0f : -1.0f;
+			Graphics()->QuadsSetRotation(pFoot->m_Angle*pi*2+Side*Pose.m_Boot);
 
 			if(OutLine)
 			{
@@ -310,7 +378,7 @@ void CRenderTools::RenderTee(CAnimState *pAnim, const CTeeRenderInfo *pInfo, int
 				SelectSprite(SPRITE_TEE_FOOT, Flip);
 			}
 
-			IGraphics::CQuadItem QuadItem(Position.x+pFoot->m_X*AnimScale, Position.y+pFoot->m_Y*AnimScale+SoleOffset, w, w);
+			IGraphics::CQuadItem QuadItem(Position.x+(pFoot->m_X+Pose.m_Slide)*AnimScale, Position.y+(pFoot->m_Y-3*fabsf(Pose.m_Boot))*AnimScale+SoleOffset, w, w);
 			Graphics()->QuadsDraw(&QuadItem, 1);
 			Graphics()->QuadsEnd();
 		}

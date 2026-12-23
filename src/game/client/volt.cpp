@@ -82,8 +82,13 @@ void CVoltMotion::Observe(const CVoltInput &In, CVoltPose &Pose)
 		m_Normal = In.m_Wall != 0 ? Unit(fabsf(In.m_Wall)/16) : -Unit(In.m_Ceiling/16);
 		Pose.m_Stars = maximum(Pose.m_Stars, fabsf(m_Normal));
 	}
-	if(m_Bubble && (Pose.m_Stars >= 0.7f || Pose.m_Dust >= 0.85f))
+	if(t-m_Land < 0.14f && m_Floor >= 0.85f)
+		Pose.m_Stars = maximum(Pose.m_Stars, m_Floor);
+	if(m_Bubble && Pose.m_Stars >= 0.7f)
 		m_Pop = t;
+
+	Pose.m_Stars = maximum(m_Force*Unit(1-(t-m_Hit)/0.18f), fabsf(m_Normal)*Unit(1-(t-m_Contact)/0.16f));
+	Pose.m_Stars = maximum(Pose.m_Stars, m_Floor*Unit((m_Floor-0.80f)*10)*Unit(1-(t-m_Land)/0.15f));
 
 	// Keep the last significant run through the zero crossing.
 	if(Run > 2.0f)
@@ -124,7 +129,7 @@ void CVoltMotion::Expression(const CVoltInput &In, CVoltPose &Pose)
 	CVoltPose::EFace Next = CVoltPose::SMIRK;
 	if(In.m_Result)
 		Next = In.m_Result > 0 ? CVoltPose::WIN : CVoltPose::LOSS;
-	else if(t-m_Hit < 0.16f || t-m_Contact < 0.16f || (m_Double && t-m_Jump < 0.12f))
+	else if(t-m_Hit < 0.16f || t-m_Contact < 0.16f || (t-m_Land < 0.14f && m_Floor >= 0.85f) || (m_Double && t-m_Jump < 0.12f))
 		Next = CVoltPose::IMPACT;
 	else if(t-m_Launch < 0.34f || (In.m_Hooked && Speed > 21))
 		Next = CVoltPose::PANIC;
@@ -140,6 +145,8 @@ void CVoltMotion::Expression(const CVoltInput &In, CVoltPose &Pose)
 		Next = CVoltPose::SPEED;
 	else if(In.m_Hooked)
 		Next = CVoltPose::FOCUS;
+	else if(t-m_Brake < 0.3f && fabsf(m_Stop) > 0.8f && Speed < 2)
+		Next = CVoltPose::WORRY; // Winded after a hard stop.
 
 	if(Next != m_Face && (t >= m_Until || Priority(Next) > Priority(m_Face)))
 	{
@@ -213,6 +220,8 @@ void CVoltMotion::Deform(const CVoltInput &In, CVoltPose &Pose, float Delta)
 	if(m_Force < 0.72f && !m_Blast)
 		Pose.m_Blink = maximum(Pose.m_Blink, Unit(1-(t-m_Hit)/0.08f));
 	Pose.m_Brow = 0.2f*sinf(4*t)+0.62f*Bounce(t-m_Jump)+0.8f*Hit-0.6f*Kick;
+	if(Pose.m_Face == CVoltPose::WORRY && !In.m_Critical)
+		Pose.m_Blink = 0.5f*Unit(1-(t-m_Brake)/0.3f);
 	if(Pose.m_Face == CVoltPose::FALL)
 		Pose.m_Jaw = Unit((Y-11)/10)-0.5f;
 	else if(Pose.m_Face == CVoltPose::CHEW)
@@ -242,7 +251,7 @@ CVoltPose CVoltMotion::Update(const CVoltInput &In, float Time, bool Paused)
 	{
 		CVoltPose Frozen = m_Pose;
 		Frozen.m_Attach = false;
-		Frozen.m_Trail = Frozen.m_Stars = Frozen.m_Dust = 0;
+		Frozen.m_Trail = Frozen.m_Dust = 0;
 		return Frozen;
 	}
 	CVoltPose Pose;

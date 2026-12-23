@@ -77,7 +77,7 @@ void CPlayers::RenderHook(
 		if(Player.m_HookState == HOOK_GRABBED)
 		{
 			RenderTools()->SelectSprite(SPRITE_STAR1);
-			RenderTools()->DrawSprite(HookPos.x, HookPos.y, Prev.m_HookState == HOOK_GRABBED ? 13.0f : 28.0f);
+			RenderTools()->DrawSprite(HookPos.x, HookPos.y, Prev.m_HookState == HOOK_GRABBED || Config()->m_ClReduceCartoon ? 13.0f : 28.0f);
 		}
 
 		RenderTools()->SelectSprite(SPRITE_HOOK_CHAIN);
@@ -102,14 +102,19 @@ void CPlayers::OnReset()
 	for(int i = 0; i < MAX_CLIENTS; ++i)
 	{
 		m_aMotion[i] = CVoltMotion();
-		m_aHurt[i] = false;
+		m_aHit[i] = CHit();
 	}
 }
 
-void CPlayers::OnDamage(int ClientID)
+void CPlayers::OnDamage(int ClientID, int Amount, float SourceAngle, bool Blast)
 {
-	if(ClientID >= 0 && ClientID < MAX_CLIENTS)
-		m_aHurt[ClientID] = true;
+	if(ClientID < 0 || ClientID >= MAX_CLIENTS || Amount <= 0)
+		return;
+	CHit &Hit = m_aHit[ClientID];
+	if(Amount >= Hit.m_Amount)
+		Hit.m_PushX = -cosf(SourceAngle);
+	Hit.m_Amount += Amount;
+	Hit.m_Blast |= Blast;
 }
 
 void CPlayers::RenderPlayer(
@@ -157,7 +162,7 @@ void CPlayers::RenderPlayer(
 
 	bool Stationary = Player.m_VelX <= 1 && Player.m_VelX >= -1;
 	bool InAir = !Collision()->CheckPoint(Player.m_X, Player.m_Y+16);
-	if(RenderInfo.m_VoltTexture.IsValid())
+	if(RenderInfo.m_Alien)
 	{
 		// Consume the same interpolated pose as the weapon. Neither snapshot is written.
 		CVoltInput Input;
@@ -165,9 +170,36 @@ void CPlayers::RenderPlayer(
 		Input.m_Y = Vel.y;
 		Input.m_AimX = Direction.x;
 		Input.m_AimY = Direction.y;
-		Input.m_InAir = InAir;
-		Input.m_Jump = (Player.m_TriggeredEvents & (COREEVENTFLAG_GROUND_JUMP|COREEVENTFLAG_AIR_JUMP)) != 0;
-		Input.m_Hurt = m_aHurt[ClientID];
+		// Match the two support probes of CCharacterCore, including a single boot on a ledge.
+		const float Half = CCharacterCore::PHYS_SIZE/2;
+		Input.m_InAir = !Collision()->CheckPoint(Player.m_X+Half, Player.m_Y+Half+5) &&
+			!Collision()->CheckPoint(Player.m_X-Half, Player.m_Y+Half+5);
+		// Predicted cores write jump bits, but the event mask belongs to the snapshot.
+		const bool Predicted = m_pClient->ShouldUsePredicted() && m_pClient->ShouldUsePredictedChar(ClientID);
+		const int Events = Predicted ? 0 : Player.m_TriggeredEvents;
+		Input.m_AirJump = (Events & COREEVENTFLAG_AIR_JUMP) || ((Player.m_Jumped & 2) && !(Prev.m_Jumped & 2));
+		Input.m_Jump = (Events & COREEVENTFLAG_GROUND_JUMP) ||
+			(!Input.m_AirJump && (Player.m_Jumped & 1) && !(Prev.m_Jumped & 1) && Player.m_VelY < 0);
+		const CHit &Hit = m_aHit[ClientID];
+		Input.m_Hurt = Hit.m_Amount > 0;
+		Input.m_Damage = Hit.m_Amount;
+		Input.m_PushX = Hit.m_PushX;
+		Input.m_Blast = Hit.m_Blast;
+		const float Vx = Prev.m_VelX/256.0f;
+		const float Vy = Prev.m_VelY/256.0f;
+		if(fabsf(Vx) > 8 && fabsf(Player.m_VelX/256.0f) < 1 &&
+			Collision()->CheckPoint(Player.m_X+sign(Vx)*16, Player.m_Y))
+			Input.m_Wall = Vx;
+		if(Vy < -8 && Player.m_VelY >= 0 && Collision()->CheckPoint(Player.m_X, Player.m_Y-16))
+			Input.m_Ceiling = -Vy;
+		Input.m_Landing = Vy;
+		Input.m_Flying = Player.m_HookState == HOOK_FLYING;
+		if(Player.m_Weapon == WEAPON_HAMMER)
+			Input.m_Weapon = CVoltInput::HAMMER;
+		else if(Player.m_Weapon == WEAPON_GRENADE)
+			Input.m_Weapon = CVoltInput::GRENADE;
+		else if(Player.m_Weapon == WEAPON_GUN || Player.m_Weapon == WEAPON_LASER)
+			Input.m_Weapon = CVoltInput::RIFLE;
 		Input.m_Critical = Player.m_Health > 0 && Player.m_Health <= 2;
 		Input.m_Reduced = Config()->m_ClReduceCartoon != 0;
 		Input.m_Hooked = Player.m_HookState == HOOK_GRABBED;
@@ -176,7 +208,7 @@ void CPlayers::RenderPlayer(
 			vec2 Pull = vec2(Player.m_HookX, Player.m_HookY)-Position;
 			if(length(Pull) > 1.0f)
 			{
-				Pull = normalize(Pull);
+				Pull = normalize(Pull)*clamp(length(Pull)/80.0f, 0.0f, 1.0f);
 				Input.m_PullX = Pull.x;
 				Input.m_PullY = Pull.y;
 			}
@@ -194,8 +226,10 @@ void CPlayers::RenderPlayer(
 			Input.m_Result = RedWon == (Team == TEAM_RED) ? 1 : -1;
 		}
 		RenderInfo.m_VoltPose = m_aMotion[ClientID].Update(Input, Tick/Client()->GameTickSpeed(), Paused);
+		if(!Paused && !Input.m_Reduced)
+			m_pClient->m_pEffects->Cartoon(Position, Vel, vec2(Player.m_HookX, Player.m_HookY), RenderInfo.m_VoltPose);
 	}
-	m_aHurt[ClientID] = false;
+	m_aHit[ClientID] = CHit();
 
 	bool WantOtherDir = (Player.m_Direction == -1 && Vel.x > 0) || (Player.m_Direction == 1 && Vel.x < 0);
 
@@ -264,6 +298,24 @@ void CPlayers::RenderPlayer(
 	{
 		Graphics()->TextureSet(g_pData->m_aImages[IMAGE_GAME].m_Id);
 		Graphics()->QuadsBegin();
+		const float Stars = RenderInfo.m_VoltPose.m_Stars;
+		if(Stars > 0)
+		{
+			RenderTools()->SelectSprite(SPRITE_STAR1);
+			Graphics()->SetColor(1, 0.9f, 0.48f, Stars);
+			RenderTools()->DrawSprite(Position.x-15, Position.y-33+Stars*8, 16*Stars);
+			RenderTools()->DrawSprite(Position.x+12, Position.y-35+Stars*8, 13*Stars);
+			Graphics()->SetColor(1, 1, 1, 1);
+		}
+		const float Ring = RenderInfo.m_VoltPose.m_Ring;
+		if(Ring > 0)
+		{
+			RenderTools()->SelectSprite(SPRITE_FLUX_ARC);
+			Graphics()->SetColor(1, 1, 1, Ring*0.58f);
+			IGraphics::CQuadItem Wave(Position.x, Position.y+14, 68-28*Ring, 11);
+			Graphics()->QuadsDraw(&Wave, 1);
+			Graphics()->SetColor(1, 1, 1, 1);
+		}
 		Graphics()->QuadsSetRotation(State.GetAttach()->m_Angle*pi*2+Angle);
 
 		// normal weapons
@@ -276,7 +328,7 @@ void CPlayers::RenderPlayer(
 			// Static position for hammer
 			p = Position + vec2(State.GetAttach()->m_X, State.GetAttach()->m_Y);
 			p.y += g_pData->m_Weapons.m_aId[Weapon].m_Offsety;
-			const float Swing = -pi/2 + (Direction.x < 0 ? -1 : 1) * State.GetAttach()->m_Angle*pi*2;
+			const float Swing = -pi/2 + (Direction.x < 0 ? -1 : 1) * (State.GetAttach()->m_Angle*pi*2+RenderInfo.m_VoltPose.m_Swing);
 			Graphics()->QuadsSetRotation(Swing);
 			if(Direction.x < 0)
 				p.x -= g_pData->m_Weapons.m_aId[Weapon].m_Offsetx;
@@ -329,12 +381,13 @@ void CPlayers::RenderPlayer(
 		}
 		else
 		{
-			// TODO: should be an animation
+			// Extra recoil moves the painted weapon and glove together. Keep the muzzle at p.
 			const float RecoilTick = (Client()->GameTick() - Player.m_AttackTick + s_LastIntraTick)/5.0f;
 			const float Recoil = RecoilTick < 1.0f ? sinf(RecoilTick*pi) : 0.0f;
 			p = Position + Direction * (g_pData->m_Weapons.m_aId[Weapon].m_Offsetx - Recoil * 10.0f);
 			p.y += g_pData->m_Weapons.m_aId[Weapon].m_Offsety;
-			RenderTools()->DrawSprite(p.x, p.y, g_pData->m_Weapons.m_aId[Weapon].m_VisualSize);
+			const vec2 Grip = p-Direction*RenderInfo.m_VoltPose.m_Recoil;
+			RenderTools()->DrawSprite(Grip.x, Grip.y, g_pData->m_Weapons.m_aId[Weapon].m_VisualSize);
 		}
 
 		if(Player.m_Weapon == WEAPON_GRENADE)
@@ -371,6 +424,7 @@ void CPlayers::RenderPlayer(
 		}
 		Graphics()->QuadsEnd();
 
+		p -= Direction*RenderInfo.m_VoltPose.m_Recoil;
 		switch(Player.m_Weapon)
 		{
 			case WEAPON_GUN: RenderTools()->RenderTeeHand(&RenderInfo, p, Direction, -3*pi/4, vec2(-15, 4)); break;
@@ -448,7 +502,7 @@ void CPlayers::OnRender()
 		if(!m_pClient->m_Snap.m_aCharacters[i].m_Active)
 		{
 			m_aMotion[i] = CVoltMotion();
-			m_aHurt[i] = false;
+			m_aHit[i] = CHit();
 			continue;
 		}
 
