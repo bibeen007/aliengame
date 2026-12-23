@@ -63,15 +63,20 @@ class Batch {
 
 // Same local controls as the 005C portrait, sampled on the 12x12 painted mesh.
 const rows = new Float32Array(2 * 13 * 2);
-function portrait(batch, state, cx, cy, ax, ay) {
+function portrait(batch, state, cx, baseY, ax, ay) {
   const face = state[10],
     width = 1 - state[11],
     shear = state[13],
     height = (1 + shear * shear) / width;
   const facing = ax < 0 ? -1 : 1,
     angle = state[12] + ay * facing * 0.09;
-  const c = Math.cos(angle) * 48,
-    s = Math.sin(angle) * 48;
+  // The spherical underside ends at row 251 of each 256 px frame.
+  // Project its vertical radius through the same stretch, shear and tilt as the mesh.
+  const size = 42;
+  const c = Math.cos(angle) * size,
+    s = Math.sin(angle) * size;
+  const radius = (251 / 256 - 0.5) * Math.hypot(s * width + c * shear, s * shear + c * height);
+  const cy = baseY - radius;
   for (let j = 0; j <= 12; j++) {
     const y = j / 12,
       top = clamp(1 - 3 * y),
@@ -214,14 +219,13 @@ export async function createView(canvas, data) {
   const cable = batch('combat', 40, 200),
     gun = batch('combat', 8, 201),
     glove = batch('hands', 4, 202);
-  const back = batch('feet', 2, 203),
-    body = batch('volt', 144, 204),
-    front = batch('feet', 2, 205);
+  const feet = batch('feet', 2, 203),
+    body = batch('volt', 144, 204);
   const bolts = batch('combat', 50, 206),
     fx = batch('combat', 60, 199, 0.78);
   const dust = batch('particles', 40, 197, 0.48),
     sparks = batch('flux', 40, 198, 0.81);
-  const active = [cable, gun, glove, back, body, front, bolts, fx, dust, sparks];
+  const active = [cable, gun, glove, feet, body, bolts, fx, dust, sparks];
   const motes = [];
   function reset() {
     motes.length = 0;
@@ -348,30 +352,38 @@ export async function createView(canvas, data) {
       false,
       flip,
     );
-    const walk = st[9] ? Math.min(1, Math.abs(st[2]) / 6) : 0;
-    const stride = walk * Math.sin((x / 100) * TAU);
-    const boot = (b, side) => {
-      const leg = (flip ? -1 : 1) * side;
-      b.quad(
-        x + leg * 7 + side * stride * 6 + st[16],
-        y + 9 - Math.max(0, side * stride * 6) - (st[9] ? 0 : 2),
-        25,
-        25,
-        0,
-        0,
-        128,
-        128,
-        leg * (st[15] + (st[9] ? 0 : 0.35)),
-        flip,
+    // One support plane for both soles. The core rests 14 units above
+    // the last free pixel. Positive Y points down in this camera.
+    const support = y + 15;
+    const air = 1 - mix(old[9], st[9], t);
+    const speed = mix(old[2], st[2], t);
+    const walk = (1 - air) * clamp(Math.abs(speed) / 6);
+    const phase = (x / 100) * TAU;
+    const stride = walk * Math.sin(phase);
+    const lift = walk * Math.cos(phase);
+    const slide = mix(old[16], st[16], t);
+    const kick = mix(old[15], st[15], t);
+    // ag_volt.png, left 128px cell. Opaque bounds [19,109) x [48,96).
+    // Rotate the cropped shoe about its sole, independent of the face.
+    const scale = 22 / 128;
+    const halfHeight = 24 * scale;
+    for (let side = -1; side <= 1; side += 2) {
+      const swing = Math.max(0, side * lift);
+      const roll = side * (air * (0.28 + kick) + swing * 0.22);
+      const soleX = x + side * (8 + stride * 4 + air * 2) + slide;
+      const soleY = support - swing * 3 - air * 1.5;
+      feet.quad(
+        soleX + Math.sin(roll) * halfHeight,
+        soleY - Math.cos(roll) * halfHeight,
+        92 * scale, 50 * scale, 18, 47, 92, 50, roll, flip,
       );
-    };
-    boot(back, -1);
-    boot(front, 1);
+    }
+    // Overlap only the cuffs. Keep the contact point stable on landing.
     portrait(
       body,
       st,
       x - ax * st[21] * 1.35,
-      y - 4 - ay * st[21] * 1.35 - Math.abs(stride) * 1.8,
+      support - halfHeight - ay * st[21] * 1.35 - Math.abs(lift),
       ax,
       ay,
     );
