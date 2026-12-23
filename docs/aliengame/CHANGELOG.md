@@ -1,5 +1,12 @@
 # Journal technique d’AlienGame
 
+## Web 008 · mission 006, bouclier directionnel
+
+- [Bouclier orientable](../../web/SHIELD.md) sur 120°, maintien de E configurable et bouton tactile. L’activation libère le grappin et interdit les attaques.
+- Vitesse de course contrôlée réduite de 20 % au sol. Délai de reprise du tir réglé à 150 ms et arrondi au pas supérieur.
+- Exercice solo facultatif avec tirs et grappins entrants, contacts sur l’arc, rétraction et effets localisés.
+- Tests de collision multi-cibles, de priorité des commandes et de simulation à différentes fréquences. Pas de serveur Web ni de dégâts de zone à ce stade.
+
 ## Web 007 · caméra et grappin
 
 - Zoom mémorisé de 65 à 180 %, visée adaptée au canevas et HUD indépendant.

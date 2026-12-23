@@ -8,6 +8,7 @@
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="guard" viewBox="0 0 24 24"><path d="M12 2 3 5v6q1 7 9 11 8-4 9-11V5Z"/><path d="m8 11 3 3 5-6"/></symbol>
 <symbol id="play" viewBox="0 0 24 24"><path d="M5 3Q5 1 7 2L22 11Q23 12 22 13L7 22Q5 23 5 21Z" fill="currentColor" stroke="none"/></symbol>
 <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9H7L12 4V20L7 15H3Z"/><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></symbol>
 <symbol id="screen" viewBox="0 0 24 24"><path d="M3 9V4H9M15 4H21V9M3 15V20H9M15 20H21V15"/></symbol>
@@ -38,15 +39,18 @@
 <button id="help"><svg><use href="#keys"/></svg>Commandes</button>
 </div>
 </div>
-<footer><span>PROTOTYPE WEB &nbsp; / &nbsp; 007</span><button id="credits">Crédits</button></footer>
+<footer><span>PROTOTYPE WEB &nbsp; / &nbsp; 008</span><button id="credits">Crédits</button></footer>
 </section>
 <section id="hud" hidden>
 <div class="meter" title="Sauts disponibles"><b>VOLT</b><i id="jump1"></i><i id="jump2"></i></div>
 <button id="zoom" title="Zoom · cliquer pour revenir à 100 %" aria-label="Réinitialiser le zoom">100 %</button>
+<button id="practice" aria-pressed="false" title="Activer ou arrêter les attaques depuis la droite (T)"><svg><use href="#guard"/></svg><span>Exercice</span><kbd>T</kbd></button>
+<div id="guardStatus"><svg><use href="#guard"/></svg><span id="guardLabel"></span></div>
 <div id="hint">Vise un rail turquoise et maintiens le clic droit pour t’accrocher.</div>
 <div id="touch">
 <button data-key="KeyA" aria-label="Aller à gauche">◀</button>
 <button data-key="KeyD" aria-label="Aller à droite">▶</button>
+<button data-key="Shield" aria-label="Maintenir le bouclier"><svg><use href="#guard"/></svg></button>
 <button data-key="Space" aria-label="Sauter">↑</button>
 </div>
 <div id="sight"></div>
@@ -66,6 +70,8 @@
 <div><span>Aller à gauche</span><span><kbd>Q</kbd> ou <kbd>A</kbd> ou <kbd>←</kbd></span></div>
 <div><span>Aller à droite</span><span><kbd>D</kbd> ou <kbd>→</kbd></span></div>
 <div><span>Saut et double saut</span><kbd>Espace</kbd></div>
+<div><label for="guardKey">Bouclier · maintenir</label><select id="guardKey"></select></div>
+<div><span>Exercice de défense</span><kbd>T</kbd></div>
 <div><span>Zoom caméra</span><kbd>Molette ou + / −</kbd></div>
 <div><span>Zoom initial</span><kbd>0</kbd></div>
 <div><span>Viser</span><kbd>Souris</kbd></div>
@@ -74,12 +80,13 @@
 <div><span>Tir d’essai</span><kbd>Clic gauche</kbd></div>
 <div><span>Retour au départ</span><kbd>R</kbd></div>
 <div><span>Pause</span><kbd>Échap</kbd></div>
+<p>Maintiens le bouclier et vise les tirs. En défense, tu peux sauter mais tu lâches le grappin et ranges ton arme. L’exercice alterne tirs et grappins près du départ.</p>
 <p>Accroche un rail turquoise et relâche pour conserver ton élan. Décoche « Grappin pendulaire » pour retrouver la traction classique. Les bandes orange le repoussent. Évite les crânes roses.</p>
-<p class="touchhelp">Sur écran tactile, maintiens le doigt sur le décor pour viser et tirer le grappin. Touche brièvement pour tirer au fusil.</p>
+<p class="touchhelp">Sur écran tactile, maintiens le doigt sur le décor pour viser et tirer le grappin. Touche brièvement pour tirer au fusil. Maintiens le bouton bouclier et vise avec un autre doigt.</p>
 </div>
 <div id="actions"><button class="primary" id="again"><svg><use href="#play"/></svg>Reprendre</button><button id="back">Accueil</button></div>
 <div id="notices" hidden>
-<p>AlienGame · Prototype solo 006. Volt et les décors d’Alien Outpost sont des créations du projet avec assistance générative. Adaptation du moteur de Magnus Auvinen et des contributeurs de Teeworlds. Carte dérivée de ctf5. Ressources adaptées distribuées sous CC BY-SA 3.0. Rendu Three.js, polices Bangers et Barlow.</p>
+<p>AlienGame · Prototype solo 008. Volt et les décors d’Alien Outpost sont des créations du projet avec assistance générative. Adaptation du moteur de Magnus Auvinen et des contributeurs de Teeworlds. Carte dérivée de ctf5. Ressources adaptées distribuées sous CC BY-SA 3.0. Rendu Three.js, polices Bangers et Barlow.</p>
 <pre>__LICENSES__</pre>
 </div>
 </dialog>

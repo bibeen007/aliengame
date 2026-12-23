@@ -602,3 +602,68 @@ pre {
   accent-color: var(--lime);
   cursor: pointer;
 }
+
+#guardKey {
+  font: inherit;
+  padding: 3px 8px;
+  background: #302347;
+  color: #86fffc;
+  border: 1px solid #8c779c;
+  border-radius: 5px;
+}
+#guardStatus,
+#practice {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #fffbec;
+  background: #130c27dc;
+  border-radius: 10px;
+  font:
+    700 15px Barlow,
+    sans-serif;
+  padding: 8px 12px;
+  box-shadow: none;
+  border: none;
+}
+#guardStatus {
+  left: 3vw;
+  top: calc(4vh + 90px);
+}
+#guardStatus.raised,
+#practice[aria-pressed='true'],
+#touch [data-key='Shield']:active {
+  background: #083b50ed;
+  color: #8dfbff;
+}
+#guardStatus.recover {
+  color: #ffcb73;
+}
+#practice {
+  right: 3vw;
+  top: calc(4vh + 55px);
+  pointer-events: auto;
+}
+#practice:hover {
+  background: #463264;
+}
+#guardStatus svg,
+#practice svg {
+  width: 18px;
+  height: 18px;
+  color: #72faff;
+}
+#practice kbd {
+  font-size: 12px;
+  padding: 1px 5px;
+}
+@media (pointer: coarse) {
+  #practice kbd {
+    display: none;
+  }
+  #touch button {
+    width: min(60px, 19vw);
+    height: min(60px, 19vw);
+  }
+}

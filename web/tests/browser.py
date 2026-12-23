@@ -27,6 +27,9 @@ with sync_playwright() as pw:
         assert not page.is_visible("#problem")
         page.click("#help")
         assert page.is_visible("#controls")
+        assert page.input_value("#guardKey") == "KeyE"
+        if not touch:
+            page.select_option("#guardKey", "KeyC")
         page.click("#closePanel")
         page.click("#credits")
         assert page.is_visible("#notices")
@@ -62,6 +65,16 @@ with sync_playwright() as pw:
                 page.set_viewport_size(dict(width=width,height=height))
                 page.wait_for_function("world.width === innerWidth && world.height === innerHeight")
                 assert page.evaluate("scrollY === 0 && devicePixelRatio === 1")
+            assert page.input_value("#guardKey") == "KeyC"
+            page.mouse.move(975,260)
+            page.keyboard.down("c")
+            page.wait_for_selector("#guardStatus.raised")
+            page.keyboard.press("t")
+            page.wait_for_function("document.querySelector('#hint').textContent === 'Tir bloqué'")
+            page.wait_for_function("document.querySelector('#hint').textContent === 'Grappin repoussé'")
+            page.keyboard.press("t")
+            page.keyboard.up("c")
+            page.wait_for_selector("#guardStatus:not(.raised):not(.recover)")
             page.mouse.move(340,60)
             page.mouse.wheel(0,-120)
             page.wait_for_function("document.querySelector('#zoom').textContent === '120 %'")

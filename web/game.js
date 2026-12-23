@@ -24,6 +24,56 @@ let mouseX = 0,
   angle = 0,
   touchId = null,
   touchTime = 0;
+// Q is already left on AZERTY. Offer only bindings that have no other action.
+const binding = $('guardKey');
+for (const letter of 'EBCGIJKNOPSUVXYZ') {
+  binding.add(new Option(letter, 'Key' + letter));
+}
+const preference = 'aliengame.shield.key';
+try {
+  const saved = localStorage.getItem(preference);
+  if (Array.from(binding.options).some((o) => o.value === saved)) binding.value = saved;
+} catch {
+  /* Storage may be blocked. */
+}
+binding.onchange = () => {
+  try {
+    localStorage.setItem(preference, binding.value);
+  } catch {
+    /* Session only. */
+  }
+};
+const initialHint = coarse
+  ? 'Maintiens le doigt sur un rail turquoise pour t’accrocher.'
+  : $('hint').textContent;
+let drill = false;
+function toggleDrill() {
+  sync();
+  drill = !drill;
+  $('hint').textContent = initialHint;
+  sim.engine.drill(+drill);
+  $('practice').setAttribute('aria-pressed', String(drill));
+  $('practice').querySelector('span').textContent = drill ? 'Arrêter' : 'Exercice';
+  $('practice').blur();
+}
+$('practice').onclick = toggleDrill;
+function guardHud(s) {
+  const prompt = coarse ? 'Bouclier' : binding.selectedOptions[0].text + ' · Bouclier';
+  const label = s[30] ? 'Bouclier levé' : s[31] ? 'Arme en attente' : prompt;
+  if ($('guardLabel').textContent !== label) {
+    $('guardLabel').textContent = label;
+    $('guardStatus').classList.toggle('raised', !!s[30]);
+    $('guardStatus').classList.toggle('recover', !!s[31] && !s[30]);
+  }
+  if (!drill) return;
+  const d = sim.defense;
+  const recent = d[14] && s[28] - d[17] < 44;
+  const message = recent
+    ? { 1: 'Tir bloqué', 2: 'Grappin repoussé', '-1': 'Tir reçu', '-2': 'Accroché !' }[d[14]]
+    : 'Au départ, vise à droite et maintiens ' +
+      (coarse ? 'le bouclier' : binding.selectedOptions[0].text);
+  if ($('hint').textContent !== message) $('hint').textContent = message;
+}
 let audio;
 const clips = {};
 function enableAudio() {
@@ -58,8 +108,6 @@ function reset() {
   sim.engine.reset();
   old.set(sim.state);
   view.reset();
-  mouseX = innerWidth * 0.32;
-  mouseY = innerHeight * 0.18;
   clock.reset(performance.now());
 }
 function mode(active) {
@@ -70,6 +118,8 @@ function mode(active) {
   canvas.style.cursor = active ? 'none' : 'auto';
   if (active) {
     enableAudio();
+    mouseX = innerWidth * 0.32;
+    mouseY = innerHeight * 0.18;
     reset();
   }
 }
@@ -178,6 +228,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (!e.repeat) {
+    if (playing && e.code === 'KeyT') toggleDrill();
     if (e.code === 'KeyM') $('audio').click();
     if (e.code === 'KeyF') $('fullscreen').click();
     if (playing && e.code === 'Escape') {
@@ -189,6 +240,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (!playing) return;
   if (
+    e.code === binding.value ||
     ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space', 'KeyA', 'KeyD', 'KeyQ', 'KeyW', 'KeyH'].includes(
       e.code,
     )
@@ -262,6 +314,7 @@ function tick(time) {
     Math.round(Math.cos(angle) * 1000),
     Math.round(Math.sin(angle) * 1000),
     +use('Fire'),
+    +use(binding.value, 'Shield'),
   );
   taps.clear();
   if (died) old.set(s);
@@ -273,7 +326,8 @@ function tick(time) {
   view.effects(s);
   $('jump1').style.opacity = s[9] ? 1 : 0.23;
   $('jump2').style.opacity = s[8] & 2 ? 0.23 : 1;
-  $('hint').style.opacity = s[28] < 270 ? 1 : 0;
+  guardHud(s);
+  $('hint').style.opacity = drill || s[28] < 270 ? 1 : 0;
 }
 
 let lastFace = -1,
@@ -308,7 +362,7 @@ function frame(now) {
     angle = view.aim(mouseX, mouseY);
     $('sight').style.left = mouseX + 'px';
     $('sight').style.top = mouseY + 'px';
-    view.draw(old, sim.state, sim.shots, alpha, angle);
+    view.draw(old, sim.state, sim.shots, alpha, angle, sim.defense);
   }
   requestAnimationFrame(frame);
 }
@@ -321,7 +375,7 @@ Promise.all([initEngine(data), createView(canvas, data)])
     $('swing').onchange();
     setZoom(zoom, false);
     reset();
-    view.draw(old, sim.state, sim.shots, 0, 0);
+    view.draw(old, sim.state, sim.shots, 0, 0, sim.defense);
     $('start').disabled = false;
     $('start').querySelector('span').textContent = 'Jouer';
     openedAt = performance.now();

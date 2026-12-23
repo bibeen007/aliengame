@@ -3,6 +3,7 @@
 #include <game/layers.h>
 #include <game/client/volt.h>
 #include <string.h>
+#include "shield.h"
 
 #ifdef __wasm__
 #define API(name) extern "C" __attribute__((export_name(#name)))
@@ -80,6 +81,7 @@ struct CBolt
 {
 	vec2 m_Start, m_Dir;
 	int m_Age;
+	bool m_Incoming;
 };
 CBolt Bolts[20];
 float Shots[20][5];
@@ -91,21 +93,103 @@ bool Grounded()
 		Collision.CheckPoint(Player.m_Pos+vec2(Half, Half+5));
 }
 
-void Shoot(vec2 Aim)
+Shield::CGuard Guard;
+float Defense[20] = {Shield::Radius, Shield::CenterOffset, Shield::HalfAngle,
+	Shield::AttackDelayMs, Shield::RaiseMs, Shield::FadeMs, Shield::ImpactMs, 1000.0f / SERVER_TICK_SPEED};
+
+// An optional fixed launcher exercises the same contacts without a network peer.
+// Isolate it from regular map collisions and from the player's own hook.
+CWorldCore DrillWorld;
+CCharacterCore Launcher;
+bool Drill = false;
+int DrillAge = 0;
+constexpr int Interval = 75;
+
+void ClearDrill()
+{
+	DrillAge = 0;
+	Launcher.Reset();
+	Launcher.m_Input = {};
+	Launcher.m_Pos = Spawn + vec2(244, -72);
+	DrillWorld.m_apCharacters[0] = nullptr;
+	for(auto &Bolt : Bolts)
+		if(Bolt.m_Incoming) Bolt.m_Age = 0;
+	memset(Defense + 14, 0, 4 * sizeof(float));
+}
+
+void Report(int Kind, vec2 Point)
+{
+	Defense[14] = float(Kind);
+	Defense[15] = Point.x;
+	Defense[16] = Point.y;
+	Defense[17] = float(Tick);
+}
+
+void Shoot(vec2 Aim, vec2 Origin, bool Incoming)
 {
 	for(auto &Bolt : Bolts)
 	{
 		if(Bolt.m_Age) continue;
-		vec2 p = Player.m_Pos+Aim*(Player.PHYS_SIZE*0.75f);
+		vec2 p = Incoming ? Origin : Origin+Aim*(Player.PHYS_SIZE*0.75f);
 		Bolt.m_Start = vec2(round_to_int(p.x), round_to_int(p.y));
 		Bolt.m_Dir = vec2(round_to_int(Aim.x*100)/100.0f, round_to_int(Aim.y*100)/100.0f);
 		Bolt.m_Age = 1;
-		LastShot = Tick;
+		Bolt.m_Incoming = Incoming;
+		if(!Incoming) LastShot = Tick;
 		break;
 	}
 }
 
-void AdvanceShots()
+void AdvanceDrill(vec2 Previous)
+{
+	if(!Drill) return;
+	const int Phase = DrillAge++ % (2 * Interval);
+	const vec2 Aim = Previous - Launcher.m_Pos;
+	if(Phase == 0 && length(Aim) > Shield::Radius)
+		Shoot(normalize(Aim), Launcher.m_Pos, true);
+
+	Launcher.m_Input.m_Hook = Phase >= Interval && Phase < Interval + 15;
+	if(!Launcher.m_Input.m_Hook)
+	{
+		DrillWorld.m_apCharacters[0] = nullptr;
+		Launcher.m_HookState = HOOK_IDLE;
+		Launcher.m_HookedPlayer = -1;
+		Launcher.m_HookPos = Launcher.m_Pos;
+		return;
+	}
+	Launcher.m_Input.m_TargetX = round_to_int(Aim.x);
+	Launcher.m_Input.m_TargetY = round_to_int(Aim.y);
+	if(!Launcher.m_Input.m_TargetX && !Launcher.m_Input.m_TargetY)
+		Launcher.m_Input.m_TargetY = -1;
+	const int StateBefore = Launcher.m_HookState;
+	const vec2 From = StateBefore == HOOK_IDLE ? Launcher.m_Pos : Launcher.m_HookPos;
+	Launcher.m_Vel = vec2(0,0);
+	Launcher.Tick(true);
+	if(StateBefore != HOOK_IDLE && StateBefore != HOOK_FLYING) return;
+
+	// The core has already clipped this flight segment against solid terrain.
+	const vec2 To = Launcher.m_HookPos;
+	Shield::CContact Hit;
+	Hit.Consider(0, Guard, From - Previous, To - Player.m_Pos,
+		Player.PHYS_SIZE + 2.0f, Shield::EAttack::HOOK);
+	if(Hit.m_Target == -1) return;
+	Launcher.m_HookPos = From + (To - From) * Hit.m_Time;
+	if(Hit.m_Response == Shield::EResponse::RETRACT)
+	{
+		Launcher.m_HookState = HOOK_RETRACT_START;
+		Launcher.m_HookedPlayer = -1;
+		Report(2, Launcher.m_HookPos);
+	}
+	else
+	{
+		Launcher.m_HookState = HOOK_GRABBED;
+		Launcher.m_HookedPlayer = 0;
+		DrillWorld.m_apCharacters[0] = &Player;
+		Report(-2, Launcher.m_HookPos);
+	}
+}
+
+void AdvanceShots(vec2 Previous)
 {
 	for(int i = 0; i < 20; ++i)
 	{
@@ -118,15 +202,42 @@ void AdvanceShots()
 			return CalcPos(Bolt.m_Start, Bolt.m_Dir, Tune.m_GunCurvature, Tune.m_GunSpeed, k/50.0f);
 		};
 		vec2 a = At(Bolt.m_Age-1), b = At(Bolt.m_Age);
-		bool Hit = Collision.IntersectLine(a, b, &b, nullptr) != 0;
-		s[0] = a.x; s[1] = a.y; s[2] = b.x; s[3] = b.y; s[4] = Hit ? 2 : 1;
-		if(Hit || ++Bolt.m_Age > Tune.m_GunLifetime*50)
+		vec2 Wall;
+		const bool Terrain = Collision.IntersectLine(a, b, &Wall, nullptr) != 0;
+		int Result = Terrain ? 2 : 1;
+		Shield::CContact Hit;
+		if(Terrain) Hit.m_Time = distance(a, Wall) / maximum(distance(a, b), 0.001f);
+		if(Bolt.m_Incoming)
+			Hit.Consider(0, Guard, a - Previous, b - Player.m_Pos,
+				Player.PHYS_SIZE + 6.0f, Shield::EAttack::PROJECTILE);
+		if(Hit.m_Target >= 0)
+		{
+			b = a + (b - a) * Hit.m_Time;
+			Result = Hit.m_Response == Shield::EResponse::ABSORB ? 3 : 4;
+			Report(Result == 3 ? 1 : -1, b);
+		}
+		else if(Terrain) b = Wall;
+		s[0] = a.x; s[1] = a.y; s[2] = b.x; s[3] = b.y; s[4] = float(Result);
+		if(Result != 1 || ++Bolt.m_Age > Tune.m_GunLifetime*50)
 			Bolt.m_Age = 0;
 	}
 }
 
-void Snapshot(const CVoltPose &Pose)
+void Snapshot(CVoltPose Pose)
 {
+	if(Guard.m_Active)
+	{
+		Pose.m_Face = CVoltPose::FOCUS;
+		Pose.m_Gum = 0;
+	}
+	Defense[18] = Guard.m_Aim.x;
+	Defense[19] = Guard.m_Aim.y;
+	Defense[8] = float(Drill);
+	Defense[9] = Launcher.m_Pos.x;
+	Defense[10] = Launcher.m_Pos.y;
+	Defense[11] = float(Launcher.m_HookState);
+	Defense[12] = Launcher.m_HookPos.x;
+	Defense[13] = Launcher.m_HookPos.y;
 	const float Values[] = {
 		Player.m_Pos.x, Player.m_Pos.y, Player.m_Vel.x, Player.m_Vel.y,
 		Player.m_HookPos.x, Player.m_HookPos.y, float(Player.m_HookState),
@@ -135,7 +246,8 @@ void Snapshot(const CVoltPose &Pose)
 		Pose.m_Boot, Pose.m_Slide, Pose.m_Blink, Pose.m_Brow, Pose.m_Jaw, Pose.m_Gum,
 		Pose.m_Kick, Pose.m_Recoil, Pose.m_Dust, Pose.m_Trail, Pose.m_Ring, Pose.m_Stars,
 		float(Tick-LastShot), float(Tick),
-		maximum(0.0f, RestLength - distance(Player.m_HookPos, Player.m_Pos))
+		maximum(0.0f, RestLength - distance(Player.m_HookPos, Player.m_Pos)),
+		float(Guard.m_Active), float(maximum(0, Guard.m_AttackTick - Tick))
 	};
 	static_assert(sizeof(Values) <= sizeof(State), "State buffer");
 	memcpy(State, Values, sizeof(Values));
@@ -147,6 +259,14 @@ API(indices) unsigned char *indices() { return Map.m_aIndices; }
 API(state) float *state() { return State; }
 API(shots) float *shots() { return Shots[0]; }
 
+API(defense) float *defense() { return Defense; }
+API(drill) void drill(int Enabled)
+{
+	if(Drill && !Enabled) Player.ResetDragVelocity();
+	Drill = Enabled != 0;
+	ClearDrill();
+}
+
 API(pendulum) void pendulum(int Enabled)
 {
 	Pendulum = Enabled != 0;
@@ -156,6 +276,8 @@ API(pendulum) void pendulum(int Enabled)
 API(reset) void reset()
 {
 	Player.Reset();
+	Guard = Shield::CGuard();
+	ClearDrill();
 	RestLength = 0;
 	Player.m_Input = {};
 	Player.m_Pos = Spawn;
@@ -188,28 +310,43 @@ API(init) int init(int Count)
 	Collision.Init(&Layers);
 	World.m_apCharacters[0] = &Player;
 	Player.Init(&World, &Collision);
+	Launcher.Init(&DrillWorld, &Collision);
 	reset();
 	return 1;
 }
 
-API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire)
+API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Defend)
 {
 	if(!X && !Y) Y = -1;
 	auto &Input = Player.m_Input;
 	Input.m_Direction = clamp(Move, -1, 1);
 	Input.m_Jump = Jump;
-	Input.m_Hook = Hook;
 	Input.m_TargetX = X;
 	Input.m_TargetY = Y;
 	vec2 Aim = normalize(vec2(X,Y));
 	const vec2 Before = Player.m_Vel;
+	const vec2 Previous = Player.m_Pos;
 	Tick++;
-	AdvanceShots();
-	if(Fire && Tick-LastShot >= 125*50/1000) Shoot(Aim);
+	const bool WasRaised = Guard.m_Active;
+	Guard.Update(Tick, Defend != 0, Aim);
+	Input.m_Hook = Hook && !Guard.m_Active;
+	const bool Firing = Fire && Guard.CanAttack(Tick) && Tick-LastShot >= 125*50/1000;
 	const auto Drag = World.m_Tuning.m_HookDragAccel;
 	if(Pendulum)
 		World.m_Tuning.m_HookDragAccel = 0;
+	// Restrict only the motor. SaturatedAdd leaves excess speed untouched.
+	const auto Normal = World.m_Tuning.m_GroundControlSpeed;
+	if(Guard.m_Active)
+	{
+		const float Limit = float(Normal) * (1 - Shield::GroundPenalty);
+		World.m_Tuning.m_GroundControlSpeed = Limit;
+		const float Speed = fabsf(Before.x);
+		if(WasRaised && (!Jump || (Player.m_Jumped & 1)) && Grounded() && Input.m_Direction * Before.x > 0 &&
+			Speed > Limit && Speed <= float(Normal))
+			Player.m_Vel.x = sign(Before.x) * maximum(Limit, Speed - Shield::EasePerTick);
+	}
 	Player.Tick(true);
+	World.m_Tuning.m_GroundControlSpeed = Normal;
 	World.m_Tuning.m_HookDragAccel = Drag;
 	if(Pendulum)
 		PullRope();
@@ -224,6 +361,9 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire)
 		return 1;
 	}
 
+	AdvanceShots(Previous);
+	if(Firing) Shoot(Aim, Previous, false);
+	AdvanceDrill(Previous);
 	CVoltInput In;
 	In.m_X = Player.m_Vel.x;
 	In.m_Y = Player.m_Vel.y;

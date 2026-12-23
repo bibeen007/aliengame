@@ -3,7 +3,7 @@
 extern "C" unsigned char *indices();
 extern "C" int init(int);
 extern "C" void reset();
-extern "C" int step(int, int, int, int, int, int);
+extern "C" int step(int, int, int, int, int, int, int);
 extern "C" float *state();
 
 int main()
@@ -18,7 +18,7 @@ int main()
 		if(Move == 2)
 			reset();
 		else
-			step(Move, Jump, Hook, X, Y, Fire);
+			step(Move, Jump, Hook, X, Y, Fire, 0);
 		if(fwrite(state(), sizeof(float), 10, stdout) != 10)
 			return 1;
 	}

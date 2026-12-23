@@ -1,4 +1,4 @@
-# AlienGame Web 007 · Alien Outpost
+# AlienGame Web 008 · Alien Outpost
 
 Ce prototype solo vient de la branche 005C au commit `0dd925ef`.
 Ouvrir la page à la racine du site ou **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
@@ -20,6 +20,8 @@ repoussent le grappin. Les crânes roses renvoient au départ.
 | Zoom à 100 % | 0 ou clic sur le pourcentage |
 | Traction classique | Décocher « Grappin pendulaire » dans Commandes ou Pause |
 | Grappin | Maintenir le clic droit ou H |
+| Bouclier directionnel | Maintenir E, touche modifiable dans Commandes |
+| Exercice de défense | T ou bouton Exercice |
 | Tir d’essai | Clic gauche |
 | Retour au départ | R |
 | Pause | Échap |
@@ -28,6 +30,8 @@ repoussent le grappin. Les crânes roses renvoient au départ.
 Sur écran tactile, les flèches commandent le déplacement et le saut.
 Maintenir un doigt sur le décor déclenche le grappin. Un toucher bref tire.
 Les deux repères verts indiquent les sauts disponibles.
+
+Pour essayer le [bouclier directionnel](SHIELD.md), rester près du départ, viser à droite, maintenir E et appuyer sur T.
 
 ## Caméra et grappin
 
@@ -51,8 +55,7 @@ toujours le moteur commun. Le mode classique rétablit sa traction intégrale.
 Le client Web présente Volt en vert, la grille complète d’Alien Outpost,
 les quads et leur parallaxe, les deux calques de terrain et le grappin.
 La carabine sert à tester la visée et le recul. Ses tirs d’essai sont illimités
-et rencontrent le terrain. Aucun adversaire, dégât, objet à ramasser, équipement
-supplémentaire, drapeau actif, compte ou connexion à un serveur.
+et rencontrent le terrain. Un lanceur facultatif permet de tester les interceptions. Aucun adversaire en réseau, PV, objet à ramasser, drapeau actif ou compte.
 Les parties CTF et le multijoueur restent dans le client natif.
 
 `bridge.cpp` adapte les indices de la couche Game à IMap et utilise
@@ -69,7 +72,7 @@ suspend l’exercice. Le rendu reconstruit le portrait sur un maillage de
 Le tableau Float32 de `state()` contient la position et la vitesse (0–3),
 l’ancrage et l’état du grappin (4–6), les événements, sauts et appuis (7–9),
 le visage et ses paramètres de déformation (10–22), les effets (23–26),
-l’âge du dernier tir et le tick (27–28), puis le mou de la corde (29). Chaque entrée de `shots()` contient
+l’âge du dernier tir et le tick (27–28), le mou de la corde (29), le bouclier levé (30) et le délai de tir restant en pas (31). Chaque entrée de `shots()` contient
 deux positions et un état. Les emplacements sont réutilisés sans allocation.
 
 ## Reproduire sous Linux

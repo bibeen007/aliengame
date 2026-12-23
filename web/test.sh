@@ -6,3 +6,6 @@ c++ -std=c++14 -O2 -ffunction-sections -fdata-sections -Idist -I../src \
   bridge.cpp tests/native.cpp -Wl,--gc-sections -o dist/native
 node tests/test.mjs
 node tests/timing.mjs
+c++ -std=c++14 -O2 -Idist -I../src tests/contact.cpp -o dist/contact
+dist/contact
+node tests/shield.mjs

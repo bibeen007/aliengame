@@ -1,3 +1,4 @@
+import { createShield } from './shield.js';
 import { projection } from './camera.js';
 import * as T from 'three';
 import { bytes } from './sim.js';
@@ -225,10 +226,12 @@ export async function createView(canvas, data) {
     fx = batch('combat', 60, 199, 0.78);
   const dust = batch('particles', 40, 197, 0.48),
     sparks = batch('flux', 40, 198, 0.81);
-  const active = [cable, gun, glove, feet, body, bolts, fx, dust, sparks];
+  const shield = createShield(batch);
+  const active = [...shield.batches, cable, gun, glove, feet, body, bolts, fx, dust, sparks];
   const motes = [];
   function reset() {
     motes.length = 0;
+    shield.reset();
   }
   function effects(st) {
     if (!st[28]) reset();
@@ -268,7 +271,7 @@ export async function createView(canvas, data) {
     if (st[7] & 16) add(sparks, st[4], st[5], 0, -1, 320, 0, 28, 8);
   }
 
-  function draw(old, st, shots, t, angle) {
+  function draw(old, st, shots, t, angle, defense) {
     if (dpr !== devicePixelRatio) resize();
     const x = mix(old[0], st[0], t),
       y = mix(old[1], st[1], t);
@@ -322,36 +325,41 @@ export async function createView(canvas, data) {
       if (st[6] === 5) cable.quad(hx, hy, 15, 15, 480, 0, 64, 64, dir);
       glove.quad(x + dx * 21, y + dy * 21, 18, 18, 0, 0, 128, 128, dir - Math.PI / 2);
     }
-    const age = st[27] + t,
-      reach = 32 - (age < 5 ? 10 * Math.sin((age * Math.PI) / 5) : 0) - st[22];
-    gun.quad(x + ax * reach, y + ay * reach, 57.25, 28.62, 64, 128, 128, 64, angle, false, flip);
-    if (age < 4)
-      gun.quad(
-        x + ax * (reach + 49),
-        y + ay * (reach + 49),
-        53,
-        35,
-        256 + 128 * (Math.floor(age) % 3),
+    shield.draw(defense, st, x, y, t);
+    if (st[30]) {
+      glove.quad(x + ax * 24, y + ay * 24, 18, 18, 0, 0, 128, 128, angle, false, flip);
+    } else {
+      const age = st[27] + t,
+        reach = 32 - (age < 5 ? 10 * Math.sin((age * Math.PI) / 5) : 0) - st[22];
+      gun.quad(x + ax * reach, y + ay * reach, 57.25, 28.62, 64, 128, 128, 64, angle, false, flip);
+      if (age < 4)
+        gun.quad(
+          x + ax * (reach + 49),
+          y + ay * (reach + 49),
+          53,
+          35,
+          256 + 128 * (Math.floor(age) % 3),
+          128,
+          96,
+          64,
+          angle,
+          false,
+          flip,
+        );
+      glove.quad(
+        x + ax * (reach - 14) - ay * 4,
+        y + ay * (reach - 14) + ax * 4,
+        18,
+        18,
+        0,
+        0,
         128,
-        96,
-        64,
-        angle,
+        128,
+        angle - 0.5,
         false,
         flip,
       );
-    glove.quad(
-      x + ax * (reach - 14) - ay * 4,
-      y + ay * (reach - 14) + ax * 4,
-      18,
-      18,
-      0,
-      0,
-      128,
-      128,
-      angle - 0.5,
-      false,
-      flip,
-    );
+    }
     // One support plane for both soles. The core rests 14 units above
     // the last free pixel. Positive Y points down in this camera.
     const support = y + 15;
@@ -375,7 +383,14 @@ export async function createView(canvas, data) {
       feet.quad(
         soleX + Math.sin(roll) * halfHeight,
         soleY - Math.cos(roll) * halfHeight,
-        92 * scale, 50 * scale, 18, 47, 92, 50, roll, flip,
+        92 * scale,
+        50 * scale,
+        18,
+        47,
+        92,
+        50,
+        roll,
+        flip,
       );
     }
     // Overlap only the cuffs. Keep the contact point stable on landing.
@@ -402,7 +417,8 @@ export async function createView(canvas, data) {
         64,
         Math.atan2(shots[i + 3] - shots[i + 1], shots[i + 2] - shots[i]),
       );
-      if (shots[i + 4] === 2) bolts.quad(shots[i + 2], shots[i + 3], 24, 24, 480, 0, 64, 64);
+      if (shots[i + 4] === 2 || shots[i + 4] === 4)
+        bolts.quad(shots[i + 2], shots[i + 3], 24, 24, 480, 0, 64, 64);
     }
     if (st[25]) fx.quad(x, y + 14, 68 - 28 * st[25], 11, 640, 384, 128, 128);
     if (st[26]) fx.quad(x, y - 31, 20 * st[26], 20 * st[26], 480, 0, 64, 64);

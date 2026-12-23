@@ -51,14 +51,15 @@ restent intacts. Les tailles non standard conservent la texture de base.
 `players.cpp` utilise le lot courant et `effects.cpp` le pool existant.
 `particles.cpp` applique le fondu aux groupes explosions et traînées.
 
-## Bouclier réservé à une mission ultérieure
+## Bouclier du prototype Web
+
+La [mission 006](../../web/SHIELD.md) utilise le PNG sur un arc calculé par la simulation. Les indications suivantes décrivent la maquette graphique initiale.
 
 `shield.json` décrit des pistes linéaires en millisecondes pour `shield.png`
 (256 × 512, pivot 64,256) et l’éclat bleu de flux. Axe local +X vers la cible.
 Tourner le décalage (16,0) autour du joueur puis le champ de 32 × 64 autour de
 son pivot. Activer sur 140 ms, maintenir à 46 % d’opacité, jouer la piste
-d’impact sur 120 ms avec l’éclat centré au contact. Aucun chargement en jeu,
-aucune commande, collision ou règle de protection.
+d’impact sur 120 ms avec l’éclat centré au contact. La maquette JSON reste indépendante des paramètres du jeu Web.
 
 ## Provenance et droits
 
