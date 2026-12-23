@@ -1,6 +1,18 @@
-# AlienGame · Direction artistique 005C
+# AlienGame · Bubblegum Punk
 
-**Un jeu qui ne se prend pas au sérieux, mais dont les joueurs prennent la compétition très au sérieux.**
+**Un univers absurde. Un gameplay exigeant. Une compétition sérieuse.**
+
+Bubblegum Punk est la direction artistique de la mission 007. Le nom du jeu reste provisoire. La gomme donne sa cohérence à l’arsenal et prolonge le jeu d’acteur des extraterrestres. Elle colle, se tend, plisse, puis claque. Les contours en encre violette, les ombres framboise et les grandes virgules de lumière crème font lire le volume dès le dézoom. Garder les accents menthe et jaune acide pour les attaches et les éclats. Préserver les couleurs d’équipe et les visages.
+
+## Une matière, cinq silhouettes
+
+- **Bubble Hammer** — énorme maillet de gomme cabossée sur un manche court. La masse tarde à suivre le poignet, s’étire, s’écrase puis rebondit. Quelques fils collants et une onde brève signalent le contact. Son grave et élastique « BOUÏÏÏNK ! » avec de petites variations de hauteur.
+- **Bubble Shield** — membrane gonflée translucide. Le bourrelet externe indique le vrai secteur frontal. Le pli interne se creuse au contact et oscille. Un « PLOÏNG ! » plus aigu distingue une interception.
+- **Gum Rope** — filament brillant aminci par la tension, terminé par un tampon adhésif. La pointe s’étale à l’accroche et revient au gant au relâchement. « FZWIIIIIP ! » bref et sec. La souplesse du dessin respecte la longueur simulée.
+- **Bubble Bomb** — future bulle sous pression, à projection radiale.
+- **Gum Blaster** — futur fusil à boulettes comprimées. Les deux derniers restent à l’étude.
+
+L’anticipation se lit dans la matière et ne retarde jamais une commande. Les filaments disparaissent sans immobiliser la cible. Pas d’éclat plein écran, de sang ni d’indication d’une zone de dégâts. Les sons courts laissent passer les informations de jeu. Conserver les asymétries insolentes de Volt et le décor d’Outpost.
 
 Cette direction remplace les consignes visuelles contradictoires de la V1.
 La [planche historique](references/skins_alien_direction_validee.jpg) documente
@@ -64,7 +76,7 @@ les limites des poses et les besoins de dessin sont dans le
   le visage, les yeux qui tournent et le petit fantôme dépité. En cas de cause
   inconnue, préférer le fantôme. Effacer le clip à la réapparition, sans
   attendre sa fin. Aucun sang, aucune gêne sur un autre joueur.
-- **Son.** Ressort au saut, KABONG au marteau, FZWIP au grappin, PLOK aux
+- **Son.** Ressort au saut, BOUÏÏÏNK au marteau, FZWIIIIIP au grappin, PLOK aux
   impacts, POP à la gomme, KABLOUUM à la grenade et POUF à la réapparition.
   Enregistrer des voix originales sans mots. Tester un seul gag audible à
   la fois, avec un délai local de deux secondes entre gags, réglable en essai.
