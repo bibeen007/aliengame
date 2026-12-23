@@ -1,3 +1,4 @@
+import { mallet, splat } from './gum.js';
 import { drawCable } from './rope.js';
 import { createShield } from './shield.js';
 import { projection } from './camera.js';
@@ -219,23 +220,40 @@ export async function createView(canvas, data) {
   }
   const batch = (name, n, z, alpha) => new Batch(scene, textures[name], n, z, true, alpha);
   const terrain = bytes(data.map.collision);
-  const cable = batch('combat', 40, 200),
+  const cable = batch('gum', 40, 200),
     gun = batch('combat', 8, 201),
     glove = batch('hands', 4, 202);
-  const feet = batch('feet', 2, 203),
-    body = batch('volt', 144, 204);
+  const feet = batch('feet', 4, 203),
+    body = batch('volt', 288, 204);
   const bolts = batch('combat', 50, 206),
     fx = batch('combat', 60, 199, 0.78);
   const dust = batch('particles', 40, 197, 0.48),
     sparks = batch('flux', 40, 198, 0.81);
-  const shield = createShield(batch);
-  const active = [...shield.batches, cable, gun, glove, feet, body, bolts, fx, dust, sparks];
+  const shield = createShield(batch, terrain), secondShield = createShield(batch, terrain);
+  const hammer = batch('gum', 24, 201), splash = batch('gum', 12, 209);
+  const partner = new Float32Array(34), cover = new Float32Array(24);
+  let cast = -100, release = -100, lastX = 0, lastY = 0, attached = false;
+  const active = [...shield.batches, ...secondShield.batches, hammer, splash, cable, gun, glove, feet, body, bolts, fx, dust, sparks];
+  const marker = document.getElementById('marker');
   const motes = [];
   function reset() {
     motes.length = 0;
     shield.reset();
+    secondShield.reset();
+    cast = release = -100;
+    attached = false;
+    cover.fill(0);
   }
   function effects(st) {
+    if (st[6] > 0) {
+      if (!attached) cast = st[28];
+      attached = true;
+      lastX = st[4];
+      lastY = st[5];
+    } else if (attached) {
+      attached = false;
+      release = st[28];
+    }
     if (!st[28]) reset();
     const add = (b, x, y, vx, vy, u, v, scale, lifetime, rotation = 0) => {
       if (motes.length < 40)
@@ -273,7 +291,7 @@ export async function createView(canvas, data) {
     if (st[7] & 16) add(sparks, st[4], st[5], 0, -1, 320, 0, 28, 8);
   }
 
-  function draw(old, st, shots, t, angle, defense) {
+  function draw(old, st, shots, t, angle, defense, m, prev) {
     if (dpr !== devicePixelRatio) resize();
     const x = mix(old[0], st[0], t),
       y = mix(old[1], st[1], t);
@@ -293,9 +311,42 @@ export async function createView(canvas, data) {
         chunk.y < y + h / 2 &&
         chunk.x + 768 > x - w / 2 &&
         chunk.y + 768 > y - h / 2;
-    if (st[6] > 0) {
-      const hx = old[6] > 0 ? mix(old[4], st[4], t) : st[4],
-        hy = old[6] > 0 ? mix(old[5], st[5], t) : st[5];
+    const time = st[28] + t;
+    if (m[1]) {
+      const px = mix(prev[12], m[12], t), py = mix(prev[13], m[13], t);
+      marker.style.transform = 'translate(-50%, -100%) translate(' +
+        ((px - x) * rect.width / w) + 'px,' + ((py - y - 37) * rect.height / h) + 'px)';
+      if (m[1] === 3 || m[1] === 4) {
+        const status = m[16] ? 'GARDE ' + Math.ceil(m[19] / 50) + ' s' : 'RIVAL';
+        if (marker.textContent !== status) marker.textContent = status;
+      }
+      const hurt = !m[11] && m[7] < 24;
+      const back = m[1] === 4, age = m[7] + t;
+      const attackAge = m[3] - m[20] + t;
+      partner[10] = hurt ? 5 : m[16] ? 2 : attackAge < 8 ? 3 : 0;
+      partner[11] = hurt ? -0.12 * Math.exp(-age / 7) * Math.sin(0.85 * age) : 0;
+      partner[12] = hurt ? 0.31 * Math.sign(m[14]) * Math.exp(-age / 17) : 0;
+      partner[19] = hurt ? 0.7 : 0;
+      partner[28] = st[28];
+      partner[30] = m[16];
+      for (const side of [-1, 1])
+        feet.quad(px + 8 * side, py + 11, 16, 8.6, 18, 47, 92, 50, hurt ? 0.45 * side : 0, !back);
+      portrait(body, partner, px, py + 11, back ? 1 : -1, 0);
+      if (m[1] === 5) mallet(hammer, glove, px, py, Math.PI, time, attackAge, m[11] && age < 12, m[21]);
+      cover.set(defense.subarray(0, 8));
+      cover[18] = m[17];
+      cover[19] = m[18];
+      cover[14] = !m[11] && m[10] ? 3 : 0;
+      cover[15] = px + m[25];
+      cover[16] = py + m[26];
+      cover[17] = st[28] - m[7];
+      secondShield.draw(cover, partner, px, py, t);
+    }
+    if (m[7] < 13) splat(splash, m[8], m[9], Math.atan2(m[23], m[22]), m[7] + t);
+    const retract = clamp((time - release) / 5);
+    if (st[6] > 0 || retract < 1) {
+      const hx = st[6] <= 0 ? mix(lastX, x, retract) : old[6] > 0 ? mix(old[4], st[4], t) : st[4],
+        hy = st[6] <= 0 ? mix(lastY, y, retract) : old[6] > 0 ? mix(old[5], st[5], t) : st[5];
       const dir = Math.atan2(hy - y, hx - x);
       const dx = Math.cos(dir),
         dy = Math.sin(dir);
@@ -312,16 +363,20 @@ export async function createView(canvas, data) {
         mix(old[3], st[3], t),
         tension,
       );
-      cable.quad(hx, hy, 24, 16, 96, 0, 64, 32, dir);
-      if (st[6] === 5) {
-        const flash = 15 + Math.min(7, tension);
-        cable.quad(hx, hy, flash, flash, 480, 0, 64, 64, dir);
-      }
+      const spread = st[6] === 5 ? 1 + 0.27 * Math.sin((time - cast) * 1.5) * Math.exp(-(time - cast) / 10) : 0.55;
+      cable.quad(hx, hy, 17, 23 * spread, 0, 680, 256, 288, dir);
+      if (st[6] === 5) cable.quad(hx - dx * 7, hy - dy * 7, 8, 8, 420, 674, 152, 156, dir);
       glove.quad(x + dx * 21, y + dy * 21, 18, 18, 0, 0, 128, 128, dir - Math.PI / 2);
     }
-    shield.draw(defense, st, x, y, t);
+    shield.draw(defense, st, x, y, t, m);
     if (st[30]) {
       glove.quad(x + ax * 24, y + ay * 24, 18, 18, 0, 0, 128, 128, angle, false, flip);
+    } else if (m[0]) {
+      const age = m[4] + t;
+      const impact = Math.atan2(m[6], m[5]);
+      const delta = Math.atan2(Math.sin(angle - impact), Math.cos(angle - impact));
+      const dir = angle - delta * clamp((10 - age) / 5);
+      mallet(hammer, glove, x, y, dir, time, age, !m[11] && m[7] === m[4], m[21]);
     } else {
       const age = st[27] + t,
         reach = 32 - (age < 5 ? 10 * Math.sin((age * Math.PI) / 5) : 0) - st[22];

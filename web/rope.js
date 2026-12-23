@@ -45,9 +45,8 @@ export function drawCable(batch, tiles, x, y, hx, hy, slack, vx, vy, tension) {
 
   // Shared normals at strip joints keep adjacent atlas cells seamless.
   const count = Math.min(36, Math.ceil(arc / 15.8));
-  const halfWidth = 8 + Math.min(1, tension / 6);
-  const w = batch.image.width,
-    h = batch.image.height;
+  const halfWidth = 2.65 + Math.min(0.8, slack / 65) - Math.min(0.75, tension / 9);
+  const w = 512, h = 512;
   let leftX, leftY, rightX, rightY;
   for (let i = 0; i <= count; i++) {
     const f = i / count,
@@ -56,14 +55,15 @@ export function drawCable(batch, tiles, x, y, hx, hy, slack, vx, vy, tension) {
       py = y + dy * f + by * bend;
     const tx = dx + 4 * sag * bx * (1 - 2 * f),
       ty = dy + 4 * sag * by * (1 - 2 * f);
-    const scale = halfWidth / Math.max(0.01, Math.hypot(tx, ty));
+    const bulge = 1 + 0.57 * Math.pow(2 * f - 1, 6) + 0.085 * Math.sin(13 * f + chord * 0.04);
+    const scale = halfWidth * bulge / Math.max(0.01, Math.hypot(tx, ty));
     const nx = -ty * scale,
       ny = tx * scale;
     if (i) {
-      batch.vertex(leftX, leftY, 64 / w, 0);
-      batch.vertex(px - nx, py - ny, 96 / w, 0);
-      batch.vertex(rightX, rightY, 64 / w, 32 / h);
-      batch.vertex(px + nx, py + ny, 96 / w, 32 / h);
+      batch.vertex(leftX, leftY, 272 / w, 276 / h);
+      batch.vertex(px - nx, py - ny, 502 / w, 276 / h);
+      batch.vertex(rightX, rightY, 272 / w, 323 / h);
+      batch.vertex(px + nx, py + ny, 502 / w, 323 / h);
     }
     leftX = px - nx;
     leftY = py - ny;

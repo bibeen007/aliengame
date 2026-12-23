@@ -17,7 +17,7 @@ let sim,
   paused = false,
   muted = false,
   zoom = loadZoom();
-const old = new Float32Array(34),
+const prev = new Float32Array(28), old = new Float32Array(34),
   keys = new Set(),
   taps = new Set();
 let mouseX = 0,
@@ -45,9 +45,40 @@ function ropeHud(s) {
 const initialHint = coarse
   ? 'Maintiens le doigt sur un rail turquoise pour t’accrocher.'
   : $('hint').textContent;
-let drill = false;
+let drill = false, practice = 0, equipped = true, variation = 0;
+const modes = ['Essai marteau', 'Adversaire', 'Allié', 'Face', 'Dos', 'Riposte'];
+function equip(active) {
+  sync();
+  equipped = active;
+  sim.engine.equip(+active);
+  $('mallet').setAttribute('aria-pressed', String(active));
+  $('rifle').setAttribute('aria-pressed', String(!active));
+}
+function setPractice(next) {
+  sync();
+  if (drill) toggleDrill();
+  practice = next;
+  $('marker').hidden = !next;
+  $('marker').textContent = next === 2 ? '+ ALLIÉ' : 'RIVAL';
+  $('marker').classList.toggle('ally', next === 2);
+  sim.engine.practice(next);
+  $('target').querySelector('span').textContent = modes[next];
+  $('target').setAttribute('aria-pressed', String(!!next));
+  $('hint').textContent = !next ? initialHint : next === 5 ?
+    'Vise à droite et lève ton bouclier avant la frappe.' :
+    coarse ? 'Touche la cible pour frapper. ↻ pour recommencer.' :
+    'Vise à droite et frappe au clic gauche. R pour recommencer · 3 pour changer de cible.';
+  if (next) equip(true);
+  reset();
+  mouseX = innerWidth * 0.75;
+  mouseY = innerHeight * 0.5;
+}
+$('target').onclick = () => setPractice((practice + 1) % modes.length);
+$('mallet').onclick = () => equip(true);
+$('rifle').onclick = () => equip(false);
 function toggleDrill() {
   sync();
+  if (practice) setPractice(0);
   drill = !drill;
   $('hint').textContent = initialHint;
   sim.engine.drill(+drill);
@@ -99,12 +130,13 @@ function enableAudio() {
   }
   if (audio.state === 'suspended') audio.resume().catch(() => {});
 }
-function sound(key) {
+function sound(key, rate = 1) {
   if (muted || !clips[key]) return;
   const voice = audio.createBufferSource(),
     gain = audio.createGain();
   voice.buffer = clips[key];
-  gain.gain.value = 0.21;
+  voice.playbackRate.value = rate;
+  gain.gain.value = key === 'ploing' ? 0.40 : key === 'boink' ? 0.32 : 0.21;
   voice.connect(gain).connect(audio.destination);
   voice.start();
 }
@@ -117,7 +149,10 @@ function clear() {
 function reset() {
   clear();
   sim.engine.reset();
+  $('flight').hidden = true;
   old.set(sim.state);
+  prev.set(sim.hammer);
+  $('windup').style.transform = 'scaleX(' + (1 - prev[2] / prev[3]) + ')';
   guardHud(sim.state);
   ropeHud(sim.state);
   view.reset();
@@ -243,6 +278,9 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (!e.repeat) {
+    if (playing && e.code === 'Digit1') equip(true);
+    if (playing && e.code === 'Digit2') equip(false);
+    if (playing && e.code === 'Digit3') $('target').click();
     if (playing && e.code === 'KeyT') toggleDrill();
     if (e.code === 'KeyM') $('audio').click();
     if (e.code === 'KeyF') $('fullscreen').click();
@@ -320,6 +358,7 @@ function tick(time) {
   angle = view.aim(mouseX, mouseY);
   const { engine, state: s } = sim;
   old.set(s);
+  prev.set(sim.hammer);
   const move =
     Number(use(rightKey.value, 'Right', 'ArrowRight')) -
     Number(use(leftKey.value, 'Left', 'ArrowLeft', 'KeyQ'));
@@ -339,10 +378,27 @@ function tick(time) {
     reel,
   );
   taps.clear();
-  if (died) old.set(s);
+  if (died) {
+    $('flight').hidden = true;
+    old.set(s);
+    prev.set(sim.hammer);
+  }
+  const m = sim.hammer;
+  if (practice && m[7] === 0) $('flight').hidden = false;
+  if (!$('flight').hidden && (prev[27] !== m[27] || m[7] === 0)) {
+    $('flight').textContent = (m[10] ? 'Parade' : 'Projection') + ' · ' + m[27] + ' u';
+  }
+  if (m[7] === 0) {
+    const pitch = [1, 0.94, 1.055, 0.975][variation++ % 4];
+    sound('boink', pitch);
+    if (m[10]) sound('ploing', 1.1);
+  }
+  if (sim.defense[17] === s[28] && [1, 2].includes(sim.defense[14])) sound('ploing');
+  if (s[30] && !old[30]) sound('ploing', 0.88);
+  if (!old[6] && (s[6] === 4 || s[7] & 8)) sound('zip', 0.84);
+  if (m[2] !== prev[2] || !s[28]) $('windup').style.transform = 'scaleX(' + (1 - m[2] / m[3]) + ')';
   if (s[7] & 1) sound('jump');
   if (s[7] & 2) sound('air');
-  if (s[7] & 8) sound('grab');
   if (s[7] & 16) sound('reject');
   if (s[27] === 0) sound('gun');
   view.effects(s);
@@ -350,7 +406,7 @@ function tick(time) {
   $('jump2').style.opacity = s[8] & 2 ? 0.23 : 1;
   guardHud(s);
   ropeHud(s);
-  $('hint').style.opacity = drill || (s[28] < 270 && !s[32]) ? 1 : 0;
+  $('hint').style.opacity = drill || (s[28] < 270 && !s[32] && m[7] > s[28]) ? 1 : 0;
 }
 
 let lastFace = -1,
@@ -385,7 +441,7 @@ function frame(now) {
     angle = view.aim(mouseX, mouseY);
     $('sight').style.left = mouseX + 'px';
     $('sight').style.top = mouseY + 'px';
-    view.draw(old, sim.state, sim.shots, alpha, angle, sim.defense);
+    view.draw(old, sim.state, sim.shots, alpha, angle, sim.defense, sim.hammer, prev);
   }
   requestAnimationFrame(frame);
 }
@@ -397,8 +453,9 @@ Promise.all([initEngine(data), createView(canvas, data)])
     $('swing').onchange = () => sim.engine.pendulum(+$('swing').checked);
     $('swing').onchange();
     setZoom(zoom, false);
+    equip(true);
     reset();
-    view.draw(old, sim.state, sim.shots, 0, 0, sim.defense);
+    view.draw(old, sim.state, sim.shots, 0, 0, sim.defense, sim.hammer, prev);
     $('start').disabled = false;
     $('start').querySelector('span').textContent = 'Jouer';
     openedAt = performance.now();

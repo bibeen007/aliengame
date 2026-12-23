@@ -739,3 +739,94 @@ pre {
     box-shadow: none;
   }
 }
+
+#gear, #target {
+  position: absolute;
+  display: flex;
+  pointer-events: auto;
+  gap: 6px;
+}
+#gear {
+  bottom: 3vh;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#gear button, #target {
+  position: relative;
+  white-space: nowrap;
+  padding: 8px 12px;
+  background: #180e2bee;
+  font: 700 15px Barlow, sans-serif;
+  border-radius: 10px;
+  box-shadow: none;
+  border: none;
+  color: #fff3ce;
+  overflow: hidden;
+}
+#target { position: absolute; right: 3vw; top: calc(4vh + 98px); }
+#gear button[aria-pressed=true], #target[aria-pressed=true] {
+  background: #58153fee;
+  color: #ffb3d7;
+}
+#gear kbd, #target kbd { padding: 1px 5px; font-size: 12px; }
+#gear button:hover, #target:hover { background: #7e2356; }
+#windup {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  transform-origin: left;
+  background: #ff68a6;
+}
+#mallet[aria-pressed=false] i { display: none; }
+#guardStatus[data-phase=active] { --field: #ff96ca; background: #591637ee; color: #fff; }
+@media (pointer:coarse) {
+  #gear kbd, #target kbd { display: none; }
+  #gear { bottom: calc(5vh + 66px); }
+  #gear button, #target { padding: 6px 10px; font-size: 13px; }
+  #ropeMeter { top: calc(4vh + 134px); }
+}
+#marker {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  color: #ffb3c4;
+  font: 700 11px Barlow, sans-serif;
+  background: #210c26d9;
+  border-radius: 6px;
+  letter-spacing: 1px;
+  padding: 3px 6px;
+}
+#marker.ally { color: #71fff1; }
+#marker::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 4px);
+  border: 4px solid transparent;
+  border-top-color: currentColor;
+}
+@media (pointer:fine) { #hint { bottom: calc(3vh + 51px); } }
+@media (pointer:coarse) {
+  #hint { bottom: calc(6vh + 108px); font-size: 13px; }
+  #gear { bottom: calc(6vh + 66px); }
+}
+@media (max-height: 500px) {
+  #hint { display: none; }
+  #gear { bottom: 6px; }
+  #touch { bottom: 44px; }
+}
+#flight {
+  position: absolute;
+  right: 3vw;
+  top: calc(4vh + 142px);
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #130c27dc;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: #ffe3a0;
+}
+@media (pointer: coarse) { #flight { top: calc(4vh + 189px); } }

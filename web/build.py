@@ -67,10 +67,10 @@ def outpost():
 
 def make_assets():
     images = {name: f"mapres/{name}.png" for name in ("ao_hull","ao_relay","ao_sky","ao_spires")}
-    images.update(shield="arsenal/shield.png", particles="particles.png", flux="arsenal/flux.png", volt="characters/volt.png", feet="skins/feet/ag_volt.png",
+    images.update(gum="../web/assets/gum.png", particles="particles.png", flux="arsenal/flux.png", volt="characters/volt.png", feet="skins/feet/ag_volt.png",
                   hands="skins/hands/ag_volt.png", combat="arsenal/combat.png")
-    sounds = {}
-    for key, name in dict(jump="foley_foot_left", air="foley_dbljump", grab="hook_attach",
+    sounds = {name: b64(Path(f"assets/{name}.wav").read_bytes()) for name in ("boink", "zip", "ploing")}
+    for key, name in dict(jump="foley_foot_left", air="foley_dbljump",
                           reject="hook_noattach", gun="wp_gun_fire").items():
         sounds[key] = b64(subprocess.check_output([
             "ffmpeg", "-loglevel", "error", "-i", DATA / f"audio/{name}-01.wv",
