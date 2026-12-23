@@ -1529,6 +1529,7 @@ if(CLIENT)
     ui_rect.h
     ui_scrollregion.cpp
     ui_scrollregion.h
+    volt.cpp
     volt.h
   )
   set_src(GAME_EDITOR GLOB src/game/editor
@@ -1773,6 +1774,7 @@ if(GTEST_FOUND OR DOWNLOAD_GTEST)
   set(TARGET_TESTRUNNER testrunner)
   add_executable(${TARGET_TESTRUNNER} EXCLUDE_FROM_ALL
     ${TESTS}
+    src/game/client/volt.cpp
     $<TARGET_OBJECTS:engine-shared>
     $<TARGET_OBJECTS:game-shared>
     ${DEPS}

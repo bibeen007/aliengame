@@ -8,7 +8,13 @@
 class CPlayers : public CComponent
 {
 	CVoltMotion m_aMotion[MAX_CLIENTS];
-	bool m_aHurt[MAX_CLIENTS] = {};
+	struct CHit
+	{
+		int m_Amount = 0;
+		float m_PushX = 0;
+		bool m_Blast = false;
+	};
+	CHit m_aHit[MAX_CLIENTS];
 
 	void RenderPlayer(
 		const CNetObj_Character *pPrevChar,
@@ -27,7 +33,7 @@ class CPlayers : public CComponent
 public:
 	virtual void OnReset();
 	virtual void OnRender();
-	void OnDamage(int ClientID);
+	void OnDamage(int ClientID, int Amount, float SourceAngle, bool Blast);
 };
 
 #endif

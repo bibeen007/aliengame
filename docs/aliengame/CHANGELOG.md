@@ -1,5 +1,14 @@
 # Journal technique d’AlienGame
 
+## Mission 005C · mouvement cartoon
+
+- [Mouvement de Volt](MOTION.md) piloté par le temps du jeu. Déformation
+  selon la vitesse et la traction, appuis, double saut, freinage et recul.
+- Regard, clignement, mâchoire, gomme interrompue au choc et effets brefs.
+  Les autres aliens reprennent les appuis, les réactions et leurs yeux natifs.
+- Sept tests de régression supplémentaires, option de réduction conservée.
+  Aucun changement du serveur, des règles, de la prédiction ou du protocole.
+
 ## Mission 005B · Volt
 
 - [Direction artistique cartoon punk](conception/ART_DIRECTION.md) et

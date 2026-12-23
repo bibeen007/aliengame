@@ -20,6 +20,16 @@ struct CVoltPose
 	float m_Tilt = 0.0f;
 	float m_Kick = 0.0f;
 
+	// Symmetric stretch in screen space. det = 1 even for diagonal pulls.
+	float m_Shear = 0.0f;
+	float Width() const { return 1.0f-m_Stretch; }
+	float Height() const { return (1.0f+m_Shear*m_Shear)/Width(); }
+	float m_Follow = 0.0f, m_Boot = 0.0f, m_Slide = 0.0f;
+	float m_Blink = 0.0f, m_Brow = 0.0f, m_Jaw = 0.0f, m_Gum = 0.0f;
+	float m_Recoil = 0.0f, m_Swing = 0.0f;
+	float m_Dust = 0.0f, m_Trail = 0.0f, m_Stars = 0.0f, m_Ring = 0.0f;
+	bool m_Attach = false;
+
 	static CVoltPose Idle(float Seconds)
 	{
 		CVoltPose Pose;
@@ -33,12 +43,19 @@ struct CVoltPose
 			Pose.m_Stretch = -0.023f*sinf(Phase*5.0f*pi);
 		}
 		else if(t < 2.75f)
+		{
 			Pose.m_Face = SMALL;
+			Pose.m_Gum = (t-2.4f)/0.35f-0.5f;
+		}
 		else if(t < 3.10f)
+		{
 			Pose.m_Face = MEDIUM;
+			Pose.m_Gum = (t-2.75f)/0.35f-0.5f;
+		}
 		else if(t < 4.14f)
 		{
 			Pose.m_Face = BUBBLE;
+			Pose.m_Gum = 0.14f*sinf((t-3.1f)*10.0f)-0.4f*expf(-12*(t-3.1f));
 			Pose.m_Stretch = 0.016f*sinf((t-3.10f)*9.0f);
 		}
 		else if(t < 4.26f)
@@ -65,118 +82,39 @@ struct CVoltInput
 	float m_SinceAttack = 10.0f;
 	bool m_InAir = false, m_Hooked = false, m_Jump = false;
 	bool m_Critical = false, m_Hurt = false, m_Reduced = false;
+	enum EWeapon { OTHER, RIFLE, GRENADE, HAMMER };
+	EWeapon m_Weapon = OTHER;
+	bool m_AirJump = false, m_Flying = false, m_Blast = false;
+	float m_Damage = 0.0f, m_PushX = 0.0f;
+	float m_Wall = 0.0f, m_Ceiling = 0.0f, m_Landing = 0.0f;
+	int m_JumpBits = 0;
 	int m_Result = 0;
 };
 
-// Each player has a separate clock. One-shot cues decay in game time.
+// Per-client history. Times are seconds on the unpaused game clock.
 class CVoltMotion
 {
 	float m_Last = -1.0f, m_Clock = 0.0f, m_Quiet = 0.0f;
 	float m_Land = -1.0f, m_Jump = -1.0f, m_Hit = -1.0f, m_Turn = -1.0f;
 	float m_Aim = -1.0f, m_Launch = -1.0f, m_Until = -1.0f;
-	float m_Lean = 0.0f, m_Rise = 0.0f;
+	float m_Cast = -1.0f, m_Catch = -1.0f, m_Release = -1.0f;
+	float m_Brake = -1.0f, m_Contact = -1.0f, m_Pop = -1.0f;
+	float m_Dust = -1.0f, m_Trail = -1.0f, m_Fast = -1.0f;
+	float m_Lean = 0, m_Rise = 0, m_Shear = 0, m_Follow = 0;
+	float m_LagX = 0, m_LastRun = 0, m_Stop = 0, m_Force = 0;
+	float m_Normal = 0, m_Floor = 0, m_Push = 0, m_Tension = 0;
+	float m_LookX = 1, m_LookY = 0;
+	bool m_Double = false, m_Blast = false, m_Bubble = false;
 	CVoltPose::EFace m_Face = CVoltPose::SMIRK;
 	CVoltInput m_Prev;
+	CVoltPose m_Pose;
 
-	static int Priority(CVoltPose::EFace Face)
-	{
-		switch(Face)
-		{
-		case CVoltPose::WIN:
-		case CVoltPose::LOSS: return 8;
-		case CVoltPose::IMPACT: return 7;
-		case CVoltPose::PANIC: return 6;
-		case CVoltPose::ATTACK: return 5;
-		case CVoltPose::WORRY: return 4;
-		case CVoltPose::FALL: return 3;
-		case CVoltPose::FOCUS: return 2;
-		case CVoltPose::SPEED: return 1;
-		default: return 0;
-		}
-	}
+	void Observe(const CVoltInput &In, CVoltPose &Pose);
+	void Expression(const CVoltInput &In, CVoltPose &Pose);
+	void Deform(const CVoltInput &In, CVoltPose &Pose, float Delta);
 
 public:
-	CVoltPose Update(const CVoltInput &In, float Time, bool Paused)
-	{
-		if(Time < m_Last || Time-m_Last > 0.5f)
-			*this = CVoltMotion();
-		const bool First = m_Last < 0.0f;
-		const float Delta = First || Paused ? 0.0f : Time-m_Last;
-		m_Last = Time;
-		m_Clock += Delta;
-		const float t = m_Clock;
-		if(First)
-			m_Prev = In;
-		const float Speed = fabsf(In.m_X);
-		const float Change = In.m_X-m_Prev.m_X;
-		if(In.m_Hurt)
-			m_Hit = t;
-		if(t-m_Hit < 0.20f && (Speed > 14.0f || In.m_Y < -15.0f))
-			m_Launch = t;
-		if(!In.m_InAir && m_Prev.m_InAir && m_Prev.m_Y > 1.0f)
-			m_Land = t;
-		if((In.m_Jump && !m_Prev.m_Jump) || (In.m_Y < -5.0f && In.m_Y-m_Prev.m_Y < -5.0f))
-			m_Jump = t;
-		if(In.m_AimX*m_Prev.m_AimX + In.m_AimY*m_Prev.m_AimY < 0.988f)
-			m_Aim = t;
-		if(In.m_X*m_Prev.m_X <= 0.0f && fabsf(Change) > 0.5f)
-			m_Turn = t;
-		m_Prev = In;
-
-		CVoltPose::EFace Next = CVoltPose::SMIRK;
-		if(In.m_Result)
-			Next = In.m_Result > 0 ? CVoltPose::WIN : CVoltPose::LOSS;
-		else if(t-m_Hit < 0.16f)
-			Next = CVoltPose::IMPACT;
-		else if(t-m_Launch < 0.34f)
-			Next = CVoltPose::PANIC;
-		else if(In.m_SinceAttack < 0.19f)
-			Next = CVoltPose::ATTACK;
-		else if(In.m_Critical)
-			Next = CVoltPose::WORRY;
-		else if(In.m_InAir && In.m_Y > 11.0f)
-			Next = CVoltPose::FALL;
-		else if(In.m_Hooked || t-m_Aim < 0.30f || In.m_SinceAttack < 0.48f)
-			Next = CVoltPose::FOCUS;
-		else if(Speed > (m_Face == CVoltPose::SPEED ? 7.0f : 9.0f))
-			Next = CVoltPose::SPEED;
-
-		if(Next != m_Face && (t >= m_Until || Priority(Next) > Priority(m_Face)))
-		{
-			m_Face = Next;
-			m_Until = t + 0.12f;
-		}
-		CVoltPose Pose;
-		Pose.m_Face = m_Face;
-		if(In.m_Reduced)
-			return Pose;
-
-		if(m_Face != CVoltPose::SMIRK || In.m_InAir || Speed > 0.3f || In.m_Hooked)
-			m_Quiet = t;
-		else
-			Pose = CVoltPose::Idle(t-m_Quiet);
-
-		// Smooth sustained loads separately from short contact and recoil impulses.
-		const float Follow = 1.0f-expf(-16.0f*Delta);
-		const float Turn = maximum(0.0f, 1.0f-6.0f*(t-m_Turn));
-		const float Lean = In.m_X*0.004f + In.m_PullX*0.085f + Turn*sign(In.m_X)*0.07f;
-		const float Rise = fabsf(In.m_Y)*0.0025f-Speed*0.003f + (fabsf(In.m_PullY)-fabsf(In.m_PullX))*0.032f;
-		m_Lean = mix(m_Lean, clamp(Lean,-0.12f,0.12f), Follow);
-		m_Rise = mix(m_Rise, clamp(Rise,-0.055f,0.055f), Follow);
-		float Jump = t-m_Jump;
-		float Land = t-m_Land;
-		float Hit = t-m_Hit;
-		if(Jump < 0.19f)
-			Pose.m_Stretch += Jump < 0.04f ? -0.052f : 0.075f*sinf((Jump-0.04f)*pi/0.15f);
-		if(Land < 0.22f)
-			Pose.m_Stretch -= 0.085f*cosf(Land*30.0f)*expf(-10.0f*Land);
-		if(Hit < 0.18f)
-			Pose.m_Stretch -= 0.08f*cosf(Hit*32.0f)*expf(-12.0f*Hit);
-		Pose.m_Stretch = clamp(Pose.m_Stretch+m_Rise, -0.085f, 0.085f);
-		Pose.m_Tilt = m_Lean;
-		Pose.m_Kick = maximum(0.0f, 1.0f-In.m_SinceAttack*8.0f);
-		return Pose;
-	}
+	CVoltPose Update(const CVoltInput &In, float Time, bool Paused);
 };
 
 #endif

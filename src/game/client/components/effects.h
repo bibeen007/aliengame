@@ -14,6 +14,7 @@ class CEffects : public CComponent
 public:
 	CEffects();
 
+	void Cartoon(vec2 Pos, vec2 Vel, vec2 Anchor, const struct CVoltPose &Pose);
 	void AirJump(vec2 Pos);
 	void DamageIndicator(vec2 Pos, int Amount, float Angle, int ClientID);
 	void PowerupShine(vec2 Pos, vec2 Size);
