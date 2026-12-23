@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+c++ -std=c++14 -O2 -ffunction-sections -fdata-sections -Idist -I../src \
+  ../src/game/gamecore.cpp ../src/game/layers.cpp ../src/game/collision.cpp ../src/game/client/volt.cpp \
+  bridge.cpp tests/native.cpp -Wl,--gc-sections -o dist/native
+node tests/test.mjs

@@ -1,0 +1,27 @@
+export function bytes(value) {
+  return Uint8Array.from(atob(value), (x) => x.charCodeAt(0));
+}
+
+export async function initEngine(data) {
+  let memory;
+  const { instance } = await WebAssembly.instantiate(bytes(data.wasm), {
+    wasi_snapshot_preview1: {
+      random_get(ptr, n) {
+        crypto.getRandomValues(new Uint8Array(memory.buffer, ptr, n));
+        return 0;
+      },
+    },
+  });
+  const engine = instance.exports;
+  memory = engine.memory;
+  engine._initialize();
+  const tiles = bytes(data.map.collision);
+  if (tiles.length !== 270 * 120) throw Error('Carte invalide');
+  new Uint8Array(memory.buffer, engine.indices(), tiles.length).set(tiles);
+  if (!engine.init(tiles.length)) throw Error('Point de départ introuvable');
+  return {
+    engine,
+    state: new Float32Array(memory.buffer, engine.state(), 32),
+    shots: new Float32Array(memory.buffer, engine.shots(), 100),
+  };
+}
