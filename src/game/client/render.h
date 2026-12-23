@@ -7,6 +7,7 @@
 #include <base/vmath.h>
 #include <generated/protocol.h>
 #include <game/mapitems.h>
+#include "volt.h"
 
 // sprite renderings
 enum
@@ -41,6 +42,8 @@ public:
 	float m_Size;
 	int m_GotAirJump;
 	bool m_Alien;
+	IGraphics::CTextureHandle m_VoltTexture;
+	CVoltPose m_VoltPose;
 };
 
 typedef void (*ENVELOPE_EVAL)(float TimeOffset, int Env, float *pChannels, void *pUser);

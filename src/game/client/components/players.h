@@ -3,16 +3,20 @@
 #ifndef GAME_CLIENT_COMPONENTS_PLAYERS_H
 #define GAME_CLIENT_COMPONENTS_PLAYERS_H
 #include <game/client/component.h>
+#include <game/client/volt.h>
 
 class CPlayers : public CComponent
 {
+	CVoltMotion m_aMotion[MAX_CLIENTS];
+	bool m_aHurt[MAX_CLIENTS] = {};
+
 	void RenderPlayer(
 		const CNetObj_Character *pPrevChar,
 		const CNetObj_Character *pPlayerChar,
 		const CNetObj_PlayerInfo *pPlayerInfo,
 		const CTeeRenderInfo *pRenderInfo,
 		int ClientID
-	) const;
+	);
 	void RenderHook(
 		const CNetObj_Character *pPrevChar,
 		const CNetObj_Character *pPlayerChar,
@@ -21,7 +25,9 @@ class CPlayers : public CComponent
 	) const;
 
 public:
+	virtual void OnReset();
 	virtual void OnRender();
+	void OnDamage(int ClientID);
 };
 
 #endif

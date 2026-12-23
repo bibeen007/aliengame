@@ -326,6 +326,7 @@ static CTeeRenderInfo SkinRenderInfo(const CSkins::CSkin *pSkin, const CSkins *p
 			Info.m_aColors[p] = vec4(1.0f, 1.0f, 1.0f, 1.0f);
 		}
 	}
+	Info.m_VoltTexture = pSkins->VoltTexture(Info);
 	return Info;
 }
 
@@ -337,6 +338,8 @@ void CMenus::RenderHomeCharacter(vec2 Pos)
 		return;
 	CTeeRenderInfo Info = SkinRenderInfo(pSkins->Get(Index), pSkins);
 	Info.m_Size = 136;
+	if(Info.m_VoltTexture.IsValid() && !Config()->m_ClReduceCartoon)
+		Info.m_VoltPose = CVoltPose::Idle(Client()->LocalTime());
 	vec2 Aim(UI()->MouseX()-Pos.x, UI()->MouseY()-Pos.y);
 	RenderTools()->RenderTee(CAnimState::GetIdle(), &Info, EMOTE_NORMAL,
 		length(Aim) > 2 ? normalize(Aim) : vec2(-1,0), Pos);
@@ -1101,6 +1104,8 @@ void CMenus::RenderSettingsTeeBasic(CUIRect MainView)
 		UI()->DoLabel(&Label, s_aCharacters[i].m_pName, 17.0f, TEXTALIGN_MC);
 
 		CTeeRenderInfo Info = SkinRenderInfo(pSkin, m_pClient->m_pSkins);
+		if(Info.m_VoltTexture.IsValid() && !Config()->m_ClReduceCartoon)
+			Info.m_VoltPose = CVoltPose::Idle(Client()->LocalTime());
 		Info.m_Size = minimum(Card.w, Card.h) * 1.10f;
 		vec2 Position(Card.x+Card.w/2, Card.y+Card.h/2+Info.m_Size*0.11f);
 		vec2 Aim(UI()->MouseX()-Position.x, UI()->MouseY()-Position.y);
@@ -1257,6 +1262,7 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 			}
 		}
 
+		OwnSkinInfo.m_VoltTexture = m_pClient->m_pSkins->VoltTexture(OwnSkinInfo);
 		// draw preview
 		Top.Draw(vec4(0.0f, 0.0f, 0.0f, 0.25f));
 
@@ -1319,6 +1325,7 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 			int TeamColor = m_pClient->m_pSkins->GetTeamColor(aUCCVars[p], aColorVars[p], TEAM_RED, p);
 			TeamSkinInfo.m_aColors[p] = m_pClient->m_pSkins->GetColorV4(TeamColor, p==SKINPART_MARKING);
 		}
+		TeamSkinInfo.m_VoltTexture = m_pClient->m_pSkins->VoltTexture(OwnSkinInfo, TEAM_RED);
 		RenderTools()->RenderTee(CAnimState::GetIdle(), &TeamSkinInfo, 0, vec2(1, 0), vec2(TeeLeft.x+TeeLeft.w/2.0f, TeeLeft.y+TeeLeft.h/2.0f+6.0f));
 
 		TeeRight.Draw(vec4(0.0f, 0.0f, 0.0f, 0.25f));
@@ -1330,6 +1337,7 @@ void CMenus::RenderSettingsPlayer(CUIRect MainView)
 			int TeamColor = m_pClient->m_pSkins->GetTeamColor(aUCCVars[p], aColorVars[p], TEAM_BLUE, p);
 			TeamSkinInfo.m_aColors[p] = m_pClient->m_pSkins->GetColorV4(TeamColor, p==SKINPART_MARKING);
 		}
+		TeamSkinInfo.m_VoltTexture = m_pClient->m_pSkins->VoltTexture(OwnSkinInfo, TEAM_BLUE);
 		RenderTools()->RenderTee(CAnimState::GetIdle(), &TeamSkinInfo, 0, vec2(-1, 0), vec2(TeeRight.x+TeeRight.w/2.0f, TeeRight.y+TeeRight.h/2.0f+6.0f));
 	}
 
@@ -2050,6 +2058,7 @@ void CMenus::ResetSettingsGeneral()
 	Config()->m_ClAutoswitchWeapons = 1;
 	Config()->m_ClShowhud = 1;
 	Config()->m_ClHudScale = 100;
+	Config()->m_ClReduceCartoon = 0;
 	Config()->m_ClFilterchat = 0;
 	Config()->m_ClNameplates = 1;
 	Config()->m_ClNameplatesAlways = 1;
@@ -2132,16 +2141,16 @@ void CMenus::RenderSettings(CUIRect MainView)
 	{
 		CUIRect Panel, Row;
 		MainView.HSplitTop(20, 0, &MainView);
-		MainView.HSplitTop(152, &Panel, 0);
+		MainView.HSplitTop(190, &Panel, 0);
 		Panel.Draw(vec4(0.04f,0.08f,0.15f,0.95f), 6);
 		Panel.Margin(16, &Panel);
 		if(Config()->m_UiSettingsPage == SETTINGS_INTERFACE)
 		{
 			Panel.HSplitTop(24, &Row, &Panel);
 			UI()->DoScrollbarOption(&Config()->m_ClHudScale, &Config()->m_ClHudScale, &Row, Localize("HUD size (%)"), 80, 115);
-			int *apValues[] = {&Config()->m_ClShowhud, &Config()->m_ClShowChat, &Config()->m_ClShowfps, &Config()->m_ClShowUserId};
-			const char *apLabels[] = {Localize("Show in-game HUD"), Localize("Show chat"), Localize("Show FPS"), Localize("Show user IDs")};
-			for(int i = 0; i < 4; ++i)
+			int *apValues[] = {&Config()->m_ClShowhud, &Config()->m_ClShowChat, &Config()->m_ClShowfps, &Config()->m_ClShowUserId, &Config()->m_ClReduceCartoon};
+			const char *apLabels[] = {Localize("Show in-game HUD"), Localize("Show chat"), Localize("Show FPS"), Localize("Show user IDs"), Localize("Reduce cartoon effects")};
+			for(int i = 0; i < 5; ++i)
 			{
 				Panel.HSplitTop(26, &Row, &Panel);
 				if(DoButton_CheckBox(apValues[i], apLabels[i], *apValues[i], &Row))

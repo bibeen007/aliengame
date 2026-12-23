@@ -56,6 +56,7 @@ public:
 	IGraphics::CTextureHandle m_XmasHatTexture;
 	IGraphics::CTextureHandle m_BotTexture;
 
+	IGraphics::CTextureHandle VoltTexture(const CTeeRenderInfo &Info, int Team = TEAM_SPECTATORS) const;
 	int GetInitAmount() const;
 	void OnInit();
 
@@ -80,6 +81,8 @@ public:
 	bool SaveSkinfile(const char *pSaveSkinName);
 
 private:
+	void LoadVolt();
+	IGraphics::CTextureHandle m_VoltBody, m_VoltEyes, m_aVolt[3];
 	int m_ScanningPart;
 	sorted_array<CSkinPart> m_aaSkinParts[NUM_SKINPARTS];
 	sorted_array<CSkin> m_aSkins;
