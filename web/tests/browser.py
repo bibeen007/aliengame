@@ -73,6 +73,9 @@ with sync_playwright() as pw:
             page.wait_for_function("document.querySelector('#jump1').style.opacity === '1'")
             page.keyboard.press("Space")
             page.wait_for_function("document.querySelector('#jump1').style.opacity === '0.23'")
+            # The core must see a released tick between the two presses.
+            # On a fast runner both keyboard calls can land inside 20 ms.
+            page.wait_for_timeout(50)
             page.keyboard.press("Space")
             page.wait_for_function("document.querySelector('#jump2').style.opacity === '0.23'")
             page.mouse.click(960,390)
