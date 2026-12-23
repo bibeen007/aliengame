@@ -109,6 +109,9 @@ for (let i = 0; i < 8; i++) {
   assert.ok(s[27] > 500);
 }
 step({ guard: 0, fire: 1 });
+assert.ok(s[27] > 500);
+step({ guard: 0 });
+step({ guard: 0, fire: 1 });
 assert.equal(s[27], 0);
 // Exact boundaries, including a held button and repeated respawns.
 fresh();
@@ -120,7 +123,7 @@ for(let i=0;i<150;i++){
 for(let i=0;i<500;i++){
   step({fire:1});
   assert.deepEqual([...d.slice(20,22)],[2,500-i]);
-  if(i===8) assert.equal(s[27],0);
+  assert.ok(s[27] > 500, "held click never fires after auto-lower");
 }
 for(let i=0;i<60;i++){step();assert.equal(d[20],0);}
 step({guard:0});step();

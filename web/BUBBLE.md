@@ -1,8 +1,8 @@
-# Bubblegum Punk · Web 013
+# Bubblegum Punk · Web 014
 
 ## Essayer le marteau
 
-Ouvrir AlienGame et cliquer sur **Jouer**. Appuyer sur **3** ou toucher **Essai marteau**. Le jeu place Volt sur une plateforme existante d’Alien Outpost. Viser la cible à droite, à hauteur du centre de l’écran. Frapper avec le clic gauche ou un toucher bref. **1** sélectionne le Bubble Hammer et **2** le fusil d’essai. Le filet rose sous le bouton du marteau se remplit pendant les 800 ms séparant les frappes.
+Ouvrir AlienGame et cliquer sur **Jouer**. Appuyer sur **3** ou toucher **Cibles**. Le jeu place Volt sur une plateforme existante d’Alien Outpost. Viser la cible à droite, à hauteur du centre de l’écran. Frapper avec le clic gauche ou un toucher bref. **1** sélectionne le Bubble Hammer et **2** le Gum Blaster. Le filet rose sous le bouton du marteau se remplit pendant les 800 ms séparant les frappes.
 
 **R** replace les deux personnages. Le délai de frappe et la recharge du bouclier du joueur continuent. Le partenaire d’exercice est réinitialisé. Chaque pression sur **3** change de situation.
 
@@ -55,6 +55,6 @@ Le bloc WebAssembly `hammer()` ajoute une vue séparée. Les indices 0–3 donne
 
 Suivre les commandes du [guide Web](README.md). [tests/hammer.mjs](tests/hammer.mjs) vérifie les projections, la garde sous plusieurs angles, le plafond de cadence, le changement d’arme, les obstacles, les entrées simultanées, le saut après un choc et les relectures de 30 à 240 Hz. Mille états du marteau sont aussi comparés entre compilation native et WebAssembly.
 
-Le partenaire est un second CCharacterCore local, isolé pour ne pas changer les collisions habituelles de la carte ni le ciblage du grappin. Il sert uniquement à tester la mêlée. Allié et rival sont deux scénarios locaux partageant le même calcul. Aucun système de PV, serveur Web, protocole ou match CTF ajouté. Le futur serveur devra traiter les candidats à partir du même état de début de pas et répliquer les impulsions et les délais. La latence, la réconciliation et la lisibilité en véritable 3 contre 3 restent à mesurer.
+Le partenaire est un second CCharacterCore local, isolé pour ne pas changer les collisions habituelles de la carte ni le ciblage du grappin. Il sert à tester la mêlée et le [Gum Blaster](BLASTER.md). Allié et rival sont deux scénarios locaux partageant le même calcul. Les PV du partenaire servent au tir. Les exercices restent locaux. Le futur serveur devra traiter les candidats à partir du même état de début de pas et répliquer les impulsions et les délais. La latence, la réconciliation et la lisibilité en véritable 3 contre 3 restent à mesurer.
 
 Sur le poste cloud, 10 000 mesures après 2 000 pas de préchauffage donnent un 95e percentile proche de 0,012 ms par groupe de six simulations WebAssembly avec partenaire, hors affichage, initialisation et réseau. Cette mesure ne prédit pas le débit graphique sur un ordinateur de joueur.

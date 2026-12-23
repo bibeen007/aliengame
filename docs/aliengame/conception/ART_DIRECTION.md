@@ -10,7 +10,7 @@ Bubblegum Punk est la direction artistique de la mission 007. Le nom du jeu rest
 - **Bubble Shield** — membrane gonflée translucide. Le bourrelet externe indique le vrai secteur frontal. Le pli interne se creuse au contact et oscille. Un « PLOÏNG ! » plus aigu distingue une interception.
 - **Gum Rope** — filament brillant aminci par la tension, terminé par un tampon adhésif. La pointe s’étale à l’accroche et revient au gant au relâchement. « FZWIIIIIP ! » bref et sec. La souplesse du dessin respecte la longueur simulée.
 - **Bubble Bomb** — future bulle sous pression, à projection radiale.
-- **Gum Blaster** — futur fusil à boulettes comprimées. Les deux derniers restent à l’étude.
+- **Gum Blaster** — pompe violette à réservoir transparent, canon menthe évasé et ouverture étoilée. La gomme se comprime, le canon recule et la boulette rose laisse une traînée courte. « PLOP » au départ, « SPLATCH » sur Volt, « PLOC » sur une paroi, « PLOÏNG » sur une garde et aspiration à vide.
 
 L’anticipation se lit dans la matière et ne retarde jamais une commande. Les filaments disparaissent sans immobiliser la cible. Pas d’éclat plein écran, de sang ni d’indication d’une zone de dégâts. Les sons courts laissent passer les informations de jeu. Conserver les asymétries insolentes de Volt et le décor d’Outpost.
 

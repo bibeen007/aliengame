@@ -130,7 +130,21 @@ with sync_playwright() as pw:
             assert not page.is_visible("#marker")
             page.keyboard.press("2")
             assert page.get_attribute("#rifle","aria-pressed") == "true"
-            page.mouse.click(960,390)
+            assert page.inner_text("#ammo") == "8/8"
+            page.keyboard.press("3")
+            page.mouse.move(980,360)
+            page.mouse.down()
+            page.wait_for_function("marker.textContent.includes('80 PV')")
+            page.wait_for_timeout(500)
+            page.mouse.up()
+            assert page.inner_text("#ammo") == "7/8"
+            assert "80 PV" in page.inner_text("#marker")
+            page.keyboard.press("4")
+            assert page.inner_text("#ammo") == "8/8"
+            page.keyboard.press("3")
+            page.mouse.click(980,360)
+            page.wait_for_function("ammo.textContent === '7/8' && marker.textContent.includes('100 PV')")
+            assert "ALLIÉ" in page.inner_text("#marker")
             page.keyboard.down("d")
             page.wait_for_timeout(220)
             page.keyboard.up("d")

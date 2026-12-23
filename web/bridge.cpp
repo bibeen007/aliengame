@@ -6,6 +6,7 @@
 #include "shield.h"
 #include "rope.h"
 #include "hammer.h"
+#include "blaster.h"
 
 #ifdef __wasm__
 #define API(name) extern "C" __attribute__((export_name(#name)))
@@ -50,6 +51,9 @@ CWorldCore World;
 CCharacterCore Player;
 CVoltMotion Motion;
 int Tick, LastShot;
+Blaster::CWeapon Gun;
+int PartnerHP;
+float Magazine[8];
 Hammer::CSwing Swing, ReturnSwing;
 Hammer::CHit Contact;
 int SinceContact = 1000, SinceSwing = 1000;
@@ -117,18 +121,15 @@ void Report(int Kind, vec2 Point)
 	Defense[17] = float(Tick);
 }
 
+// Even at maximum lifetime fewer than four pellets can coexist per shooter.
 void Shoot(vec2 Aim, vec2 Origin, bool Incoming)
 {
 	for(auto &Bolt : Bolts)
 	{
 		if(Bolt.m_Age) continue;
-		vec2 p = Incoming ? Origin : Origin+Aim*(Player.PHYS_SIZE*0.75f);
-		Bolt.m_Start = vec2(round_to_int(p.x), round_to_int(p.y));
-		Bolt.m_Dir = vec2(round_to_int(Aim.x*100)/100.0f, round_to_int(Aim.y*100)/100.0f);
-		Bolt.m_Age = 1;
-		Bolt.m_Incoming = Incoming;
+		Bolt = {Origin, Aim, 1, Incoming};
 		if(!Incoming) LastShot = Tick;
-		break;
+		return;
 	}
 }
 
@@ -138,7 +139,10 @@ void AdvanceDrill(vec2 Previous)
 	const int Phase = DrillAge++ % (2 * Interval);
 	const vec2 Aim = Previous - Launcher.m_Pos;
 	if(Phase == 0 && length(Aim) > Shield::Radius)
-		Shoot(normalize(Aim), Launcher.m_Pos, true);
+	{
+		const vec2 D = normalize(Aim);
+		Shoot(vec2(round_to_int(D.x * 100), round_to_int(D.y * 100)) * 0.01f, Launcher.m_Pos, true);
+	}
 
 	Launcher.m_Input.m_Hook = Phase >= Interval && Phase < Interval + 15;
 	if(!Launcher.m_Input.m_Hook)
@@ -181,7 +185,7 @@ void AdvanceDrill(vec2 Previous)
 	}
 }
 
-void AdvanceShots(vec2 Previous)
+void AdvanceShots(vec2 Previous, vec2 PreviousPartner)
 {
 	for(int i = 0; i < 20; ++i)
 	{
@@ -189,35 +193,65 @@ void AdvanceShots(vec2 Previous)
 		float *s = Shots[i];
 		s[4] = 0;
 		if(!Bolt.m_Age) continue;
-		const auto &Tune = World.m_Tuning;
-		auto At = [&](int k) {
-			return CalcPos(Bolt.m_Start, Bolt.m_Dir, Tune.m_GunCurvature, Tune.m_GunSpeed, k/50.0f);
-		};
-		vec2 a = At(Bolt.m_Age-1), b = At(Bolt.m_Age);
-		vec2 Wall;
-		const bool Terrain = Collision.IntersectLine(a, b, &Wall, nullptr) != 0;
-		int Result = Terrain ? 2 : 1;
 		Shield::CContact Hit;
-		if(Terrain) Hit.m_Time = distance(a, Wall) / maximum(distance(a, b), 0.001f);
+		vec2 a, b;
+		bool Expired;
+		const bool Launch = !Bolt.m_Incoming && Bolt.m_Age == 1;
 		if(Bolt.m_Incoming)
+		{
+			// Keep the legacy defense exercise on its original trajectory.
+			const auto &Tune = World.m_Tuning;
+			auto At = [&](int k) {
+				return CalcPos(Bolt.m_Start, Bolt.m_Dir, Tune.m_GunCurvature, Tune.m_GunSpeed, k/50.0f);
+			};
+			a = At(Bolt.m_Age - 1);
+			b = At(Bolt.m_Age);
+			vec2 Wall;
+			if(Collision.IntersectLine(a, b, &Wall, nullptr))
+				Hit.m_Time = distance(a, Wall) / maximum(distance(a, b), 0.001f);
 			Hit.Consider(0, Guard, a - Previous, b - Player.m_Pos,
 				Player.PHYS_SIZE + 6.0f, Shield::EAttack::PROJECTILE);
-		if(Hit.m_Target >= 0)
+			Expired = Bolt.m_Age >= Tune.m_GunLifetime * SERVER_TICK_SPEED;
+		}
+		else
+		{
+			// The initial segment tests muzzle clearance. Subsequent steps
+			// travel from the muzzle, in world space, without carrier velocity.
+			const int Age = Bolt.m_Age - 1;
+			const float Step = Blaster::Speed / SERVER_TICK_SPEED;
+			const float Travel = minimum(Blaster::Range, Age * Step);
+			const vec2 Muzzle = Bolt.m_Start + Bolt.m_Dir * Blaster::Muzzle;
+			a = Launch ? Bolt.m_Start : Muzzle + Bolt.m_Dir * ((Age - 1) * Step);
+			b = Muzzle + Bolt.m_Dir * Travel;
+			Expired = Travel >= Blaster::Range || Age >= Shield::Ticks(Blaster::LifetimeMs);
+			Hit.m_Time = Blaster::TerrainTime(Collision, a, b);
+			if(Practice && (Practice != ALLY || Blaster::FriendlyDamage) && PartnerHP)
+				Hit.Consider(1, PartnerGuard, a - PreviousPartner, b - Partner.m_Pos,
+					Partner.PHYS_SIZE * 0.5f + Blaster::Radius, Shield::EAttack::PROJECTILE);
+		}
+		int Result = 1;
+		if(Hit.m_Time <= 1)
 		{
 			b = a + (b - a) * Hit.m_Time;
-			Result = Hit.m_Response == Shield::EResponse::ABSORB ? 3 : 4;
-			Report(Result == 3 ? 1 : -1, b);
+			Result = Hit.m_Target < 0 ? 2 : Hit.m_Response == Shield::EResponse::ABSORB ? 3 : 4;
+			if(Hit.m_Target == 0) Report(Result == 3 ? 1 : -1, b);
+			if(Hit.m_Target == 1 && Result == 4)
+			{
+				const int Damage = Practice == ALLY ? Blaster::FriendlyDamage : Blaster::Damage;
+				PartnerHP = maximum(0, PartnerHP - Damage);
+				Partner.m_Vel += Bolt.m_Dir * Blaster::Push;
+			}
 		}
-		else if(Terrain) b = Wall;
+		if(Launch && Result == 1) a = b;
 		s[0] = a.x; s[1] = a.y; s[2] = b.x; s[3] = b.y; s[4] = float(Result);
-		if(Result != 1 || ++Bolt.m_Age > Tune.m_GunLifetime*50)
-			Bolt.m_Age = 0;
+		Bolt.m_Age = Result == 1 && !Expired ? Bolt.m_Age + 1 : 0;
 	}
 }
 
 void ResetPartner()
 {
 	Partner.Reset();
+	PartnerHP = Blaster::TargetHP;
 	Partner.m_Input = {};
 	Partner.m_Pos = vec2(LaneX + Spacing, LaneY);
 	PartnerGuard = {};
@@ -267,7 +301,7 @@ void AdvanceHammer(vec2 Aim, bool Fire)
 
 void Snapshot(CVoltPose Pose)
 {
-	if(Guard.Active())
+	if(Guard.Active() || (!Equipped && Tick - LastShot < 7))
 	{
 		Pose.m_Face = CVoltPose::FOCUS;
 		Pose.m_Gum = 0;
@@ -278,6 +312,14 @@ void Snapshot(CVoltPose Pose)
 		Pose.m_Gum = 0;
 	}
 	if(Received && SinceContact < 20) Pose.m_Face = CVoltPose::PANIC;
+	Magazine[0] = Gun.m_Ammo;
+	Magazine[1] = Blaster::Capacity;
+	Magazine[2] = Gun.m_Wait;
+	Magazine[3] = Gun.m_Empty;
+	Magazine[4] = PartnerHP;
+	Magazine[5] = Blaster::Muzzle;
+	Magazine[6] = Blaster::Radius;
+	Magazine[7] = Blaster::IntervalMs;
 	const float Combat[] = {
 		float(Equipped), float(Practice), float(Swing.m_Left), float(Hammer::Interval),
 		float(SinceSwing), Swing.m_Aim.x, Swing.m_Aim.y, float(SinceContact),
@@ -320,6 +362,13 @@ void Snapshot(CVoltPose Pose)
 }
 
 // Stable packed views over WebAssembly memory. See README.md for the field order.
+API(blaster) float *blaster() { return Magazine; }
+API(trainingRefill) void trainingRefill()
+{
+	if(!Practice && !Drill) return;
+	Gun.Supply(Blaster::Capacity);
+	Magazine[0] = Gun.m_Ammo;
+}
 API(hammer) float *hammer() { return Mallet; }
 API(equip) void equip(int Enabled) { Equipped = Enabled != 0; }
 API(indices) unsigned char *indices() { return Map.m_aIndices; }
@@ -356,6 +405,7 @@ API(reset) void reset()
 	Motion = CVoltMotion();
 	Tick = 0;
 	LastShot = -500;
+	Gun.m_Empty = false;
 	for(auto &Bolt : Bolts) Bolt.m_Age = 0;
 	memset(Shots, 0, sizeof(Shots));
 	Snapshot(CVoltPose());
@@ -400,7 +450,7 @@ API(init) int init(int Count)
 	return 1;
 }
 
-API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Defend, int Reel)
+API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Defend, int Reel, int ShotX, int ShotY)
 {
 	if(!X && !Y) Y = -1;
 	auto &Input = Player.m_Input;
@@ -415,7 +465,6 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 	const bool WasRaised = Guard.Active();
 	Guard.Update(Defend != 0, Aim);
 	Input.m_Hook = Hook && !Guard.Active();
-	const bool Firing = !Equipped && Fire && Guard.CanAttack() && Tick-LastShot >= 125*50/1000;
 	const auto Range = World.m_Tuning.m_HookLength;
 	const auto Drag = World.m_Tuning.m_HookDragAccel;
 	const auto AirSpeed = World.m_Tuning.m_AirControlSpeed;
@@ -478,6 +527,7 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 	}
 	Player.AddDragVelocity();
 	Player.ResetDragVelocity();
+	const vec2 PreviousPartner = Partner.m_Pos;
 	AdvanceHammer(Aim, Fire != 0);
 	Player.Move();
 	if(Pendulum)
@@ -500,8 +550,9 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 		return 1;
 	}
 
-	AdvanceShots(Previous);
-	if(Firing) Shoot(Aim, Previous, false);
+	if(Gun.Tick(Fire != 0, !Equipped && Guard.CanAttack()))
+		Shoot(ShotX || ShotY ? normalize(vec2(ShotX, ShotY)) : Aim, Previous, false);
+	AdvanceShots(Previous, PreviousPartner);
 	AdvanceDrill(Previous);
 	CVoltInput In;
 	In.m_X = Player.m_Vel.x;

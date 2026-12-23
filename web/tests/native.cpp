@@ -3,7 +3,7 @@
 extern "C" unsigned char *indices();
 extern "C" int init(int);
 extern "C" void reset();
-extern "C" int step(int, int, int, int, int, int, int, int);
+extern "C" int step(int, int, int, int, int, int, int, int, int = 0, int = 0);
 extern "C" float *state();
 extern "C" void practice(int);
 extern "C" float *hammer();

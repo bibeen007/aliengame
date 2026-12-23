@@ -1,13 +1,17 @@
-# AlienGame Web 013 · Alien Outpost
+# AlienGame Web 014 · Alien Outpost
 
 Ce prototype solo vient de la branche 005C au commit `0dd925ef`.
 Ouvrir la page à la racine du site ou **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
 Cliquer sur **Jouer**. Le fichier autonome contient le moteur de mouvement, les
-textures, les polices et sept effets sonores. Aucune requête réseau en jeu.
+textures, les polices et dix effets sonores. Aucune requête réseau en jeu.
+
+## Essayer le Gum Blaster
+
+Choisir **2**, puis **3** pour placer une cible à droite. Chaque clic tire une boulette. La jauge indique les munitions restantes. **4** réapprovisionne le fusil en entraînement. Voir [les réglages et les essais](BLASTER.md).
 
 ## Essayer le Bubble Hammer
 
-Cliquer sur **Jouer**, puis sur **Essai marteau** ou appuyer sur **3**. Viser la cible à droite et frapper avec le clic gauche. **R** replace les personnages. La touche **3** passe à la cible suivante et finit par quitter la piste. [Réglages et protocole de mesure](BUBBLE.md).
+Cliquer sur **Jouer**, puis sur **Cibles** ou appuyer sur **3**. Viser la cible à droite et frapper avec le clic gauche. **R** replace les personnages. La touche **3** passe à la cible suivante et finit par quitter la piste. [Réglages et protocole de mesure](BUBBLE.md).
 
 ## Essayer le Gum Rope
 
@@ -29,8 +33,9 @@ repoussent le grappin. Les crânes roses renvoient au départ.
 | Bouclier directionnel | Maintenir Maj gauche, touche modifiable dans Commandes |
 | Exercice de défense | T ou bouton Exercice |
 | Frapper ou tirer | Clic gauche |
-| Bubble Hammer / fusil d’essai | 1 / 2 |
-| Piste du marteau, situation suivante ou sortie | 3 |
+| Bubble Hammer / Gum Blaster | 1 / 2 |
+| Munitions en entraînement | 4 |
+| Piste des armes, situation suivante ou sortie | 3 |
 | Retour au départ | R |
 | Pause | Échap |
 | Son et plein écran | M et F |
@@ -60,8 +65,7 @@ accessible depuis le menu.
 
 Le client Web présente Volt en vert, la grille complète d’Alien Outpost,
 les quads et leur parallaxe, les deux calques de terrain et le grappin.
-La carabine sert à tester la visée et le recul. Ses tirs d’essai sont illimités
-et rencontrent le terrain. Un lanceur facultatif permet de tester les interceptions. Aucun adversaire en réseau, PV, objet à ramasser, drapeau actif ou compte.
+Le Gum Blaster tire sur une cible locale de 100 PV, avec huit boulettes par réservoir. Un lanceur facultatif permet de tester les interceptions. Aucun adversaire en réseau, objet à ramasser, drapeau actif ou compte.
 Les parties CTF et le multijoueur restent dans le client natif.
 
 `bridge.cpp` adapte les indices de la couche Game à IMap et utilise

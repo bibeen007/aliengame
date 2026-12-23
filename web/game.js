@@ -46,10 +46,30 @@ const initialHint = coarse
   ? 'Maintiens le doigt sur un rail turquoise pour t’accrocher.'
   : $('hint').textContent;
 let drill = false, practice = 0, equipped = true, variation = 0;
-const modes = ['Essai marteau', 'Adversaire', 'Allié', 'Face', 'Dos', 'Riposte'];
+const modes = ['Cibles', 'Adversaire', 'Allié', 'Face', 'Dos', 'Riposte'];
+let triggerAngle, triggerTime, earliestPress = 0;
+function ammoHud() {
+  const [left, capacity] = sim.blaster;
+  const ammo = $('ammo');
+  const text = left + '/' + capacity;
+  if (ammo.textContent !== text) {
+    ammo.textContent = text;
+    ammo.classList.toggle('empty', !left);
+  }
+  $('refill').hidden = !(practice || drill) || equipped;
+  $('refill').disabled = left >= capacity;
+}
+$('refill').onclick = () => {
+  sync();
+  sim.engine.trainingRefill();
+  ammoHud();
+  $('refill').blur();
+};
 function equip(active) {
   sync();
+  if (active !== equipped) taps.delete('Fire');
   equipped = active;
+  ammoHud();
   sim.engine.equip(+active);
   $('mallet').setAttribute('aria-pressed', String(active));
   $('rifle').setAttribute('aria-pressed', String(!active));
@@ -66,9 +86,9 @@ function setPractice(next) {
   $('target').setAttribute('aria-pressed', String(!!next));
   $('hint').textContent = !next ? initialHint : next === 5 ?
     'Vise à droite et lève ton bouclier avant la frappe.' :
-    coarse ? 'Touche la cible pour frapper. ↻ pour recommencer.' :
-    'Vise à droite et frappe au clic gauche. R pour recommencer · 3 pour changer de cible.';
-  if (next) equip(true);
+    coarse ? 'Touche la cible pour attaquer. ↻ pour recommencer.' :
+    'Vise à droite et attaque au clic gauche. R pour recommencer · 3 pour changer de cible.';
+  equip(equipped);
   reset();
   mouseX = innerWidth * 0.75;
   mouseY = innerHeight * 0.5;
@@ -82,6 +102,7 @@ function toggleDrill() {
   drill = !drill;
   $('hint').textContent = initialHint;
   sim.engine.drill(+drill);
+  ammoHud();
   $('practice').setAttribute('aria-pressed', String(drill));
   $('practice').querySelector('span').textContent = drill ? 'Arrêter' : 'Exercice';
   $('practice').blur();
@@ -264,6 +285,14 @@ function press(key) {
   sync();
   // Do not buffer a press from the last fraction of a cooldown tick.
   if ((key === binding.value || key === 'Shield') && sim.defense[20] === 2) return;
+  if (key === 'Fire' && !equipped) {
+    // Reject early clicks even within the last 20 ms. The simulation still
+    // enforces the whole-tick interval, including across pauses and resets.
+    const now = performance.now();
+    if (now < earliestPress || sim.blaster[2] > 1 || sim.state[30] || sim.state[31] || taps.has(key)) return;
+    triggerTime = now;
+    triggerAngle = view.aim(mouseX, mouseY);
+  }
   keys.add(key);
   taps.add(key);
 }
@@ -282,6 +311,7 @@ window.addEventListener('keydown', (e) => {
     if (playing && e.code === 'Digit1') equip(true);
     if (playing && e.code === 'Digit2') equip(false);
     if (playing && e.code === 'Digit3') $('target').click();
+    if (playing && e.code === 'Digit4' && !$('refill').hidden) $('refill').click();
     if (playing && e.code === 'KeyT') toggleDrill();
     if (e.code === 'KeyM') $('audio').click();
     if (e.code === 'KeyF') $('fullscreen').click();
@@ -338,7 +368,10 @@ function release(e) {
   sync();
   if (touchId === e.pointerId) {
     touchId = null;
-    if (e.type !== 'pointercancel' && performance.now() - touchTime < 150) taps.add('Fire');
+    if (e.type !== 'pointercancel' && performance.now() - touchTime < 150) {
+      press('Fire');
+      keys.delete('Fire');
+    }
     keys.delete('Hook');
   } else if (e.pointerType !== 'touch') keys.delete(e.button === 2 ? 'Hook' : 'Fire');
 }
@@ -372,15 +405,18 @@ function tick(time) {
   // Do not convert a held winch key into an unintended air jump on release.
   if (!use('KeyW')) windingWithW = false;
   else if (hooked && [reelIn.value, reelOut.value].includes('KeyW')) windingWithW = true;
+  const shoot = !equipped && taps.has('Fire');
   const died = engine.step(
     move,
     +(use('Space', 'ArrowUp') || (!windingWithW && use('KeyW'))),
     +use('Hook', hookKey.value),
     Math.round(Math.cos(angle) * 1000),
     Math.round(Math.sin(angle) * 1000),
-    +(equipped ? taps.has('Fire') : use('Fire')),
+    +taps.has('Fire'),
     +use(binding.value, 'Shield'),
     reel,
+    shoot ? Math.round(Math.cos(triggerAngle) * 10000) : 0,
+    shoot ? Math.round(Math.sin(triggerAngle) * 10000) : 0,
   );
   taps.clear();
   if (died) {
@@ -406,8 +442,17 @@ function tick(time) {
   if (s[7] & 1) sound('jump');
   if (s[7] & 2) sound('air');
   if (s[7] & 16) sound('reject');
-  if (s[27] === 0) sound('gun');
-  view.effects(s);
+  if (s[27] === 0 || sim.blaster[3]) {
+    if (!sim.blaster[3]) earliestPress = triggerTime + sim.blaster[7];
+    sound(sim.blaster[3] ? 'empty' : 'plop', 1 + Math.sin(++variation * 2) * 0.055);
+    ammoHud();
+  }
+  for (let i = 4; i < sim.shots.length; i += 5) {
+    const hit = sim.shots[i];
+    if (hit < 2 || (drill && hit === 3)) continue;
+    sound(hit === 2 ? 'ploc' : hit === 3 ? 'ploing' : 'splatch', 1 + Math.cos(++variation * 2) * 0.06);
+  }
+  view.effects(s, sim.shots);
   $('jump1').style.opacity = s[9] ? 1 : 0.23;
   $('jump2').style.opacity = s[8] & 2 ? 0.23 : 1;
   guardHud(s);
@@ -447,7 +492,7 @@ function frame(now) {
     angle = view.aim(mouseX, mouseY);
     $('sight').style.left = mouseX + 'px';
     $('sight').style.top = mouseY + 'px';
-    view.draw(old, sim.state, sim.shots, alpha, angle, sim.defense, sim.hammer, prev);
+    view.draw(old, sim.state, sim.shots, alpha, angle, sim.defense, sim.hammer, prev, sim.blaster);
   }
   requestAnimationFrame(frame);
 }
@@ -461,7 +506,7 @@ Promise.all([initEngine(data), createView(canvas, data)])
     setZoom(zoom, false);
     equip(true);
     reset();
-    view.draw(old, sim.state, sim.shots, 0, 0, sim.defense, sim.hammer, prev);
+    view.draw(old, sim.state, sim.shots, 0, 0, sim.defense, sim.hammer, prev, sim.blaster);
     $('start').disabled = false;
     $('start').querySelector('span').textContent = 'Jouer';
     openedAt = performance.now();

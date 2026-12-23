@@ -11,3 +11,4 @@ dist/contact
 node tests/shield.mjs
 node tests/rope.mjs
 node tests/hammer.mjs
+node tests/blaster.mjs

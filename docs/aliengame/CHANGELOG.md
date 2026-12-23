@@ -1,5 +1,12 @@
 # Journal technique d’AlienGame
 
+## Web 014 · mission 008 · Gum Blaster
+
+- Un clic par tir, huit boulettes et 20 PV par impact adverse. Le minimum de 350 ms représente 18 pas de simulation, soit 360 ms. Les clics refusés sont oubliés.
+- Trajectoire rectiligne et premier contact avec la carte, la garde ou la cible. Aucune modification du mouvement du tireur, du marteau, de la corde ou des paramètres du bouclier.
+- Réservoir animé, canon flexible, traînée, impacts et quatre sons nouveaux. Affichage des munitions et des PV du partenaire local. La touche 4 réapprovisionne en entraînement.
+- [Réglages, tests et limites du prototype local](../../web/BLASTER.md).
+
 ## Web 013 · swing ascendant du Bubble Hammer
 
 - Préparation basse derrière Volt, passage devant le corps, contact en remontant puis fin de geste au-dessus de l’épaule. La traînée suit la trajectoire de la tête.

@@ -39,23 +39,24 @@
 <button id="help"><svg><use href="#keys"/></svg>Commandes</button>
 </div>
 </div>
-<footer><span>PROTOTYPE WEB &nbsp; / &nbsp; 013</span><button id="credits">Crédits</button></footer>
+<footer><span>PROTOTYPE WEB &nbsp; / &nbsp; 014</span><button id="credits">Crédits</button></footer>
 </section>
 <section id="hud" hidden>
 <div class="meter" title="Sauts disponibles"><b>VOLT</b><i id="jump1"></i><i id="jump2"></i></div>
 <button id="zoom" title="Zoom · cliquer pour revenir à 100 %" aria-label="Réinitialiser le zoom">100 %</button>
 <button id="practice" aria-pressed="false" title="Activer ou arrêter les attaques depuis la droite (T)"><svg><use href="#guard"/></svg><span>Exercice</span><kbd>T</kbd></button>
-<button id="target" title="Changer la cible ou quitter l’essai du marteau"><span>Essai marteau</span><kbd>3</kbd></button>
+<button id="target" title="Changer la cible ou quitter la piste de tir"><span>Cibles</span><kbd>3</kbd></button>
 <span hidden id="flight" title="Déplacement horizontal depuis le contact"></span>
 <span hidden id="marker"></span>
 <div id="gear">
 <button id="mallet" aria-pressed="true"><kbd>1</kbd> Bubble Hammer<i id="windup"></i></button>
-<button id="rifle" aria-pressed="false"><kbd>2</kbd> Fusil</button>
+<button id="rifle" aria-pressed="false"><kbd>2</kbd> Gum Blaster <b id="ammo"></b></button>
+<button id="refill" hidden title="Munitions d’entraînement"><kbd>4</kbd> + Munitions</button>
 </div>
 <div id="guardStatus"><svg><use href="#guard"/></svg><span id="guardLabel"></span><b id="guardValue"></b><span class="guardTrack"><i id="guardFill"></i></span></div>
 <div id="ropeMeter" hidden><span id="reelKeys"></span><b id="ropeLength"></b>
 <button data-key="Wind" aria-label="Raccourcir la corde">↑</button><button data-key="PayOut" aria-label="Allonger la corde">↓</button></div>
-<div id="hint">3 pour essayer le marteau · Clic droit maintenu pour le grappin</div>
+<div id="hint">3 pour choisir une cible · Clic droit maintenu pour le grappin</div>
 <div id="touch">
 <button data-key="Left" aria-label="Aller à gauche">◀</button>
 <button data-key="Right" aria-label="Aller à droite">▶</button>
@@ -89,9 +90,11 @@
 <div><label for="reelIn">Raccourcir la corde</label><select id="reelIn"></select></div>
 <div><label for="reelOut">Allonger la corde</label><select id="reelOut"></select></div>
 <div><span>Frapper ou tirer</span><kbd>Clic gauche</kbd></div>
-<div><span>Bubble Hammer / Fusil d’essai</span><kbd>1 / 2</kbd></div>
+<div><span>Bubble Hammer / Gum Blaster</span><kbd>1 / 2</kbd></div>
 <div><span>Changer de cible</span><kbd>3</kbd></div>
-<p>Appuie sur 3 pour rejoindre la piste d’Outpost. Vise la cible à droite, puis frappe. R replace les deux personnages. Appuie à nouveau sur 3 pour essayer un allié, un bouclier de face, de dos, puis une riposte et enfin revenir au départ. En riposte, vise à droite et lève ton bouclier.</p>
+<div><span>Munitions en entraînement</span><kbd>4</kbd></div>
+<p>Gum Blaster · Un clic par boulette, 20 PV par impact adverse. Relâche entre les tirs. Les 8 munitions se récupèrent uniquement sur demande en entraînement.</p>
+<p>Appuie sur 3 pour rejoindre la piste d’Outpost. Vise la cible à droite, puis frappe ou tire. R replace les deux personnages. Appuie à nouveau sur 3 pour essayer un allié, un bouclier de face, de dos, puis une riposte et enfin revenir au départ. En riposte, vise à droite et lève ton bouclier.</p>
 <div><span>Retour au départ</span><kbd>R</kbd></div>
 <div><span>Pause</span><kbd>Échap</kbd></div>
 <p>Maintiens la touche du bouclier et vise les tirs. Durée maximale de 3 s, puis 10 s de recharge même après une activation brève. Relâche et appuie à nouveau une fois le bouclier prêt. En défense, tu peux sauter mais tu lâches le grappin et ranges ton arme. L’exercice alterne tirs et grappins près du départ.</p>
@@ -100,7 +103,7 @@
 </div>
 <div id="actions"><button class="primary" id="again"><svg><use href="#play"/></svg>Reprendre</button><button id="back">Accueil</button></div>
 <div id="notices" hidden>
-<p>AlienGame · Prototype solo 013. Bubblegum Punk · illustrations originales et effets sonores créés avec Sound. Volt et les décors d’Alien Outpost sont des créations du projet avec assistance générative. Adaptation du moteur de Magnus Auvinen et des contributeurs de Teeworlds. Carte dérivée de ctf5. Ressources adaptées distribuées sous CC BY-SA 3.0. Rendu Three.js, polices Bangers et Barlow.</p>
+<p>AlienGame · Prototype solo 014. Bubblegum Punk · illustrations originales et effets sonores créés avec Sound. Volt et les décors d’Alien Outpost sont des créations du projet avec assistance générative. Adaptation du moteur de Magnus Auvinen et des contributeurs de Teeworlds. Carte dérivée de ctf5. Ressources adaptées distribuées sous CC BY-SA 3.0. Rendu Three.js, polices Bangers et Barlow.</p>
 <pre>__LICENSES__</pre>
 </div>
 </dialog>

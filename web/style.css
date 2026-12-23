@@ -830,3 +830,15 @@ pre {
   color: #ffe3a0;
 }
 @media (pointer: coarse) { #flight { top: calc(4vh + 189px); } }
+#ammo {
+  color: #82ffe3;
+  padding-left: 5px;
+  font-variant-numeric: tabular-nums;
+}
+#ammo.empty { color: #ff965f; }
+#gear #refill { color: #82ffe3; }
+#marker { white-space: nowrap; }
+@media (max-width: 550px) {
+  #gear button { padding: 7px 6px; font-size: 12px; }
+  #gear kbd { display: none; }
+}

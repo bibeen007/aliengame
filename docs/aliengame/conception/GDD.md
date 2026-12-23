@@ -1,6 +1,6 @@
 # Game Design Document — Alpha 0.1
 
-**Mission 007 · Bubblegum Punk.** [Direction artistique](ART_DIRECTION.md). Le prototype Web 012 est un entraînement local. Le CTF multijoueur décrit ci-dessous reste la cible de conception. Le nom commercial du jeu reste ouvert.
+**Mission 008 · Gum Blaster.** [Direction artistique](ART_DIRECTION.md). Le prototype Web 014 est un entraînement local. Le CTF multijoueur décrit ci-dessous reste la cible de conception. Le nom commercial du jeu reste ouvert.
 ## 1. Vision
 Arena shooter 2D PC temps réel, clavier/souris, PvP 3v3. Univers extraterrestre original cartoon mature, compétitif et lisible. Mouvement rapide, momentum, maîtrise du grappin, stratégies collectives. L'objectif est un jeu facile à comprendre mais difficile à maîtriser. Référence technique : moteur libre Teeworlds (à auditer); identité, cartes et équipements propres au projet. Pas de nom définitif.
 
@@ -18,7 +18,7 @@ Rejoindre une partie privée → choisir équipe/skin → apparaître avec resso
 
 ## 3. Contrôles et mouvement
 Maintenir une base de mouvement 2D rapide, prévisible : vitesse horizontale, accélération, freinage, gravité, double saut, collision, grappin directionnel, conservation du momentum au détachement. Aucun destructible. Les paramètres exacts doivent résulter d'un banc d'essai et non d'une imitation de valeurs d'un autre jeu.
-Commandes Web par défaut. A/D déplacent le personnage. Espace permet le saut et le double saut. Maintenir le clic droit ou H lance le Gum Rope. Une fois accroché, W et S ajustent sa longueur. La molette contrôle le zoom. Maj gauche commande le Bubble Shield. Le clic gauche utilise l’équipement sélectionné avec 1 (Bubble Hammer) ou 2 (fusil d’essai). La touche 3 ouvre ou change la cible d’exercice.
+Commandes Web par défaut. A/D déplacent le personnage. Espace permet le saut et le double saut. Maintenir le clic droit ou H lance le Gum Rope. Une fois accroché, W et S ajustent sa longueur. La molette contrôle le zoom. Maj gauche commande le Bubble Shield. Le clic gauche utilise l’équipement sélectionné avec 1 (Bubble Hammer) ou 2 (Gum Blaster). La touche 3 ouvre ou change la cible d’exercice.
 
 ## 4. États et restrictions
 | État | Déplacement | Grappin | Attaque | Bouclier |
@@ -40,13 +40,13 @@ Chaque joueur dispose des mêmes équipements. Aucun bonus de classe ou de compt
 | Bubble Shield | Membrane frontale | Jouable |
 | Gum Rope | Balancement à longueur variable | Jouable |
 | Bubble Bomb | Bulle sous pression, projection radiale | Mission ultérieure |
-| Gum Blaster | Boulettes de gomme comprimée | Mission ultérieure |
+| Gum Blaster | Boulettes de gomme comprimée | Jouable sur cible locale |
 
 ### Bubble Hammer
 La frappe au clic gauche ne coûte aucune munition et n’inflige aucun dégât. Elle agit dans la direction visée avec une composante de décollage pour les frappes rasantes au sol. L’élan vers la cible accroît l’impulsion dans une limite fixe. Les alliés suivent la même règle que les adversaires. La visée est mémorisée au départ. Le contact est évalué une fois à 140 ms pendant un geste de 350 ms. Une frappe manquée consomme aussi le délai de 800 ms. Aucun étourdissement, ralentissement ni déplacement instantané. Voir [les mesures et réglages](../../../web/BUBBLE.md).
 
 ### Équipements à distance
-Le fusil d’essai existant reste disponible pour tester la visée. Les propositions chiffrées historiques du fusil et du lance-grenades ne définissent pas les deux futurs équipements.
+Le [Gum Blaster](../../../web/BLASTER.md) tire une boulette par clic. Chaque tir inflige 20 PV à un rival avec une impulsion légère. La garde frontale l’absorbe. Le joueur conserve son élan et sa corde. Le réservoir contient huit boulettes. La touche 4 permet un appoint manuel en entraînement. La Bubble Bomb reste prévue pour une prochaine mission.
 
 ## 6. Équilibrage initial PROVISOIRE
 Ces valeurs sont des hypothèses testables et non des données finales.

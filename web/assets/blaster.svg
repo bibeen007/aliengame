@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="grape" x2="0" y2="1"><stop stop-color="#fca7ff"/><stop offset=".23" stop-color="#ab6aff"/><stop offset=".61" stop-color="#6e39b7"/><stop offset=".62" stop-color="#472180"/><stop offset="1" stop-color="#261547"/></linearGradient>
+ <linearGradient id="mint" x2="0" y2="1"><stop stop-color="#fdffca"/><stop offset=".25" stop-color="#5bffcb"/><stop offset=".58" stop-color="#19cdbe"/><stop offset=".6" stop-color="#098c98"/><stop offset="1" stop-color="#155470"/></linearGradient>
+ <radialGradient id="gum" cx=".38" cy=".22" r=".81"><stop stop-color="#ffb6ef"/><stop offset=".39" stop-color="#ff67b5"/><stop offset=".75" stop-color="#f82780"/><stop offset=".9" stop-color="#b71460"/><stop offset="1" stop-color="#ff79b4"/></radialGradient>
+ <linearGradient id="jet"><stop stop-color="#fc368c" stop-opacity="0"/><stop offset=".85" stop-color="#ff5c9f"/><stop offset="1" stop-color="#fff6bb"/></linearGradient>
+</defs>
+<g stroke="#190d2c" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+<!-- Bubble chamber and pump casing. -->
+<path fill="url(#grape)" d="M98 126L174 149Q152 176 147 204L111 228Q80 232 57 208L91 153Z"/>
+<path fill="url(#mint)" d="M15 92Q5 115 18 150L80 162L81 85Z"/>
+<path fill="#1e133f" d="M62 56L229 62L289 86L279 175L120 189Q31 174 41 108Z"/>
+<path fill="url(#grape)" d="M55 68L88 39L127 118L231 124L244 66L284 63L267 173Q142 199 71 158Z"/>
+<path fill="#b1ff44" stroke-width="7" d="M135 147L183 150L171 167L129 162Z"/>
+<path fill="#79f7f6" d="M88 116C58 44 108 9 178 9Q267 9 246 106Q226 136 160 132Z"/>
+<path fill="url(#gum)" stroke-width="4" d="M88 89Q99 47 142 68C162 29 193 45 206 64Q238 53 243 93Q228 126 168 127Q93 125 88 89Z"/>
+<path fill="none" stroke="white" stroke-width="13" d="M110 62Q119 34 149 33M170 30L175 30"/>
+<path stroke="#ffbdea" d="M174 73L183 69"/>
+<path fill="#fff994" stroke-width="6" d="M66 95L78 116L68 117L83 145L52 114L63 111Z"/>
+<!-- Flared nozzle with star-shaped front opening. -->
+<path fill="url(#grape)" d="M329 39Q374 47 445 24L447 138L330 121Z"/>
+<path stroke="#d49aff" d="M353 60L404 53"/>
+<path fill="url(#mint)" d="M427 12L469 8L465 151L421 146Q385 85 427 12Z"/>
+<ellipse cx="467" cy="80" rx="35" ry="71" fill="#331347"/>
+<path fill="#ff5b9d" stroke-width="5" d="M465 23L475 66L490 55L481 88L485 119L468 105L458 135L456 96L443 107L450 73L445 45L460 57Z"/>
+<path stroke="#ecffd3" stroke-width="8" d="M427 48L432 31"/>
+<!-- Compressed pellet, little trailing streaks. -->
+<path fill="url(#jet)" stroke="none" d="M11 297L154 274V322L0 317L101 306Z"/>
+<path fill="url(#gum)" stroke-width="7" d="M94 301Q103 266 162 265Q212 269 197 314Q172 356 94 301Z"/>
+<path fill="none" stroke="#fff8f6" d="M144 284Q157 276 172 284"/>
+<!-- Ejection puff. -->
+<path fill="#ff498a" stroke="#982065" stroke-width="5" d="M245 305Q229 289 254 268L278 287L343 243L320 284L413 281L341 309L392 345L313 330L342 370L275 327Q237 352 245 305Z"/>
+<path fill="#fff5c1" stroke="none" d="M255 302L299 283L286 302L343 298L286 317L268 312Z"/>
+<!-- Splat on contact, strands and droplets. -->
+<path fill="url(#gum)" stroke-width="6" d="M91 443Q69 402 31 388Q6 371 37 366Q49 364 67 395Q105 438 92 390C84 352 115 349 111 388Q109 435 136 408C167 374 177 416 143 422Q115 437 146 455Q193 471 166 487Q149 497 131 463Q111 431 118 476Q113 516 93 496Q84 489 96 461Q99 440 51 464Q11 484 15 458Q16 447 43 451Q76 449 91 443Z"/>
+<path stroke="#ffecff" stroke-width="7" d="M101 437L109 431M42 380L50 387"/>
+<path fill="url(#gum)" stroke-width="6" d="M225 434C228 396 273 395 274 427Q275 453 243 456Q224 455 225 434Z"/>
+<path stroke="#fff8fd" stroke-width="7" d="M237 425Q241 416 248 417"/>
+</g></svg>
