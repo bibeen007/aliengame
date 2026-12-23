@@ -177,6 +177,7 @@ void CPlayers::RenderPlayer(
 		// Predicted cores write jump bits, but the event mask belongs to the snapshot.
 		const bool Predicted = m_pClient->ShouldUsePredicted() && m_pClient->ShouldUsePredictedChar(ClientID);
 		const int Events = Predicted ? 0 : Player.m_TriggeredEvents;
+		Input.m_JumpBits = Player.m_Jumped;
 		Input.m_AirJump = (Events & COREEVENTFLAG_AIR_JUMP) || ((Player.m_Jumped & 2) && !(Prev.m_Jumped & 2));
 		Input.m_Jump = (Events & COREEVENTFLAG_GROUND_JUMP) ||
 			(!Input.m_AirJump && (Player.m_Jumped & 1) && !(Prev.m_Jumped & 1) && Player.m_VelY < 0);

@@ -87,6 +87,7 @@ struct CVoltInput
 	bool m_AirJump = false, m_Flying = false, m_Blast = false;
 	float m_Damage = 0.0f, m_PushX = 0.0f;
 	float m_Wall = 0.0f, m_Ceiling = 0.0f, m_Landing = 0.0f;
+	int m_JumpBits = 0;
 	int m_Result = 0;
 };
 

@@ -64,10 +64,15 @@ void CVoltMotion::Observe(const CVoltInput &In, CVoltPose &Pose)
 	if(t-m_Hit < 0.20f && Speed > 14)
 		m_Launch = t;
 
-	if((In.m_AirJump && !m_Prev.m_AirJump) || (In.m_Jump && !m_Prev.m_Jump))
+	// At low frame rates the renderer may skip the tick of a predicted jump.
+	// The held bits survive that tick. Merge with snapshot events without replaying them.
+	const int Rising = In.m_JumpBits & ~m_Prev.m_JumpBits;
+	const bool Double = (In.m_AirJump && !m_Prev.m_AirJump) || (Rising & 2);
+	const bool Ground = (In.m_Jump && !m_Prev.m_Jump) || ((Rising & 1) && !(In.m_JumpBits & 2) && In.m_Y < 0);
+	if((Double || Ground) && (Double != m_Double || t-m_Jump > 0.08f))
 	{
 		m_Jump = t;
-		m_Double = In.m_AirJump;
+		m_Double = Double;
 	}
 	const float Down = maximum(In.m_Landing, m_Prev.m_Y);
 	if(!In.m_InAir && m_Prev.m_InAir && Down > 1)
@@ -108,10 +113,11 @@ void CVoltMotion::Observe(const CVoltInput &In, CVoltPose &Pose)
 		Pose.m_Dust = maximum(Pose.m_Dust, Unit(Accel/10));
 	if(Pose.m_Dust > 0)
 		m_Dust = t;
-	if(Speed > 12 && t-m_Trail >= 0.066f)
+	if(Speed > 12 && t >= m_Trail)
 	{
 		Pose.m_Trail = Unit((Speed-12)/12);
-		m_Trail = t;
+		const float Interval = 1.0f/15;
+		m_Trail = (t-m_Trail >= Interval ? t : m_Trail)+Interval;
 	}
 	Pose.m_Attach = Attach;
 	if(In.m_AimX*m_LookX+In.m_AimY*m_LookY < 0.988f)
@@ -227,7 +233,11 @@ void CVoltMotion::Deform(const CVoltInput &In, CVoltPose &Pose, float Delta)
 	else if(Pose.m_Face == CVoltPose::CHEW)
 		Pose.m_Jaw = 0.6f*sinf((t-m_Quiet)*5*pi);
 	else if(Pose.m_Face == CVoltPose::SPEED)
-		Pose.m_Jaw = 0.48f*sinf(t*15);
+	{
+		// The tongue belongs to the SPEED drawing. Let it hang on occasional long runs.
+		const float Tongue = Unit(3*sinf(3*t)-2);
+		Pose.m_Jaw = 0.22f*sinf(t*15)+0.52f*Tongue;
+	}
 	if(m_Bubble)
 		Pose.m_Gum += clamp((m_LagX-X)*0.05f,-0.25f,0.25f);
 }
