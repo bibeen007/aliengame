@@ -1,4 +1,4 @@
-# Bubblegum Punk · Web 011
+# Bubblegum Punk · Web 012
 
 ## Essayer le marteau
 
@@ -19,7 +19,11 @@ Le compteur mesure le déplacement horizontal absolu depuis la dernière frappe 
 
 ## Réglages et physique
 
-Les valeurs de départ sont dans [hammer.h](hammer.h). L’attaque valide l’entrée au pas courant de 20 ms. Elle ne crée ni projectile, ni dégâts, ni consommation de munitions, ni effet d’état. Les 40 pas s’appliquent aussi à une frappe manquée et survivent à un changement d’arme. La levée du bouclier et les huit pas de reprise ont priorité.
+Les valeurs de départ sont dans [hammer.h](hammer.h). L’attaque valide l’entrée au pas courant de 20 ms. Elle ne crée ni projectile, ni dégâts, ni consommation de munitions, ni effet d’état. Chaque nouveau clic autorisé déclenche le geste, même dans le vide. Maintenir le bouton ne répète pas les frappes. Les 40 pas s’appliquent aussi à une frappe manquée et survivent à un changement d’arme. La levée du bouclier et les huit pas de reprise ont priorité.
+
+### Déroulement d’un coup
+
+Le clic fixe la visée au premier pas accepté. Le poignet recule de 0 à 50 ms et le manche se courbe pendant le balayage de 50 à 130 ms. La tête passe par la direction visée entre 130 et 200 ms. Le premier pas physique de cette phase arrive à 140 ms, sept pas après le départ. À cet instant uniquement, la simulation teste la position courante, les obstacles, l’élan et la garde. Une garde levée par l’attaquant, une réinitialisation ou un changement d’arme avant le contact annule le coup sans rembourser le délai. La phase de retour dure de 200 à 350 ms. Le souffle et le ruban suivent chaque geste. L’écrasement, le son d’impact, l’onde et l’impulsion nécessitent un contact confirmé.
 
 La tête balaie un segment de 64 unités orienté par la visée. Le rayon offensif est de 18 unités. La cible conserve son demi-diamètre de 14 unités. On vérifie la visibilité de la tête et de la cible dans le terrain. Le bonus vaut 65 % de la vitesse d’approche projetée sur la visée, borné entre 0 et 14 unités par pas. Il s’ajoute à une impulsion de 38 dans le sens visé. Une frappe rasante sur une cible au sol ajoute une composante verticale ascendante de 11 multipliée par le carré de la composante horizontale de la visée. Elle permet de décoller malgré le frottement au sol. Elle disparaît en vol et en visée verticale.
 

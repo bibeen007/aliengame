@@ -230,7 +230,7 @@ export async function createView(canvas, data) {
   const dust = batch('particles', 40, 197, 0.48),
     sparks = batch('flux', 40, 198, 0.81);
   const shield = createShield(batch, terrain), secondShield = createShield(batch, terrain);
-  const hammer = batch('gum', 24, 201), splash = batch('gum', 12, 209);
+  const hammer = batch('gum', 80, 201), splash = batch('gum', 12, 209);
   const partner = new Float32Array(34), cover = new Float32Array(24);
   let cast = -100, release = -100, lastX = 0, lastY = 0, attached = false;
   const active = [...shield.batches, ...secondShield.batches, hammer, splash, cable, gun, glove, feet, body, bolts, fx, dust, sparks];
@@ -375,8 +375,8 @@ export async function createView(canvas, data) {
       const age = m[4] + t;
       const impact = Math.atan2(m[6], m[5]);
       const delta = Math.atan2(Math.sin(angle - impact), Math.cos(angle - impact));
-      const dir = angle - delta * clamp((10 - age) / 5);
-      mallet(hammer, glove, x, y, dir, time, age, !m[11] && m[7] === m[4], m[21]);
+      const dir = angle - delta * clamp((17.5 - age) / 7.5);
+      mallet(hammer, glove, x, y, dir, time, age, !m[11] && m[7] === m[4] - 7, m[21]);
     } else {
       const age = st[27] + t,
         reach = 32 - (age < 5 ? 10 * Math.sin((age * Math.PI) / 5) : 0) - st[22];

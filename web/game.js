@@ -130,7 +130,7 @@ function enableAudio() {
   }
   if (audio.state === 'suspended') audio.resume().catch(() => {});
 }
-function sound(key, rate = 1) {
+function sound(key, rate = 1, level = 1) {
   if (muted || !clips[key]) return;
   const voice = audio.createBufferSource(),
     gain = audio.createGain();
@@ -138,6 +138,7 @@ function sound(key, rate = 1) {
   voice.playbackRate.value = rate;
   gain.gain.value = key === 'ploing' ? 0.40 : key === 'boink' ? 0.32 : 0.21;
   voice.connect(gain).connect(audio.destination);
+  gain.gain.value *= level;
   voice.start();
 }
 function clear() {
@@ -330,7 +331,8 @@ canvas.onpointerdown = (e) => {
     touchId = e.pointerId;
     touchTime = performance.now();
   } else if (e.button === 2) press('Hook');
-  else if (e.button === 0) press('Fire');
+  // Mouse buttons are sampled once by mousedown, including chorded clicks.
+  else if (e.pointerType === 'pen' && e.button === 0) press('Fire');
 };
 function release(e) {
   sync();
@@ -343,7 +345,10 @@ function release(e) {
 canvas.onpointerup = canvas.onpointercancel = release;
 canvas.onmousedown = (e) => {
   if (e.button === 2) press('Hook');
-  if (e.button === 0) press('Fire');
+  if (e.button === 0) {
+    aim(e);
+    press('Fire');
+  }
 };
 window.addEventListener('mouseup', (e) => lift(e.button === 2 ? 'Hook' : 'Fire'));
 for (const btn of document.querySelectorAll('[data-key]')) {
@@ -373,7 +378,7 @@ function tick(time) {
     +use('Hook', hookKey.value),
     Math.round(Math.cos(angle) * 1000),
     Math.round(Math.sin(angle) * 1000),
-    +use('Fire'),
+    +(equipped ? taps.has('Fire') : use('Fire')),
     +use(binding.value, 'Shield'),
     reel,
   );
@@ -388,6 +393,7 @@ function tick(time) {
   if (!$('flight').hidden && (prev[27] !== m[27] || m[7] === 0)) {
     $('flight').textContent = (m[10] ? 'Parade' : 'Projection') + ' · ' + m[27] + ' u';
   }
+  if (m[4] === 3) sound('zip', 1.36, 0.48);
   if (m[7] === 0) {
     const pitch = [1, 0.94, 1.055, 0.975][variation++ % 4];
     sound('boink', pitch);

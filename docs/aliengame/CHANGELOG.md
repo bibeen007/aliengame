@@ -1,5 +1,11 @@
 # Journal technique d’AlienGame
 
+## Web 012 · correctif Bubble Hammer
+
+- La Web 011 présentait la pose de frappe dès le clic et revenait presque au repos en trois pas. Désormais le geste s’étend sur 350 ms avec anticipation, balayage, contact et récupération, y compris dans le vide.
+- Une commande par clic du marteau. Le contrôle de contact intervient à 140 ms sur la visée enregistrée. Le délai de 800 ms commence au départ du geste.
+- Tests de la trajectoire de la tête, des clics répétés, de l’annulation et de la projection unique. Le fusil conserve le tir maintenu.
+
 ## Web 011 · mission 007
 
 - [Bubblegum Punk](conception/ART_DIRECTION.md) devient la direction artistique. Le nom AlienGame reste temporaire.

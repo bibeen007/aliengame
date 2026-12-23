@@ -1,6 +1,6 @@
 # Game Design Document — Alpha 0.1
 
-**Mission 007 · Bubblegum Punk.** [Direction artistique](ART_DIRECTION.md). Le prototype Web 011 est un entraînement local. Le CTF multijoueur décrit ci-dessous reste la cible de conception. Le nom commercial du jeu reste ouvert.
+**Mission 007 · Bubblegum Punk.** [Direction artistique](ART_DIRECTION.md). Le prototype Web 012 est un entraînement local. Le CTF multijoueur décrit ci-dessous reste la cible de conception. Le nom commercial du jeu reste ouvert.
 ## 1. Vision
 Arena shooter 2D PC temps réel, clavier/souris, PvP 3v3. Univers extraterrestre original cartoon mature, compétitif et lisible. Mouvement rapide, momentum, maîtrise du grappin, stratégies collectives. L'objectif est un jeu facile à comprendre mais difficile à maîtriser. Référence technique : moteur libre Teeworlds (à auditer); identité, cartes et équipements propres au projet. Pas de nom définitif.
 
@@ -43,7 +43,7 @@ Chaque joueur dispose des mêmes équipements. Aucun bonus de classe ou de compt
 | Gum Blaster | Boulettes de gomme comprimée | Mission ultérieure |
 
 ### Bubble Hammer
-La frappe instantanée au clic gauche ne coûte aucune munition et n’inflige aucun dégât. Elle agit dans la direction visée avec une composante de décollage pour les frappes rasantes au sol. L’élan vers la cible accroît l’impulsion dans une limite fixe. Les alliés suivent la même règle que les adversaires. L’origine, la visée, les obstacles et l’arc de la membrane sont vérifiés au pas de frappe. Une frappe manquée consomme aussi le délai de 800 ms. Aucun étourdissement, ralentissement ni déplacement instantané. Voir [les mesures et réglages](../../../web/BUBBLE.md).
+La frappe au clic gauche ne coûte aucune munition et n’inflige aucun dégât. Elle agit dans la direction visée avec une composante de décollage pour les frappes rasantes au sol. L’élan vers la cible accroît l’impulsion dans une limite fixe. Les alliés suivent la même règle que les adversaires. La visée est mémorisée au départ. Le contact est évalué une fois à 140 ms pendant un geste de 350 ms. Une frappe manquée consomme aussi le délai de 800 ms. Aucun étourdissement, ralentissement ni déplacement instantané. Voir [les mesures et réglages](../../../web/BUBBLE.md).
 
 ### Équipements à distance
 Le fusil d’essai existant reste disponible pour tester la visée. Les propositions chiffrées historiques du fusil et du lance-grenades ne définissent pas les deux futurs équipements.

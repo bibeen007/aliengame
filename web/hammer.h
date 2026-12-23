@@ -8,6 +8,8 @@
 namespace Hammer
 {
 constexpr int Interval = Shield::Ticks(800);
+// First simulation boundary at or after 50 ms wind-up + 80 ms sweep.
+constexpr int ContactTick = Shield::Ticks(130);
 constexpr float Reach = 64.0f;
 constexpr float HeadRadius = 18.0f;
 constexpr float Power = 38.0f;

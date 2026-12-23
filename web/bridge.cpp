@@ -231,6 +231,8 @@ void AdvanceHammer(vec2 Aim, bool Fire)
 	SinceSwing++;
 	const bool SwingNow = Swing.Tick(Equipped && Fire, Guard, Aim);
 	if(SwingNow) SinceSwing = 0;
+	// Cancel pending contact on defense or switching away, without refunding time.
+	if(!Equipped || Guard.Active()) SinceSwing = 1000;
 	if(!Practice) return;
 
 	Partner.m_Input.m_TargetX = Practice == BACK ? 1 : -1;
@@ -241,9 +243,10 @@ void AdvanceHammer(vec2 Aim, bool Fire)
 	Partner.ResetDragVelocity();
 	Hammer::CHit Hit;
 	bool Incoming = false;
-	if(SwingNow)
-		Hit = Hammer::Strike(Player, Partner, PartnerGuard, Aim, Collision);
-	if(ReturnSwing.Tick(Practice == RETURN && Tick % 100 == 50, PartnerGuard, vec2(-1, 0)) && !Hit.m_Hit)
+	if(SinceSwing == Hammer::ContactTick)
+		Hit = Hammer::Strike(Player, Partner, PartnerGuard, Swing.m_Aim, Collision);
+	ReturnSwing.Tick(Practice == RETURN && Tick % 100 == 50 - Hammer::ContactTick, PartnerGuard, vec2(-1, 0));
+	if(ReturnSwing.m_Left == Hammer::Interval - Hammer::ContactTick && !Hit.m_Hit)
 	{
 		Incoming = true;
 		Hit = Hammer::Strike(Partner, Player, Guard, ReturnSwing.m_Aim, Collision);
@@ -267,6 +270,11 @@ void Snapshot(CVoltPose Pose)
 	if(Guard.Active())
 	{
 		Pose.m_Face = CVoltPose::FOCUS;
+		Pose.m_Gum = 0;
+	}
+	if(SinceSwing < 15 && !Guard.Active())
+	{
+		Pose.m_Face = SinceSwing < 3 ? CVoltPose::FOCUS : CVoltPose::ATTACK;
 		Pose.m_Gum = 0;
 	}
 	if(Received && SinceContact < 20) Pose.m_Face = CVoltPose::PANIC;

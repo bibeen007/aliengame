@@ -3,15 +3,39 @@ const clamp = (x) => Math.max(0, Math.min(1, x));
 export function mallet(gum, glove, x, y, angle, ticks, age, hit, reach) {
   const facing = Math.cos(angle) < 0 ? -1 : 1;
   const idle = Math.sin(ticks * 0.139);
-  const bounce = Math.sin(age * 1.20) * Math.exp(-age * 0.24);
-  const swing = Math.exp(-age * 0.34);
-  const squash = hit ? Math.exp(-age * 0.62) : 0;
-  // The handle flexes through an arc, the heavier head follows the wrist.
-  const lift = 0.86 + idle * 0.044;
-  const wrist = angle - facing * (lift * (1 - swing) - 0.38 * bounce + 0.14 * swing);
-  const length = 53 + (reach - 53) * swing + bounce * 7;
+  const ms = age * 20;
+  const ease = (v) => v * v * (3 - 2 * v);
+  const wind = ease(clamp(ms / 50));
+  const strike = clamp((ms - 50) / 80);
+  const sweep = strike * strike * (2 - strike);
+  const contact = clamp((ms - 130) / 70);
+  const recover = clamp((ms - 200) / 150);
+  const rebound = Math.sin(recover * Math.PI * 2) * (1 - recover);
+  const rest = 0.86 + idle * 0.044;
+  const raised = rest + 1.02 * wind;
+  const follow = hit ? 0.12 : -0.47;
+  const offset = raised * (1 - sweep) + follow * ease(contact) * (1 - ease(recover))
+    + rest * ease(recover) + 0.64 * rebound;
+  const wrist = angle - facing * offset;
+  const squash = hit ? Math.sin(Math.PI * contact) : 0;
+  const flex = Math.sin(strike * Math.PI);
+  const length = 53 - 5 * wind * (1 - sweep) + (reach - 53) * sweep * (1 - ease(recover))
+    + 8 * flex - 5 * squash - 6 * rebound;
   const c = Math.cos(wrist), s = Math.sin(wrist);
-  const curve = facing * (1.1 * idle + 8 * bounce);
+  const curve = facing * (1.1 * idle + 10 * flex - 7 * squash - 6 * rebound);
+  // A tapering ribbon follows the angular sweep, even on a missed swing.
+  if (ms > 50 && ms < 200) {
+    const tail = (1 - contact) * sweep;
+    for (let i = 0; i < 16; i++) {
+      for (let k = 0; k < 4; k++) {
+        const f = (i + (k >> 1)) / 16;
+        const a = wrist - facing * (1 - f) * 1.8 * tail;
+        const r = length + (k & 1 ? 11 : -11) * f * tail;
+        gum.vertex(x + r * Math.cos(a), y + r * Math.sin(a),
+          (272 + 230 * f) / 512, (k & 1 ? 323 : 276) / 512);
+      }
+    }
+  }
   const grip = length - 10;
   for (let i = 0; i < 7; i++) {
     for (let k = 0; k < 4; k++) {
@@ -23,9 +47,9 @@ export function mallet(gum, glove, x, y, angle, ticks, age, hit, reach) {
         (263 + 244 * u) / 512, (39 + side * 39) / 512);
     }
   }
-  const stretch = 1 + 0.038 * idle + 0.36 * bounce + 0.26 * swing - 0.65 * squash;
+  const stretch = 1 + 0.038 * idle + 0.18 * wind * (1 - sweep) - 0.29 * flex - 0.38 * squash + 0.27 * rebound;
   gum.quad(x + c * length, y + s * length, 40 * stretch, 52 / Math.sqrt(stretch),
-    0, 0, 512, 640, wrist - facing * (0.075 * idle + 0.37 * bounce), false, facing < 0);
+    0, 0, 512, 640, wrist - facing * (0.075 * idle + 0.36 * flex - 0.23 * rebound), false, facing < 0);
   glove.quad(x + 22 * c - curve * s, y + 22 * s + curve * c, 19, 19,
     0, 0, 128, 128, wrist - facing * 0.35, false, facing < 0);
 }

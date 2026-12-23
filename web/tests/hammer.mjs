@@ -20,13 +20,18 @@ for (const mode of [1, 2, 3, 4]) {
   const { step, hammer: m, shots } = await lane(mode);
   const start = m[12];
   step({ fire: 1 });
+  for (let i = 0; i < 7; i++) {
+    assert.equal(m[4], i);
+    assert.equal(m[12], start);
+    step({ x: -1000 }); // turning during the swing cannot redirect this hit
+  }
   assert.equal(m[7], 0);
   assert.equal(m[10], +(mode === 3));
   assert.equal(m[22], mode === 3 ? 19 : 38);
   assert.equal(m[23], mode === 3 ? -5.5 : -11);
   assert.ok(m[12] - start > 0 && m[12] - start < 45);
   assert.ok(shots.every(v => v === 0));
-  for (let i = 1; i < 80; i++) step();
+  for (let i = 8; i < 80; i++) { step(); assert.equal(m[7], i - 7); }
   assert.ok(Math.abs(m[14]) <= 1 / 256); // Core velocity quantization.
   if (mode >= 3) {
     assert.equal(m[16], 1);
@@ -51,7 +56,7 @@ for (const mode of [1, 2, 3, 4]) {
   }
   step({ fire: 1 });
   assert.equal(m[2], 40);
-  assert.equal(m[7], 0);
+  assert.equal(m[4], 0);
   assert.equal(d[21], 492);
   engine.equip(0);
   step();
@@ -63,18 +68,22 @@ for (const mode of [1, 2, 3, 4]) {
   }
   step({ fire: 1 });
   assert.equal(m[2], 40);
+  for(let i=0;i<7;i++) step();
   assert.equal(m[7], 0);
 }
 {
   const { step, hammer: m } = await lane(1);
   step({ move: 1 });
   step({ move: 1, fire: 1, y: -200 });
+  for(let i=0;i<7;i++) step({move:1});
   assert.ok(m[22] > 38 && m[23] < -11);
 }
 for (const x of [-1000, 0]) {
   const { step, hammer: m } = await lane(1);
   step({ fire: 1, x, y: -100 });
   assert.equal(m[2], 40, 'miss uses the cooldown');
+  for(let i=0;i<18;i++) step();
+  assert.equal(m[4],18);
   assert.equal(m[22], 0);
 }
 for (const x of [104, 108]) {
@@ -82,6 +91,7 @@ for (const x of [104, 108]) {
   for (let y = 60; y < 73; y++) grid[270 * y + x] = 1;
   const { step, hammer: m } = await lane(1, grid);
   step({ fire: 1 });
+  for(let i=0;i<7;i++) step();
   assert.equal(m[22], x === 104 ? 0 : 38);
   for (let i = 0; i < 65; i++) {
     assert.ok(x === 104 || m[12] + 14 < 108 * 32, 'cannot tunnel through a wall');
@@ -106,6 +116,7 @@ for (const x of [-1000, 0, 500, 1000]) {
   assert.ok(len > 0);
   step({ hook: 1, fire: 1, reel: 1 });
   assert.equal(s[32], len + 5);
+  for(let i=0;i<7;i++) step({hook:1});
   assert.equal(m[7], 0);
   step({ guard: 1, hook: 1, fire: 1 });
   assert.equal(s[32], 0);
@@ -152,3 +163,46 @@ for (let mode = 1; mode <= 5; mode++) {
 }
 assert.equal(cursor, expected.length);
 console.log('OK: 1000 native / WebAssembly hammer snapshots, unobstructed calibration.');
+
+for (const cancel of ['shield','switch','reset']) {
+  const { step, engine, hammer: m } = await lane(1);
+  step({ fire: 1 });
+  if (cancel === 'switch') engine.equip(0);
+  if (cancel === 'reset') engine.reset();
+  step({ guard: +(cancel === 'shield') });
+  engine.equip(1);
+  for(let i=0;i<10;i++) step();
+  assert.equal(m[27], 0);
+  assert.equal(m[2], 29);
+}
+
+// Sample the same vertices sent to Three.js. A miss must traverse an arc,
+// emit the ribbon and settle at the current idle pose, even without a target.
+const { mallet } = await import('../gum.js');
+function pose(ms, angle, contact = false) {
+  let vertices = 0, head;
+  mallet({
+    vertex() { vertices++; },
+    quad(x, y, w, h) { head = { x, y, w, h, vertices }; },
+  }, { quad() {} }, 0, 0, angle, 0, ms / 20, contact, 64);
+  return head;
+}
+for (const a of [0, Math.PI, Math.PI/2, -Math.PI/2]) {
+  const rest = pose(0, a), raised = pose(50, a), impact = pose(140, a);
+  assert.ok(Math.hypot(raised.x - rest.x, raised.y - rest.y) > 42);
+  assert.ok(pose(110, a).vertices > rest.vertices);
+  assert.ok(impact.x * Math.cos(a) + impact.y * Math.sin(a) > 63);
+  assert.ok(pose(165, a, true).w < 0.7 * pose(165, a).w);
+  assert.deepEqual(pose(350, a), rest);
+}
+
+{
+  const { engine, step, hammer: m } = await lane(0);
+  engine.equip(1);
+  for (let i = 0; i <= 80; i++) {
+    step({ fire: 1 });
+    assert.equal(m[4], i % 40);
+    assert.equal(m[27], 0);
+  }
+}
+console.log('OK: empty swings, ribbon, contact pose, recovery and rapid commands.');

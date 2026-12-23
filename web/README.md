@@ -1,4 +1,4 @@
-# AlienGame Web 011 · Alien Outpost
+# AlienGame Web 012 · Alien Outpost
 
 Ce prototype solo vient de la branche 005C au commit `0dd925ef`.
 Ouvrir la page à la racine du site ou **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
