@@ -4,6 +4,7 @@
 #include <game/client/volt.h>
 #include <string.h>
 #include "shield.h"
+#include "rope.h"
 
 #ifdef __wasm__
 #define API(name) extern "C" __attribute__((export_name(#name)))
@@ -48,34 +49,11 @@ CWorldCore World;
 CCharacterCore Player;
 CVoltMotion Motion;
 int Tick, LastShot;
-float State[32];
+float State[34];
 vec2 Spawn;
 
-// Local training only. The core still owns hook flight, map tests and release.
-// A unilateral damped spring changes radial velocity, never the tangent.
 bool Pendulum = true;
-float RestLength = 0;
-
-void PullRope()
-{
-	if(Player.m_HookState != HOOK_GRABBED)
-	{
-		RestLength = 0;
-		return;
-	}
-	const vec2 Delta = Player.m_HookPos - Player.m_Pos;
-	const float Distance = length(Delta);
-	if(!RestLength)
-		RestLength = maximum(46.0f, Distance * 0.55f);
-	if(Distance <= RestLength)
-		return;
-	const vec2 Axis = Delta / Distance;
-	const float Closing = dot(Player.m_Vel, Axis);
-	const float Limit = minimum(float(World.m_Tuning.m_HookDragAccel),
-		float(World.m_Tuning.m_HookDragSpeed) - Closing);
-	const float Tension = 0.07f * (Distance - RestLength) - 0.34f * Closing;
-	Player.m_Vel += Axis * maximum(0.0f, minimum(Limit, Tension));
-}
+Rope::CLine Line;
 
 struct CBolt
 {
@@ -250,8 +228,8 @@ void Snapshot(CVoltPose Pose)
 		Pose.m_Boot, Pose.m_Slide, Pose.m_Blink, Pose.m_Brow, Pose.m_Jaw, Pose.m_Gum,
 		Pose.m_Kick, Pose.m_Recoil, Pose.m_Dust, Pose.m_Trail, Pose.m_Ring, Pose.m_Stars,
 		float(Tick-LastShot), float(Tick),
-		maximum(0.0f, RestLength - distance(Player.m_HookPos, Player.m_Pos)),
-		float(Guard.Active()), float(Guard.m_AttackLock)
+		maximum(0.0f, Line.m_Length - distance(Player.m_HookPos, Player.m_Pos)),
+		float(Guard.Active()), float(Guard.m_AttackLock), Line.m_Length, Line.m_Tension
 	};
 	static_assert(sizeof(Values) <= sizeof(State), "State buffer");
 	memcpy(State, Values, sizeof(Values));
@@ -274,7 +252,7 @@ API(drill) void drill(int Enabled)
 API(pendulum) void pendulum(int Enabled)
 {
 	Pendulum = Enabled != 0;
-	RestLength = 0;
+	Line.Clear();
 }
 
 API(reset) void reset()
@@ -283,7 +261,7 @@ API(reset) void reset()
 	// Practice resets and respawns never refund a use or clear its timers.
 	Guard.Lower();
 	ClearDrill();
-	RestLength = 0;
+	Line.Clear();
 	Player.m_Input = {};
 	Player.m_Pos = Spawn;
 	Motion = CVoltMotion();
@@ -320,7 +298,7 @@ API(init) int init(int Count)
 	return 1;
 }
 
-API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Defend)
+API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Defend, int Reel)
 {
 	if(!X && !Y) Y = -1;
 	auto &Input = Player.m_Input;
@@ -336,9 +314,22 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 	Guard.Update(Defend != 0, Aim);
 	Input.m_Hook = Hook && !Guard.Active();
 	const bool Firing = Fire && Guard.CanAttack() && Tick-LastShot >= 125*50/1000;
+	const auto Range = World.m_Tuning.m_HookLength;
 	const auto Drag = World.m_Tuning.m_HookDragAccel;
+	const auto AirSpeed = World.m_Tuning.m_AirControlSpeed;
+	const auto AirAccel = World.m_Tuning.m_AirControlAccel;
+	const auto Friction = World.m_Tuning.m_AirFriction;
+	if(Pendulum && Input.m_Hook && Line.Taut(Player))
+	{
+		World.m_Tuning.m_AirFriction = 1.0f;
+		World.m_Tuning.m_AirControlSpeed = Rope::AirSpeed;
+		World.m_Tuning.m_AirControlAccel = Rope::AirAcceleration;
+	}
 	if(Pendulum)
+	{
+		World.m_Tuning.m_HookLength = Rope::Maximum;
 		World.m_Tuning.m_HookDragAccel = 0;
+	}
 	// Restrict only the motor. SaturatedAdd leaves excess speed untouched.
 	const auto Normal = World.m_Tuning.m_GroundControlSpeed;
 	if(Guard.Active())
@@ -350,14 +341,54 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 			Speed > Limit && Speed <= float(Normal))
 			Player.m_Vel.x = sign(Before.x) * maximum(Limit, Speed - Shield::EasePerTick);
 	}
+	const bool Launch = Pendulum && Input.m_Hook && Player.m_HookState == HOOK_IDLE;
+	const bool Flying = Player.m_HookState == HOOK_FLYING;
 	Player.Tick(true);
+	World.m_Tuning.m_HookLength = Range;
+	World.m_Tuning.m_AirFriction = Friction;
+	World.m_Tuning.m_AirControlSpeed = AirSpeed;
+	World.m_Tuning.m_AirControlAccel = AirAccel;
 	World.m_Tuning.m_GroundControlSpeed = Normal;
 	World.m_Tuning.m_HookDragAccel = Drag;
 	if(Pendulum)
-		PullRope();
+	{
+		// The normal flight ray begins 1.5 body widths away. Check this
+		// initial gap as well so a nearby wall cannot be skipped.
+		// On the final clipped flight step the core may enter retraction
+		// before reporting the surface it actually reached within range.
+		if(Launch || (Flying && Player.m_HookState == HOOK_RETRACT_START))
+		{
+			const vec2 From = Launch ? Previous : Player.m_HookPos;
+			const vec2 To = Launch ? Previous + Aim * (Player.PHYS_SIZE * 1.5f) :
+				Previous + normalize(From + Player.m_HookDir * World.m_Tuning.m_HookFireSpeed - Previous) * Rope::Maximum;
+			vec2 Hit;
+			const int Surface = Collision.IntersectLine(From, To, &Hit, nullptr);
+			if(Surface)
+			{
+				const bool Reject = Surface & CCollision::COLFLAG_NOHOOK;
+				Player.m_HookPos = Hit;
+				Player.m_HookState = Reject ? HOOK_RETRACT_START : HOOK_GRABBED;
+				Player.m_TriggeredEvents &= ~(COREEVENTFLAG_HOOK_HIT_NOHOOK | COREEVENTFLAG_HOOK_ATTACH_GROUND);
+				Player.m_TriggeredEvents |= Reject ? COREEVENTFLAG_HOOK_HIT_NOHOOK : COREEVENTFLAG_HOOK_ATTACH_GROUND;
+			}
+		}
+		Line.Prepare(Player, Collision, Reel);
+	}
 	Player.AddDragVelocity();
 	Player.ResetDragVelocity();
 	Player.Move();
+	if(Pendulum)
+	{
+		Line.Solve(Player, Collision, Previous);
+		// The outer air tiles on Outpost do not form a wall. Keep the
+		// existing box on the map even after a high-speed release.
+		const float Half = Player.PHYS_SIZE / 2;
+		const vec2 Bounded(clamp(Player.m_Pos.x, Half, W * 32 - Half - 1),
+			clamp(Player.m_Pos.y, Half, H * 32 - Half - 1));
+		if(Bounded.x != Player.m_Pos.x) Player.m_Vel.x = 0;
+		if(Bounded.y != Player.m_Pos.y) Player.m_Vel.y = 0;
+		Player.m_Pos = Bounded;
+	}
 	Player.Quantize();
 	const vec2 Pos = Player.m_Pos;
 	if(Player.m_Death || Pos.y > H*32+128 || Pos.x < -128 || Pos.x > W*32+128)

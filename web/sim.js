@@ -21,7 +21,7 @@ export async function initEngine(data) {
   if (!engine.init(tiles.length)) throw Error('Point de départ introuvable');
   return {
     engine,
-    state: new Float32Array(memory.buffer, engine.state(), 32),
+    state: new Float32Array(memory.buffer, engine.state(), 34),
     defense: new Float32Array(memory.buffer, engine.defense(), 24),
     shots: new Float32Array(memory.buffer, engine.shots(), 100),
   };

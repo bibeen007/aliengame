@@ -44,7 +44,7 @@ for (const mode of [0, 1]) {
   if (!mode) assert.deepEqual([...state.slice(0, 4)], [2068, 879, -7.875, -9.69140625]);
   let slack = false;
   for (let i = 0; i < 40; i++) {
-    engine.step(0, 0, 1, -707, -707, 0);
+    engine.step(0, 0, 1, -707, -707, 0, 0, 1);
     slack ||= state[29] > 0;
   }
   assert.equal(slack, !!mode);
@@ -60,7 +60,7 @@ function replay(hz) {
     jump = 0;
   const samples = [];
   const clock = fixedClock(() => {
-    engine.step(move, jump, hook, -707, -707, 0);
+    engine.step(move, jump, hook, -707, -707, 0, 0, samples.length % 40 < 18 ? -1 : 1);
     samples.push(Array.from(state));
   });
   clock.reset(0);

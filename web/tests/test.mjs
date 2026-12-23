@@ -22,7 +22,9 @@ assert.equal(s[7] & 2, 0);
 e.reset();
 for (let i = 0; i < 8; i++) e.step(0, 0, 1, -707, -707, 0);
 assert.equal(s[6], 5);
-assert.ok(s[1] < 900);
+assert.equal(s[1], 913, 'no automatic winch');
+for (let i = 0; i < 8; i++) e.step(0, 0, 1, -707, -707, 0, 0, -1);
+assert.ok(s[1] < 900, 'manual winch');
 e.step(0, 0, 0, -707, -707, 0);
 assert.equal(s[6], 0);
 e.reset();
@@ -48,8 +50,8 @@ const commands = [],
   outputs = [];
 for (let run = 0; run < 16; run++) {
   e.reset();
-  commands.push([2, 0, 0, 0, 0, 0]);
-  outputs.push([...s.slice(0, 10)]);
+  commands.push([2, 0, 0, 0, 0, 0, 0]);
+  outputs.push([...s.slice(0, 10), s[32], s[33]]);
   for (let t = 0; t < 200; t++) {
     const angle = (run * Math.PI) / 8 + Math.floor(t / 30);
     const input = [
@@ -60,19 +62,24 @@ for (let run = 0; run < 16; run++) {
       Math.round(1000 * Math.sin(angle)),
       +(t % 13 === 0),
     ];
-    e.step(...input);
+    const reel = ((Math.floor(t / 7) + run) % 3) - 1;
+    e.step(...input, 0, reel);
     assert.ok(s.every(Number.isFinite));
-    commands.push(input);
-    outputs.push([...s.slice(0, 10)]);
+    commands.push([...input, reel]);
+    outputs.push([...s.slice(0, 10), s[32], s[33]]);
   }
 }
 const native = execFileSync('dist/native', {
   input: commands.map((v) => v.join(' ')).join('\n') + '\n',
 });
 const ref = new Float32Array(native.buffer, native.byteOffset, native.length / 4);
-assert.equal(ref.length, outputs.length * 10);
+assert.equal(ref.length, outputs.length * 34);
 outputs.forEach((v, i) =>
-  assert.deepEqual(v, [...ref.slice(i * 10, i * 10 + 10)], 'native mismatch at command ' + i),
+  assert.deepEqual(
+    v,
+    [...ref.slice(i * 34, i * 34 + 10), ref[i * 34 + 32], ref[i * 34 + 33]],
+    'native mismatch at command ' + i,
+  ),
 );
 console.log(
   'OK: jump, double jump, no triple jump, hook, release, rejection, shot, gum, 3200 exact C++ / WASM states.',
