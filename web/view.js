@@ -95,12 +95,12 @@ function portrait(batch, state, cx, baseY, ax, ay) {
       const pupil = eyes * clamp(1 - 6 * Math.min(Math.abs(x - 0.63), Math.abs(x - 0.86)));
       const gum = state[20] * clamp((x - 0.55) * 3) * mouth;
       const dx =
-        (x - 0.5 + 0.024 * pupil * (Math.abs(ax) - 1) + 0.073 * gum) * facing + state[14] * top * 0.48;
+        (x - 0.5 + pupil * (0.024 * (Math.abs(ax) - 1) + state[34]) + 0.073 * gum) * facing + state[14] * top * 0.48;
       const dy =
         y -
         0.5 +
-        0.031 * pupil * ay -
-        front * (lids * (y - 0.5) * state[17] * 0.83 + brow * state[18] * 0.028) +
+        pupil * (0.031 * ay + state[35]) -
+        front * (lids * (y - 0.5) * state[17] * 0.83 + brow * (state[18] * 0.028 + (x - 0.6) * state[36])) +
         front * mouth * state[19] * 0.064 +
         gum * (y - 0.74) * 0.52;
       const X = width * dx + shear * dy,
@@ -124,7 +124,7 @@ function portrait(batch, state, cx, baseY, ax, ay) {
   }
 }
 
-export async function createView(canvas, data) {
+export async function createView(canvas, data, reactions) {
   const textures = {};
   const loader = new T.TextureLoader();
   await Promise.all(
@@ -320,6 +320,7 @@ export async function createView(canvas, data) {
         chunk.x + 768 > x - w / 2 &&
         chunk.y + 768 > y - h / 2;
     const time = st[28] + t;
+    const now = time * defense[7];
     if (m[1]) {
       const px = mix(prev[12], m[12], t), py = mix(prev[13], m[13], t);
       marker.style.transform = 'translate(-50%, -100%) translate(' +
@@ -330,15 +331,19 @@ export async function createView(canvas, data) {
       const hurt = !m[11] && m[7] < 24;
       const back = m[1] === 4, age = m[7] + t;
       const attackAge = m[3] - m[20] + t;
-      partner[10] = hurt ? 5 : m[16] ? 2 : attackAge < 8 ? 3 : 0;
-      partner[11] = hurt ? -0.12 * Math.exp(-age / 7) * Math.sin(0.85 * age) : 0;
-      partner[12] = hurt ? 0.31 * Math.sign(m[14]) * Math.exp(-age / 17) : 0;
-      partner[19] = hurt ? 0.7 : 0;
+      partner[10] = m[16] ? 2 : attackAge < 8 ? 3 : 0;
+      partner[17] = Math.max(0, 1 - Math.abs(time % 156 - 145) / 3);
       partner[28] = st[28];
       partner[30] = m[16];
       for (const side of [-1, 1])
         feet.quad(px + 8 * side, py + 11, 16, 8.6, 18, 47, 92, 50, hurt ? 0.45 * side : 0, !back);
-      portrait(body, partner, px, py + 11, back ? 1 : -1, 0);
+      const pose = reactions.partner.sample(partner, now);
+      portrait(body, pose, px, py + 11, back ? 1 : -1, 0);
+      if (reactions.partner.band === 'DEFEAT') {
+        const age = now - reactions.partner.action.start;
+        if (age < 600)
+          fx.quad(px, py - 32, 21, 21, 480, 0, 64, 64, age * 0.014);
+      }
       if (m[1] === 5) mallet(hammer, glove, px, py, Math.PI, time, attackAge, m[11] && age < 12, m[21]);
       cover.set(defense.subarray(0, 8));
       cover[18] = m[17];
@@ -430,7 +435,7 @@ export async function createView(canvas, data) {
     // Overlap only the cuffs. Keep the contact point stable on landing.
     portrait(
       body,
-      st,
+      reactions.local.sample(st, now),
       x - ax * st[21] * 1.35,
       support - halfHeight - ay * st[21] * 1.35 - Math.abs(lift),
       ax,

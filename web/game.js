@@ -1,3 +1,5 @@
+import { Reactions } from './reactions.js';
+import { VoiceBus, decodeBanks, volumeKey } from './voices.js';
 import { setupBindings } from './bindings.js';
 import { loadZoom, limitZoom, wheelZoom, ZOOM_KEY } from './camera.js';
 import { fixedClock } from './clock.js';
@@ -136,12 +138,38 @@ function guardHud(s) {
       (coarse ? 'le bouclier' : binding.selectedOptions[0].text);
   if ($('hint').textContent !== message) $('hint').textContent = message;
 }
-let audio;
+let audio, voices, banks;
+const voiceVolume = $('voiceVolume');
+const profiles = ['volt', 'volt'];
+const reactions = new Reactions((actor, category) => {
+  if (muted || !banks) return;
+  const distance = actor === 0 ? 0 :
+    Math.hypot(sim.hammer[12] - sim.state[0], sim.hammer[13] - sim.state[1]);
+  voices.play(actor, category, banks[profiles[actor]], distance);
+});
+try {
+  voiceVolume.value = localStorage.getItem(volumeKey) ?? '75';
+} catch { /* Private browsing may disable storage. */ }
+function adjustVoices() {
+  const volume = voiceVolume.valueAsNumber;
+  $('voiceLevel').textContent = volume ? volume + ' %' : 'Muet';
+  voices?.setVolume(volume / 100);
+}
+voiceVolume.oninput = () => {
+  adjustVoices();
+  try { localStorage.setItem(volumeKey, voiceVolume.value); } catch { /* Session only. */ }
+};
+$('voiceNote').hidden = !!data.voices.volt;
+adjustVoices();
 const clips = {};
 function enableAudio() {
   if (!window.AudioContext || muted) return;
   if (!audio) {
     audio = new AudioContext();
+    voices = new VoiceBus(audio);
+    adjustVoices();
+    decodeBanks(audio, data.voices, bytes).then(result => { banks = result; })
+      .catch(() => { $('voiceNote').hidden = false; });
     for (const [key, clip] of Object.entries(data.sounds)) {
       audio
         .decodeAudioData(bytes(clip).buffer)
@@ -171,6 +199,8 @@ function clear() {
 function reset() {
   clear();
   sim.engine.reset();
+  reactions.reset(sim);
+  voices?.stop();
   $('flight').hidden = true;
   old.set(sim.state);
   prev.set(sim.hammer);
@@ -201,6 +231,7 @@ function closePanel() {
 }
 function openPanel(name) {
   if (panel.open) return;
+  voices?.stop();
   paused = playing;
   clear();
   $('heading').textContent = name;
@@ -229,6 +260,7 @@ $('start').onclick = () => {
 };
 $('audio').onclick = () => {
   muted = !muted;
+  if (muted) voices?.stop();
   $('audio').setAttribute('aria-pressed', String(!muted));
   if (!muted) {
     enableAudio();
@@ -405,6 +437,7 @@ function tick(time) {
   // Do not convert a held winch key into an unintended air jump on release.
   if (!use('KeyW')) windingWithW = false;
   else if (hooked && [reelIn.value, reelOut.value].includes('KeyW')) windingWithW = true;
+  const holdingGuard = use(binding.value, 'Shield');
   const shoot = !equipped && taps.has('Fire');
   const died = engine.step(
     move,
@@ -413,17 +446,20 @@ function tick(time) {
     Math.round(Math.cos(angle) * 1000),
     Math.round(Math.sin(angle) * 1000),
     +taps.has('Fire'),
-    +use(binding.value, 'Shield'),
+    +holdingGuard,
     reel,
     shoot ? Math.round(Math.cos(triggerAngle) * 10000) : 0,
     shoot ? Math.round(Math.sin(triggerAngle) * 10000) : 0,
   );
   taps.clear();
   if (died) {
+    reactions.reset(sim);
+    voices?.stop();
     $('flight').hidden = true;
     old.set(s);
     prev.set(sim.hammer);
   }
+  reactions.confirm(sim, holdingGuard);
   const m = sim.hammer;
   if (practice && m[7] === 0) $('flight').hidden = false;
   if (!$('flight').hidden && (prev[27] !== m[27] || m[7] === 0)) {
@@ -497,7 +533,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 if (coarse) $('hint').textContent = 'Maintiens le doigt sur un rail turquoise pour t’accrocher.';
-Promise.all([initEngine(data), createView(canvas, data)])
+Promise.all([initEngine(data), createView(canvas, data, reactions)])
   .then(([simulation, scene]) => {
     sim = simulation;
     view = scene;

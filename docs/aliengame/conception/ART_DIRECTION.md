@@ -4,6 +4,12 @@
 
 Bubblegum Punk est la direction artistique de la mission 007. Le nom du jeu reste provisoire. La gomme donne sa cohérence à l’arsenal et prolonge le jeu d’acteur des extraterrestres. Elle colle, se tend, plisse, puis claque. Les contours en encre violette, les ombres framboise et les grandes virgules de lumière crème font lire le volume dès le dézoom. Garder les accents menthe et jaune acide pour les attaches et les éclats. Préserver les couleurs d’équipe et les visages.
 
+## Jeu d’acteur de Volt
+
+La première lecture vient du visage. Un coup reçu coupe le sourire, les paupières se resserrent et la mâchoire tombe. L’inquiétude s’installe à mi-santé. Au dernier quart, les pupilles cherchent une issue. La projection alliée lui arrache un rire, celle du rival une grimace de panique. Quand la garde tient, Volt relève un sourcil. Le corps accompagne l’expression sans perdre sa silhouette.
+
+La voix visée est légèrement aiguë, effrontée et spontanée. Réserver les cris longs aux grandes envolées. Laisser de la place au bruit de la gomme. Voir [les indications de jeu et la banque à enregistrer](../../../web/REACTIONS.md).
+
 ## Une matière, cinq silhouettes
 
 - **Bubble Hammer** — énorme maillet de gomme cabossée sur un manche court. La masse tarde à suivre le poignet, s’étire, s’écrase puis rebondit. Quelques fils collants et une onde brève signalent le contact. Son grave et élastique « BOUÏÏÏNK ! » avec de petites variations de hauteur.

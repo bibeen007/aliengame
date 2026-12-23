@@ -1,6 +1,6 @@
 # Game Design Document — Alpha 0.1
 
-**Mission 008 · Gum Blaster.** [Direction artistique](ART_DIRECTION.md). Le prototype Web 014 est un entraînement local. Le CTF multijoueur décrit ci-dessous reste la cible de conception. Le nom commercial du jeu reste ouvert.
+**Mission 008B · réactions de combat.** [Direction artistique](ART_DIRECTION.md). Le prototype Web 015 est un entraînement local. Le CTF multijoueur décrit ci-dessous reste la cible de conception. Le nom commercial du jeu reste ouvert.
 ## 1. Vision
 Arena shooter 2D PC temps réel, clavier/souris, PvP 3v3. Univers extraterrestre original cartoon mature, compétitif et lisible. Mouvement rapide, momentum, maîtrise du grappin, stratégies collectives. L'objectif est un jeu facile à comprendre mais difficile à maîtriser. Référence technique : moteur libre Teeworlds (à auditer); identité, cartes et équipements propres au projet. Pas de nom définitif.
 
@@ -47,6 +47,8 @@ La frappe au clic gauche ne coûte aucune munition et n’inflige aucun dégât.
 
 ### Équipements à distance
 Le [Gum Blaster](../../../web/BLASTER.md) tire une boulette par clic. Chaque tir inflige 20 PV à un rival avec une impulsion légère. La garde frontale l’absorbe. Le joueur conserve son élan et sa corde. Le réservoir contient huit boulettes. La touche 4 permet un appoint manuel en entraînement. La Bubble Bomb reste prévue pour une prochaine mission.
+
+Les [réactions de combat](../../../web/REACTIONS.md) traduisent les dégâts, la garde et les projections. Elles restent cosmétiques. Le KO local ne donne aucun point.
 
 ## 6. Équilibrage initial PROVISOIRE
 Ces valeurs sont des hypothèses testables et non des données finales.

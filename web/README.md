@@ -1,9 +1,13 @@
-# AlienGame Web 014 · Alien Outpost
+# AlienGame Web 015 · Alien Outpost
 
 Ce prototype solo vient de la branche 005C au commit `0dd925ef`.
 Ouvrir la page à la racine du site ou **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
 Cliquer sur **Jouer**. Le fichier autonome contient le moteur de mouvement, les
 textures, les polices et dix effets sonores. Aucune requête réseau en jeu.
+
+## Réactions de Volt
+
+Les impacts du Blaster, les projections et les parades font réagir le visage et le corps. Le partenaire s’inquiète à 50 % de santé et panique à 25 %. Le curseur des voix est prêt. Les prises vocales restent à fournir. Voir [les essais et la liste des enregistrements](REACTIONS.md).
 
 ## Essayer le Gum Blaster
 

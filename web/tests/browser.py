@@ -27,6 +27,10 @@ with sync_playwright() as pw:
         assert not page.is_visible("#problem")
         page.click("#help")
         assert page.is_visible("#controls")
+        page.focus("#voiceVolume")
+        page.keyboard.press("Home")
+        assert page.inner_text("#voiceLevel") == "Muet"
+        assert page.get_attribute("#audio","aria-pressed") == "true"
         assert page.input_value("#guardKey") == "ShiftLeft"
         if not touch:
             assert page.input_value("#reelIn") == "KeyW"
@@ -58,6 +62,8 @@ with sync_playwright() as pw:
             assert page.locator(".meter").bounding_box() == meter
             page.wait_for_function("Number(localStorage.getItem('aliengame.camera.zoom.v1')) > 1")
             page.reload()
+            page.wait_for_selector("#start:enabled")
+            assert page.input_value("#voiceVolume") == "0"
             page.click("#start")
             assert page.inner_text("#zoom") == "120 %"
             assert page.evaluate("""() => !document.querySelector('#world').dispatchEvent(

@@ -65,6 +65,15 @@ def outpost():
     return result
 
 
+def voice_banks():
+    # assets/voices/<profile>/<event>/<take>.wav. No requests at runtime.
+    banks = {}
+    for path in sorted(Path("assets/voices").glob("*/*/*.wav")):
+        profile, event = path.parts[2:4]
+        banks.setdefault(profile, {}).setdefault(event, []).append(b64(path.read_bytes()))
+    return banks
+
+
 def make_assets():
     images = {name: f"mapres/{name}.png" for name in ("ao_hull","ao_relay","ao_sky","ao_spires")}
     images.update(blaster="../web/assets/blaster.png", gum="../web/assets/gum.png", particles="particles.png", flux="arsenal/flux.png", volt="characters/volt.png", feet="skins/feet/ag_volt.png",
@@ -75,7 +84,7 @@ def make_assets():
         sounds[key] = b64(subprocess.check_output([
             "ffmpeg", "-loglevel", "error", "-i", DATA / f"audio/{name}-01.wv",
             "-ar", "24000", "-ac", "1", "-f", "wav", "pipe:1"]))
-    return dict(map=outpost(), wasm=b64((DIST / "engine.wasm").read_bytes()), sounds=sounds,
+    return dict(map=outpost(), voices=voice_banks(), wasm=b64((DIST / "engine.wasm").read_bytes()), sounds=sounds,
                 images={k:"data:image/png;base64,"+b64((DATA/v).read_bytes()) for k,v in images.items()})
 
 

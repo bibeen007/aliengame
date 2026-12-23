@@ -1,5 +1,11 @@
 # Journal technique d’AlienGame
 
+## Web 015 · mission 008B · réactions de Volt
+
+- Trois réactions aux dégâts du Gum Blaster, expressions persistantes selon la santé, KO de la cible locale et distinction entre projection alliée et adverse. Parade satisfaite et surprise occasionnelle à l’expiration de la garde.
+- Les animations lisent les événements confirmés. Aucun changement de physique, de combat ou de réseau.
+- Banques vocales par profil, priorité, limite de trois voix, atténuation et volume indépendant. Les [prises de voix](../../web/REACTIONS.md) restent à enregistrer. Les tests de mixage utilisent des doublures logicielles.
+
 ## Web 014 · mission 008 · Gum Blaster
 
 - Un clic par tir, huit boulettes et 20 PV par impact adverse. Le minimum de 350 ms représente 18 pas de simulation, soit 360 ms. Les clics refusés sont oubliés.
