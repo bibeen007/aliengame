@@ -16,3 +16,4 @@ node tests/reactions.mjs
 node tests/launcher.mjs
 node tests/resources.mjs
 node tests/hands.mjs
+node tests/ctf.mjs

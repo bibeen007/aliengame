@@ -262,6 +262,8 @@ void AdvanceDrill(vec2 Previous)
 	}
 }
 
+#include "ctf.h"
+
 void AdvanceShots(vec2 Previous, vec2 PreviousPartner)
 {
 	for(int i = 0; i < 20; ++i)
@@ -302,6 +304,7 @@ void AdvanceShots(vec2 Previous, vec2 PreviousPartner)
 			b = Muzzle + Bolt.m_Dir * Travel;
 			Expired = Travel >= Blaster::Range || Age >= Shield::Ticks(Blaster::LifetimeMs);
 			Hit.m_Time = Blaster::TerrainTime(Collision, a, b);
+			if(Ctf::Active) Ctf::Trace(Hit,a,b,Player.PHYS_SIZE*.5f+Blaster::Radius,Shield::EAttack::PROJECTILE);
 			if(Practice && (Practice != ALLY || Blaster::FriendlyDamage) && PartnerHP)
 				Hit.Consider(1, PartnerGuard, a - PreviousPartner, b - Partner.m_Pos,
 					Partner.PHYS_SIZE * 0.5f + Blaster::Radius, Shield::EAttack::PROJECTILE);
@@ -311,13 +314,27 @@ void AdvanceShots(vec2 Previous, vec2 PreviousPartner)
 		{
 			b = a + (b - a) * Hit.m_Time;
 			Result = Hit.m_Target < 0 ? 2 : Hit.m_Response == Shield::EResponse::ABSORB ? 3 : 4;
-			if(Hit.m_Target == 0 && Result == 4) HP = maximum(0, HP-Blaster::Damage);
-			if(Hit.m_Target == 0) Report(Result == 3 ? 1 : -1, b);
-			if(Hit.m_Target == 1 && Result == 4)
+			if(Ctf::Active && Hit.m_Target>=0)
 			{
-				const int Damage = Practice == ALLY ? Blaster::FriendlyDamage : Blaster::Damage;
-				PartnerHP = maximum(0, PartnerHP - Damage);
-				Partner.m_Vel += Bolt.m_Dir * Blaster::Push;
+				auto P=Ctf::Peers[Hit.m_Target];
+				if(Result==3) P[12]+=Blaster::Damage;
+				else
+				{
+					P[11]+=Blaster::Damage;
+					P[13]+=Bolt.m_Dir.x*Blaster::Push;
+					P[14]+=Bolt.m_Dir.y*Blaster::Push;
+				}
+			}
+			else if(!Ctf::Active)
+			{
+				if(Hit.m_Target == 0 && Result == 4) HP = maximum(0, HP-Blaster::Damage);
+				if(Hit.m_Target == 0) Report(Result == 3 ? 1 : -1, b);
+				if(Hit.m_Target == 1 && Result == 4)
+				{
+					const int Damage = Practice == ALLY ? Blaster::FriendlyDamage : Blaster::Damage;
+					PartnerHP = maximum(0, PartnerHP - Damage);
+					Partner.m_Vel += Bolt.m_Dir * Blaster::Push;
+				}
 			}
 		}
 		if(Launch && Result == 1) a = b;
@@ -326,7 +343,7 @@ void AdvanceShots(vec2 Previous, vec2 PreviousPartner)
 	}
 }
 
-void AdvanceBubbles(bool Fire, vec2 Aim, vec2 Previous, vec2 PreviousPartner)
+void LaunchBubble(bool Fire, vec2 Aim, vec2 Previous)
 {
 	++SinceLaunch;
 	for(auto &Bomb : Bombs)
@@ -343,6 +360,11 @@ void AdvanceBubbles(bool Fire, vec2 Aim, vec2 Previous, vec2 PreviousPartner)
 				break;
 			}
 	}
+}
+
+void AdvanceBubbles(bool Fire, vec2 Aim, vec2 Previous, vec2 PreviousPartner)
+{
+	if(!Ctf::Active) LaunchBubble(Fire,Aim,Previous);
 	for(int i = 0; i < Bubble::Slots; ++i)
 	{
 		auto &Bomb = Bombs[i];
@@ -351,10 +373,11 @@ void AdvanceBubbles(bool Fire, vec2 Aim, vec2 Previous, vec2 PreviousPartner)
 		if(Bomb.m_Phase == Bubble::FREE) continue;
 		const vec2 From = Bomb.m_Pos;
 		Bomb.Advance(Collision, PartnerGuard, Practice && Practice != ALLY && PartnerHP,
-			PreviousPartner, Partner.m_Pos, Partner.PHYS_SIZE * .5f);
+			PreviousPartner, Partner.m_Pos, Partner.PHYS_SIZE * .5f, Ctf::Active ? Ctf::Trace : nullptr);
 		Bubble::CEffect Self, Other;
 		if(Bomb.m_Phase == Bubble::BURST)
 		{
+			if(Ctf::Active) Ctf::Splash(Bomb);
 			Self = Bubble::Apply(Bomb, Player, Guard, Collision, Bubble::SelfDamage,
 				Bubble::SelfScale, Line.m_Length > 0);
 			if(Practice && PartnerHP)
@@ -621,6 +644,8 @@ API(init) int init(int Count)
 	return 1;
 }
 
+#include "ctf_api.h"
+
 API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Defend, int Reel, int ShotX, int ShotY)
 {
 	if(!X && !Y) Y = -1;
@@ -633,7 +658,12 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 	const vec2 Before = Player.m_Vel;
 	const vec2 Previous = Player.m_Pos;
 	Tick++;
-	for(auto &Resource : Resources) Resource.Advance();
+	if(Ctf::Active)
+	{
+		Ctf::Previous=Previous;
+		if(Ctf::Carry) Defend=Fire=0;
+	}
+	else for(auto &Resource : Resources) Resource.Advance();
 	if(PartnerRespawn && !--PartnerRespawn) ResetPartner();
 	if(Respawn)
 	{
@@ -677,6 +707,15 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 	}
 	// Restrict only the motor. SaturatedAdd leaves excess speed untouched.
 	const auto Normal = World.m_Tuning.m_GroundControlSpeed;
+	if(Ctf::Carry)
+	{
+		const float Limit = float(Normal)*Ctf::Motor;
+		World.m_Tuning.m_GroundControlSpeed = Limit;
+		// Ease an ordinary run down to the carrier cap. Never clip a launch.
+		if(!Jump && Grounded() && Move*Before.x > Limit && fabsf(Before.x)<=float(Normal))
+			Player.m_Vel.x = sign(Before.x)*maximum(Limit,fabsf(Before.x)-Shield::EasePerTick);
+		if(!Line.m_Length) World.m_Tuning.m_AirControlSpeed=float(AirSpeed)*Ctf::Motor;
+	}
 	if(Guard.Active())
 	{
 		const float Limit = float(Normal) * (1 - Shield::GroundPenalty);
@@ -688,6 +727,11 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 	}
 	const bool Launch = Pendulum && Input.m_Hook && Player.m_HookState == HOOK_IDLE;
 	const bool Flying = Player.m_HookState == HOOK_FLYING;
+	if(Ctf::Active)
+	{
+		Ctf::Casting=Input.m_Hook && (Launch || Flying);
+		Ctf::From=Launch ? Previous : Player.m_HookPos;
+	}
 	Player.Tick(true);
 	World.m_Tuning.m_HookLength = Range;
 	World.m_Tuning.m_AirFriction = Friction;
@@ -758,8 +802,12 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 	const vec2 ShotAim = ShotX || ShotY ? normalize(vec2(ShotX, ShotY)) : Aim;
 	if(Gun.Tick(Fire != 0, Equipped == BLASTER && Guard.CanAttack()))
 		Shoot(ShotAim, Previous, false);
-	AdvanceShots(Previous, PreviousPartner);
-	AdvanceBubbles(Fire != 0, ShotAim, Previous, PreviousPartner);
+	if(Ctf::Active) LaunchBubble(Fire!=0,ShotAim,Previous);
+	else
+	{
+		AdvanceShots(Previous, PreviousPartner);
+		AdvanceBubbles(Fire != 0, ShotAim, Previous, PreviousPartner);
+	}
 	if(!PartnerHP && Practice && !PartnerRespawn)
 		PartnerRespawn = Shield::Ticks(Economy::RespawnMs);
 	if(!HP)
@@ -769,7 +817,7 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 		ClearDrill();
 	}
 	else AdvanceDrill(Previous);
-	Collect(Previous, PreviousPartner);
+	if(!Ctf::Active) Collect(Previous, PreviousPartner);
 	CVoltInput In;
 	In.m_X = Player.m_Vel.x;
 	In.m_Y = Player.m_Vel.y;
@@ -798,6 +846,7 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 		In.m_Wall = Before.x;
 	if(Before.y < -8 && In.m_Y >= 0 && Collision.CheckPoint(Pos.x,Pos.y-16))
 		In.m_Ceiling = -Before.y;
-	Snapshot(Motion.Update(In, Tick/50.0f, false));
+	Ctf::Pose=Motion.Update(In, Tick/50.0f, false);
+	Snapshot(Ctf::Pose);
 	return 0;
 }

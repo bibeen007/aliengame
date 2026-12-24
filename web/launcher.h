@@ -32,7 +32,8 @@ struct CBomb
 
 	// Consume terminal states on the following tick, never in the renderer.
 	void Advance(const CCollision &Map, const Shield::CGuard &Guard, bool Enemy,
-		vec2 Previous, vec2 Current, float BodyRadius)
+		vec2 Previous, vec2 Current, float BodyRadius,
+		void (*Trace)(Shield::CContact &,vec2,vec2,float,Shield::EAttack)=nullptr)
 	{
 		if(m_Phase == STUCK)
 		{
@@ -48,6 +49,7 @@ struct CBomb
 			A + m_Dir * (Speed * Dt) + vec2(0, Gravity * (m_Age - .5f) * Dt * Dt);
 		Shield::CContact Hit;
 		Hit.m_Time = Blaster::TerrainTime(Map, A, B, Radius, &m_Normal);
+		if(Trace) Trace(Hit,A,B,BodyRadius+Radius,Shield::EAttack::PROJECTILE);
 		if(Enemy)
 			Hit.Consider(1, Guard, A - Previous, B - Current, BodyRadius + Radius, Shield::EAttack::PROJECTILE);
 		if(Hit.m_Time <= 1)
