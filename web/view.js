@@ -225,7 +225,7 @@ export async function createView(canvas, data, reactions) {
   }
   const batch = (name, n, z, alpha) => new Batch(scene, textures[name], n, z, true, alpha);
   const terrain = bytes(data.map.collision);
-  const cable = batch('gum', 40, 200),
+  const cable = batch('gum', 80, 200),
     gun = batch('blaster', 8, 201);
   const hands = createHands(batch);
   const feet = batch('feet', 4, 203),
@@ -307,7 +307,7 @@ export async function createView(canvas, data, reactions) {
     if (st[7] & 16) add(sparks, st[4], st[5], 0, -1, 320, 0, 28, 8);
   }
 
-  function draw(old, st, shots, t, angle, defense, m, prev, blaster, load, bubbles, supplies) {
+  function draw(old, st, shots, t, angle, defense, m, prev, blaster, load, bubbles, supplies, sim) {
     if (dpr !== devicePixelRatio) resize();
     const x = mix(old[0], st[0], t),
       y = mix(old[1], st[1], t);
@@ -382,31 +382,36 @@ export async function createView(canvas, data, reactions) {
     let weapon, rope, swingAge = Infinity;
     let facing = flip ? -1 : 1;
     const retract = clamp((time - release) / 5);
-    if (st[6] > 0 || retract < 1) {
-      const hx = st[6] <= 0 ? mix(lastX, x, retract) : old[6] > 0 ? mix(old[4], st[4], t) : st[4],
-        hy = st[6] <= 0 ? mix(lastY, y, retract) : old[6] > 0 ? mix(old[5], st[5], t) : st[5];
-      const dir = Math.atan2(hy - y, hx - x);
-      const dx = Math.cos(dir),
-        dy = Math.sin(dir);
+    // Never stretch the cosmetic release tail back through a platform.
+    if (st[6] > 0 || (retract < 1 && sim.engine.ropeClear(x,y,lastX,lastY))) {
+      // Query a copy of the simulation path at the interpolated player
+      // position. Only the last section receives the remaining slack.
+      const path = st[6] === 5 ? sim.ropePath(x,y) : null;
+      const n = path?.[0] || 0;
+      const hx = n ? path[2] : st[6] <= 0 ? mix(lastX, x, retract) : old[6] > 0 ? mix(old[4], st[4], t) : st[4],
+        hy = n ? path[3] : st[6] <= 0 ? mix(lastY, y, retract) : old[6] > 0 ? mix(old[5], st[5], t) : st[5];
+      const dir = Math.atan2(hy - (n>1 ? path[5] : y), hx - (n>1 ? path[4] : x));
+      const dx = Math.cos(dir), dy = Math.sin(dir);
       const tension = mix(old[33], st[33], t);
-      const strand = drawCable(
-        cable,
-        terrain,
-        x,
-        y,
-        hx,
-        hy,
-        mix(old[29], st[29], t),
-        mix(old[2], st[2], t),
-        mix(old[3], st[3], t),
-        tension,
-      );
+      const tipX = n ? path[2*n] : hx, tipY = n ? path[2*n+1] : hy;
+      if(n) {
+        lastX = tipX;
+        lastY = tipY;
+      }
+      const slack = n ? Math.max(0, mix(old[32],st[32],t) - path[1] - Math.hypot(tipX-x,tipY-y)) : 0;
+      const strand = drawCable(cable, terrain, x, y, tipX, tipY, slack,
+        mix(old[2], st[2], t), mix(old[3], st[3], t), tension, sim.engine.ropeClear);
+      for(let i=2; i<2*n; i+=2) {
+        drawCable(cable,terrain,path[i],path[i+1],path[i+2],path[i+3],0,0,0,tension);
+        // A small gum bead covers the two strip ends on a sharp bend.
+        cable.quad(path[i+2],path[i+3],8,8,420,674,152,156,dir);
+      }
       const spread = st[6] === 5 ? 1 + 0.27 * Math.sin((time - cast) * 1.5) * Math.exp(-(time - cast) / 10) : 0.55;
       cable.quad(hx, hy, 17, 23 * spread, 0, 680, 256, 288, dir);
       if (st[6] === 5) cable.quad(hx - dx * 7, hy - dy * 7, 8, 8, 420, 674, 152, 156, dir);
       if (st[6] > 0) {
         const hold = 24 + Math.max(0,-dy)*9 + Math.min(2,tension);
-        rope = strand || {x:dx*hold,y:dy*hold};
+        rope = strand || (n > 1 ? {x:tipX-x,y:tipY-y} : {x:dx*hold,y:dy*hold});
       }
     }
     shield.draw(defense, st, x, y, t, m);

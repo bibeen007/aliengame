@@ -1,4 +1,4 @@
-# Corde pendulaire · Web 010
+# Corde pendulaire · Web 023
 
 ## Prendre de l’élan
 
@@ -25,8 +25,8 @@ Ces valeurs sont provisoires. Elles se trouvent dans [rope.h](rope.h). Un pas du
 | Damping | 0,003 | Perte tangentielle de 0,3 % par correction en tension |
 | TangentGainLimit | 0,5 u/pas par pas | Gain dû au raccourcissement borné à l’équivalent d’un pas de gravité |
 | SpeedLimit | 36 u/pas | Plafond du solveur à trois fois l’impulsion du double saut |
-| CorrectionLimit / TensionLimit | 32 u / 32 u/pas | Rétraction de sécurité au-delà d’une tuile de correction ou de la variation de vitesse maximale par pas |
-| GridTolerance / AnchorTolerance | 0,71 / 2 u | Arrondi du centre au pixel et tolérance de contact au bord d’une tuile |
+| CorrectionLimit / TensionLimit | 32 u / 32 u/pas | Limites de correction et de variation de vitesse par pas |
+| GridTolerance | 0,71 u | Demi-diagonale du pixel après arrondi du centre |
 
 ## Simulation et rendu
 
@@ -34,7 +34,15 @@ Ces valeurs sont provisoires. Elles se trouvent dans [rope.h](rope.h). Un pas du
 
 À l’accroche, le point est fixe. Le huitième argument de `step` vaut −1 pour rentrer, 0 pour conserver, +1 pour dérouler. La simulation l’ignore pendant le vol, à l’accroche initiale et sans corde. Chaque pas commence par le mouvement ordinaire avec collisions. Une corde détendue laisse agir les commandes et la gravité. Quand la distance dépasse la longueur, le solveur vérifie le déplacement correctif avec MoveBox. Il limite la vitesse radiale sortante et transporte la vitesse tangentielle sur la nouvelle tangente. Le rapport des rayons module cette vitesse lors d’un changement de longueur. Le freinage aérien habituel reprend au relâchement. Aucun bonus de vitesse.
 
-Si le segment vers l’ancre rencontre un obstacle ou si la boîte ne peut plus respecter la contrainte, le grappin se rétracte. Il faut relâcher puis relancer. Aucun enroulement autour des angles. Le centre est borné à une demi-boîte des bords de la carte en mode pendulaire.
+### Web 023 · Enroulement
+
+[wrapping.h](wrapping.h) suit les coins convexes de la couche de collision, y compris les obstacles non agrippables. La position entière du crochet reste dans le noyau. Le tracé commence sur la face exposée de la tuile, à la frontière de l’arrondi du moteur (32 n − 0,5). Les points sont ordonnés de l’ancre vers le joueur. Chaque pivot conserve le sens du virage et la longueur cumulée. Les tests segment–tuile continus autorisent les tangentes au bord extérieur et excluent les coutures internes.
+
+Le mouvement résolu par le moteur est décomposé en intervalles de six unités au plus pour détecter les changements de direction. Au retour, le dernier pivot disparaît quand le fil franchit sa tangente et que le segment précédent est libre. Ce contrôle de sens permet de faire le tour complet d’un obstacle. W et S règlent la longueur totale. Le rayon libre vaut cette longueur moins le cumul jusqu’au dernier pivot. Seule la partie libre peut pendre. Un changement de pivot ne fournit aucune énergie.
+
+La pile fixe accepte 16 pivots. Si aucun chemin valide ne tient dans le budget, la simulation garde la position précédente pour ce pas. Si un mur empêche le raccourcissement, le solveur réessaie une fois avec la longueur précédente. Le relâchement et le bouclier effacent les pivots. La traction classique reste inchangée.
+
+Le rendu lit `ropePath(x,y)` sur une copie interpolée. Les valeurs sont le nombre de points (ancre incluse), la longueur déjà enroulée, puis les paires x,y. La vue mémoire est réutilisée au prochain appel. Pour une future réplication serveur, il faudra conserver aussi le sens des virages et la longueur totale. Le prototype Web fonctionne en local.
 
 [rope.js](rope.js) dessine un ruban à raccords communs. Sa courbe varie selon le mou, la gravité visuelle et la vitesse. La recherche de longueur est bornée par le décor, ce qui peut réduire la courbure visible près d’un mur. Le compteur affiche la longueur physique en unités du monde.
 
@@ -51,3 +59,9 @@ Si le segment vers l’ancre rencontre un obstacle ou si la boîte ne peut plus 
 `sh test.sh` compare C++ et WebAssembly, rejoue les commandes à différentes fréquences et teste le bouclier. [tests/rope.mjs](tests/rope.mjs) couvre les contacts, les bornes, la chute libre, le balancement rapide, le relâchement, les relances, la priorité de la défense et les collisions. Le parcours navigateur se lance avec `python3 tests/browser.py`.
 
 Le Web est solo. Une future simulation autoritaire devra rejouer les mêmes entrées à 50 Hz et restaurer la longueur et le point libre de contact de CLine avec l’état du grappin lors d’une réconciliation. La tension du rendu se recalcule par pas. Aucune synchronisation en ligne n’a été testée.
+
+
+### Rejouer les contrôles de la mission 010B
+
+- `node tests/rope.mjs` vérifie le tour d’une tuile, la projection du marteau, une explosion, les transitions du bouclier, la stabilité sur 60 000 pas et des relectures à 30, 60, 144 et 240 Hz.
+- `CAPTURE=/tmp/Rope python tests/wrapping.py` pilote Chromium après compilation. Sur Outpost, aller au centre avec 6, courir à gauche, viser le rail supérieur gauche et passer sous le rebord. S déroule, W raccourcit, puis D ramène le joueur à droite. Le test capture cinq étapes. Les autres cas utilisent des instances WebAssembly isolées avec des tuiles de test dans le navigateur.

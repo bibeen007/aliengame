@@ -1,5 +1,11 @@
 # Journal technique d’AlienGame
 
+## Web 023 · Gum Rope autour des coins
+
+- La corde pendulaire conserve son ancre et contourne jusqu’à 16 coins de la couche solide. Le rayon de balancement tient compte des segments enroulés.
+- Le filament suit les pivots de la simulation. Le retour, le relâchement et la garde retirent les pivots devenus inutiles.
+- Tests Chromium sur Alien Outpost, tour complet d’une tuile de test, changements rapides de direction, marteau, explosion et relecture locale à plusieurs fréquences. Aucun serveur Web disponible pour une validation réseau.
+
 ## Web 022 · Mains au contact du corps
 
 - Les deux mains rondes suivent le contour du personnage. La main libre accompagne le pivot du corps et reste au contact pendant le swing et la traction.

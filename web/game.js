@@ -578,7 +578,7 @@ function frame(now) {
     angle = view.aim(mouseX, mouseY);
     $('sight').style.left = mouseX + 'px';
     $('sight').style.top = mouseY + 'px';
-    view.draw(old, sim.state, sim.shots, alpha, angle, sim.defense, sim.hammer, prev, sim.blaster, sim.launcher, sim.bubbles, sim.supplies);
+    view.draw(old, sim.state, sim.shots, alpha, angle, sim.defense, sim.hammer, prev, sim.blaster, sim.launcher, sim.bubbles, sim.supplies, sim);
   }
   requestAnimationFrame(frame);
 }
@@ -592,7 +592,7 @@ Promise.all([initEngine(data), createView(canvas, data, reactions), prepareAudio
     setZoom(zoom, false);
     equip(HAMMER);
     reset();
-    view.draw(old, sim.state, sim.shots, 0, 0, sim.defense, sim.hammer, prev, sim.blaster, sim.launcher, sim.bubbles, sim.supplies);
+    view.draw(old, sim.state, sim.shots, 0, 0, sim.defense, sim.hammer, prev, sim.blaster, sim.launcher, sim.bubbles, sim.supplies, sim);
     $('start').disabled = false;
     $('start').querySelector('span').textContent = 'Jouer';
     openedAt = performance.now();

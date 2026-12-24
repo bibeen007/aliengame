@@ -1,6 +1,6 @@
 // Fit the painted cable to a hanging quadratic. Search by arc length, keeping
 // the curve on the near side of map tiles. Only the simulation applies forces.
-export function drawCable(batch, tiles, x, y, hx, hy, slack, vx, vy, tension) {
+export function drawCable(batch, tiles, x, y, hx, hy, slack, vx, vy, tension, clear) {
   const dx = hx - x,
     dy = hy - y;
   const chord = Math.hypot(dx, dy);
@@ -45,6 +45,21 @@ export function drawCable(batch, tiles, x, y, hx, hy, slack, vx, vy, tension) {
 
   // Shared normals at strip joints keep adjacent atlas cells seamless.
   const count = Math.min(36, Math.ceil(arc / 15.8));
+  // The rendered strip has fewer sections than the length estimator.
+  // Check the actual chords continuously, including both ends at corners.
+  if (sag && clear) {
+    let u=x, v=y;
+    for (let i=1; i<=count; ++i) {
+      const f=i/count, bend=4*sag*f*(1-f);
+      const px=x+dx*f+bx*bend, py=y+dy*f+by*bend;
+      if (!clear(u,v,px,py)) {
+        sag=0;
+        break;
+      }
+      u=px;
+      v=py;
+    }
+  }
   const halfWidth = 2.65 + Math.min(0.8, slack / 65) - Math.min(0.75, tension / 9);
   const w = 512, h = 512;
   // First visible section of this exact strip, including any slack.

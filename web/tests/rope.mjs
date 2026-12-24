@@ -1,3 +1,4 @@
+import {wrappingCases} from './wrap-cases.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { initEngine } from '../sim.js';
@@ -115,8 +116,8 @@ async function swing() {
   grid[25 * 270 + 52] = 1;
   const { engine: e, state: s } = await room(grid);
   for (let i = 0; i < 14; i++) e.step(1, 0, 1, 0, -1000, 0, 0, 0);
-  assert.equal(s[6], 1, 'intervening tile retracts the cable');
-  assert.equal(s[32], 0);
+  assert.equal(s[6], 5, 'intervening tile keeps the cable attached');
+  assert.ok(s[32] > 300);
 }
 
 {
@@ -135,3 +136,34 @@ async function swing() {
   }
 }
 console.log('OK: rope contacts, lengths, pendulum, reel, release, chaining, shield, obstacles and swept box.');
+
+console.log(await wrappingCases(Buffer.from(wasm,'base64'),new Uint8Array(readFileSync('dist/collision.bin'))));
+
+// Repeated seam hits, close corners, blocked winching and direction reversals.
+{
+  const {engine:e,state:s,ropePath} = await room(readFileSync('dist/collision.bin'));
+  let wrapped=0;
+  for(let i=0;i<60000;i++) {
+    if(i%1000===0) {
+      e.center(+(i%2000!==0));
+      e.reset();
+    }
+    const angle=Math.floor(i/64)*2.4;
+    const before=s[32], hook=+(i%64!==0), reel=i%70<33?-1:i%70>47?1:0;
+    e.step(i%200<100?1:-1, +(i%43===0), hook,
+      Math.round(1000*Math.cos(angle)), Math.round(1000*Math.sin(angle)),0,0,reel);
+    if(before && hook) {
+      assert.equal(s[6],5);
+      if(!reel) assert.equal(s[32],before);
+    }
+    if(!s[32]) continue;
+    const path=ropePath(s[0],s[1]), n=path[0];
+    assert.ok(n>0 && n<=17);
+    if(n>1) {
+      wrapped++;
+      assert.ok(path[1]+Math.hypot(path[2*n]-s[0],path[2*n+1]-s[1])<=s[32]+.72);
+    }
+  }
+  assert.ok(wrapped>1000);
+  console.log('OK: 60000 steps including',wrapped,'wrapped steps');
+}

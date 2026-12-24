@@ -1,4 +1,4 @@
-# AlienGame Web 022 · Alien Outpost
+# AlienGame Web 023 · Alien Outpost
 
 Ce prototype solo vient de la branche 005C au commit `0dd925ef`.
 Ouvrir la page à la racine du site ou **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
@@ -69,7 +69,8 @@ La densité de pixels du rendu est plafonnée à 1,6 pour limiter la charge GPU.
 
 La [corde à longueur variable](ROPE.md) conserve la distance d’accroche
 entre 32 et 380 unités. Une fois tendue, elle limite l’éloignement du
-joueur et permet de se balancer. Une obstruction provoque la rétraction.
+joueur et permet de se balancer. Le fil contourne les coins et se désenroule au retour.
+W et S ajustent sa longueur totale, portions enroulées comprises.
 Les surfaces orange restent non agrippables. La traction classique reste
 accessible depuis le menu.
 

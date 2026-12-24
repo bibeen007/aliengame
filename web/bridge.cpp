@@ -487,7 +487,7 @@ void Snapshot(CVoltPose Pose)
 		Pose.m_Boot, Pose.m_Slide, Pose.m_Blink, Pose.m_Brow, Pose.m_Jaw, Pose.m_Gum,
 		Pose.m_Kick, Pose.m_Recoil, Pose.m_Dust, Pose.m_Trail, Pose.m_Ring, Pose.m_Stars,
 		float(Tick-LastShot), float(Tick),
-		maximum(0.0f, Line.m_Length - distance(Player.m_HookPos, Player.m_Pos)),
+		maximum(0.0f, Line.m_Length - Line.Used(Player)),
 		float(Guard.Active()), float(Guard.m_AttackLock), Line.m_Length, Line.m_Tension
 	};
 	static_assert(sizeof(Values) <= sizeof(State), "State buffer");
@@ -516,6 +516,30 @@ API(trainingRefill) void trainingRefill()
 API(hammer) float *hammer() { return Mallet; }
 API(equip) void equip(int Id) { Equipped = Id == BUBBLE ? BUBBLE : Id ? HAMMER : BLASTER; }
 API(indices) unsigned char *indices() { return Map.m_aIndices; }
+API(ropeClear) int ropeClear(float X, float Y, float U, float V)
+{
+	return Rope::ClearRay(Collision,vec2(X,Y),vec2(U,V));
+}
+
+// Read-only geometry for snapshots and interpolated frames. Rendering never
+// mutates the simulated stack, even on monitors rendering several frames/tick.
+API(ropePath) float *ropePath(float X, float Y)
+{
+	static float Path[2 + 2*(Rope::MaxCorners+1)];
+	Path[0] = Path[1] = 0;
+	if(!Line.m_Length) return Path;
+	Rope::CPath Frame = Line;
+	if(!Frame.Route(Collision,Player.m_Pos,vec2(X,Y))) return Path;
+	Path[0] = Frame.m_Count+1;
+	Path[1] = Frame.Fixed();
+	for(int I=0; I<=Frame.m_Count; ++I)
+	{
+		Path[2+2*I] = Frame.m_Point[I].x;
+		Path[3+2*I] = Frame.m_Point[I].y;
+	}
+	return Path;
+}
+
 API(state) float *state() { return State; }
 API(shots) float *shots() { return Shots[0]; }
 
@@ -712,7 +736,15 @@ API(step) int step(int Move, int Jump, int Hook, int X, int Y, int Fire, int Def
 		if(Bounded.y != Player.m_Pos.y) Player.m_Vel.y = 0;
 		Player.m_Pos = Bounded;
 	}
+	const vec2 BeforeGrid = Player.m_Pos;
 	Player.Quantize();
+	// Rounding can cross a tangent by a fraction of a pixel.
+	if(Pendulum && Line.m_Length)
+	{
+		Rope::CPath Rounded = Line;
+		if(Rounded.Route(Collision,BeforeGrid,Player.m_Pos))
+			static_cast<Rope::CPath &>(Line) = Rounded;
+	}
 	const vec2 Pos = Player.m_Pos;
 	if(Player.m_Death || Pos.y > H*32+128 || Pos.x < -128 || Pos.x > W*32+128)
 	{

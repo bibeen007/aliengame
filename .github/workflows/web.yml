@@ -38,7 +38,10 @@ jobs:
           python3 build.py
           sh test.sh
       - name: Exercise desktop and touch in Chrome
-        run: BROWSER_BIN="$(command -v google-chrome)" python3 tests/browser.py
+        run: |
+          export BROWSER_BIN="$(command -v google-chrome)"
+          python3 tests/browser.py
+          python3 tests/wrapping.py
       - uses: actions/upload-artifact@v4
         with:
           name: AlienGame-Web
