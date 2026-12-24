@@ -1,5 +1,12 @@
 # Journal technique d’AlienGame
 
+## Web 024 · Capture du drapeau 3v3 local
+
+- Six personnages sur Alien Outpost, deux drapeaux animés, départ en cinq secondes, victoire à cinq captures ou au temps et prolongation décisive.
+- Restrictions du porteur, impacts simultanés, éliminations, réapparition à la base, retours et ressources partagées. Les règles de l’entraînement restent séparées.
+- Tab ouvre les statistiques et permet de changer de personnage. Douze prises vocales complètent les annonces et réactions.
+- [Guide de test](../../web/CTF.md). Une personne aux commandes à la fois. Réseau Web et bots autonomes absents.
+
 ## Web 023 · Gum Rope autour des coins
 
 - La corde pendulaire conserve son ancre et contourne jusqu’à 16 coins de la couche solide. Le rayon de balancement tient compte des segments enroulés.

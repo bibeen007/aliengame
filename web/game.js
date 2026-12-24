@@ -1,3 +1,5 @@
+import {createMatch} from './ctf.js';
+import {setupMatchUI} from './ctf-ui.js';
 import { stockHud } from './resources.js';
 import { EffectsBus, EquipmentCues } from './effects.js';
 import { Reactions } from './reactions.js';
@@ -65,7 +67,7 @@ function ammoHud() {
       ammo.classList.toggle('empty', !left);
     }
   }
-  $('refill').hidden = !(practice || drill) || equipped === HAMMER;
+  $('refill').hidden = !!match || !(practice || drill) || equipped === HAMMER;
   const mag = equipped === LAUNCHER ? sim.launcher : sim.blaster;
   $('refill').disabled = mag[0] >= mag[1];
 }
@@ -76,6 +78,7 @@ $('refill').onclick = () => {
   $('refill').blur();
 };
 function equip(active) {
+  if(match && (!match.running || match.current.dead)) return;
   sync();
   if (active !== equipped) taps.delete('Fire');
   equipped = active;
@@ -216,6 +219,90 @@ function clear() {
   taps.clear();
   touchId = null;
 }
+// The CTF session owns six independent simulation instances. The existing
+// training reactor and its settings are restored on exit.
+let match=null, solo, loading=false;
+function selectActor(p) {
+  clear();
+  match.current=p;
+  sim=p.sim;
+  equipped=p.weapon;
+  old.set(p.s);
+  prev.set(sim.hammer);
+  earliestPress.fill(0);
+  cues.reset();
+  view.reset();
+  equipment.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===equipped)));
+  ammoHud();
+  stockHud(sim,()=>{});
+  guardHud(p.s);
+  ropeHud(p.s);
+  clock.reset(performance.now());
+  match.hud();
+}
+function leaveMatch() {
+  if(!match) return;
+  clear();
+  silence();
+  match=null;
+  sim=solo;
+  $('swing').parentElement.hidden=false;
+  $('flags').hidden=$('arena').hidden=true;
+  document.body.classList.remove('ctf');
+  $('gear').classList.remove('locked');
+  mode(false);
+  equipped=sim.hammer[0];
+  equip(equipped);
+  reset();
+  stockHud(sim,()=>{});
+}
+async function openMatch() {
+  if(loading) return;
+  loading=true;
+  enableAudio();
+  $('start').disabled=$('ctf').disabled=true;
+  try {
+    const next=await createMatch(data);
+    if(!match) solo=sim;
+    canvas.style.cursor='none';
+    $('swing').parentElement.hidden=true;
+    silence();
+    match=next;
+    playing=true;
+    paused=false;
+    document.body.classList.add('ctf');
+    $('home').hidden=true;
+    for(const id of ['flags','arena','hud','pauseButton']) $(id).hidden=false;
+    mouseX=innerWidth*.8;
+    mouseY=innerHeight*.5;
+    match.current=match.actors[0];
+    function speak(actor,category) {
+      if(muted||!voices||!banks) return;
+      const s=match.actors[actor]?.s, local=match.current.s;
+      const distance=s?Math.hypot(s[0]-local[0],s[1]-local[1]):0;
+      voices.play(actor,category,banks.volt,distance);
+    }
+    for(const p of match.actors) {
+      p.reactions=new Reactions((_,key)=>speak(p.id,key));
+      p.reactions.reset(p.sim);
+    }
+    setupMatchUI(match,{select:selectActor,leave:leaveMatch,again:openMatch,clear,
+      call(type,p) {
+        speak('announcer',type);
+        if(p && (type==='CAPTURE'||type==='RETURN')) {
+          p.reactions.local.react('reply','VICTORY','FLAG_'+type,p.s[28]*20,650,
+            (_,category)=>speak(p.id,category));
+        }
+      }});
+    selectActor(match.current);
+    document.activeElement?.blur();
+  } finally {
+    loading=false;
+    $('start').disabled=$('ctf').disabled=false;
+  }
+}
+$('ctf').onclick=openMatch;
+
 function reset() {
   clear();
   sim.engine.reset();
@@ -269,6 +356,7 @@ panel.oncancel = (e) => {
 $('closePanel').onclick = $('again').onclick = closePanel;
 $('back').onclick = () => {
   closePanel();
+  if(match) return leaveMatch();
   mode(false);
 };
 $('help').onclick = () => openPanel('Commandes');
@@ -355,6 +443,15 @@ function use(...codes) {
 }
 window.addEventListener('keydown', (e) => {
   if (panel.open) return;
+  if(match) {
+    if(e.code==='Tab' || (e.code==='Escape' && !$('scoreboard').hidden)) {
+      e.preventDefault();
+      if(!e.repeat) match.toggle();
+      return;
+    }
+    if(!$('scoreboard').hidden || !match.running) return;
+    if(['KeyR','Digit6','Digit3','Digit4','KeyT'].includes(e.code)) return;
+  }
   if (playing && !e.altKey && ['=', '+', '-', '0'].includes(e.key)) {
     e.preventDefault();
     setZoom(e.key === '0' ? 1 : zoom * (e.key === '-' ? 1 / 1.15 : 1.15));
@@ -465,7 +562,7 @@ function tick(time) {
   const shoot = equipped !== HAMMER && taps.has('Fire');
   const previousGuard = sim.defense[20];
   const oldKO = sim.supplies[2];
-  const died = engine.step(
+  const command = [
     move,
     +(use('Space', 'ArrowUp') || (!windingWithW && use('KeyW'))),
     +use('Hook', hookKey.value),
@@ -476,7 +573,27 @@ function tick(time) {
     reel,
     shoot ? Math.round(Math.cos(triggerAngle) * 10000) : 0,
     shoot ? Math.round(Math.sin(triggerAngle) * 10000) : 0,
-  );
+  ];
+  let died;
+  if(match) {
+    const commands=[];
+    commands[match.current.id]={keys:command,weapon:equipped};
+    const before=match.now;
+    match.tick(commands);
+    match.hud();
+    if(before===match.now) { taps.clear(); return; }
+    for(const p of match.actors) {
+      if(p.reactions.health===0 && p.sim.supplies[0]) p.reactions.reset(p.sim);
+      else if(!p.dead || p.dead===match.respawn) p.reactions.confirm(p.sim,!!p.s[30]);
+    }
+    if(oldKO && !sim.supplies[2]) {
+      old.set(s);
+      equipped=match.current.weapon;
+      equipment.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===equipped)));
+      view.reset();
+    }
+    ammoHud();
+  } else died=engine.step(...command);
   taps.clear();
   if (died) {
     reactions.reset(sim);
@@ -486,12 +603,12 @@ function tick(time) {
     old.set(s);
     prev.set(sim.hammer);
   }
-  reactions.confirm(sim, holdingGuard);
+  if(!match) reactions.confirm(sim, holdingGuard);
   const supplied = stockHud(sim, sound);
   if (died || supplied) ammoHud();
   if (sim.supplies[2] && sim.supplies[2] < oldKO) { guardHud(s); return; }
   const m = sim.hammer;
-  if (practice && m[7] === 0) $('flight').hidden = false;
+  if (!match && practice && m[7] === 0) $('flight').hidden = false;
   if (!$('flight').hidden && (prev[27] !== m[27] || m[7] === 0)) {
     $('flight').textContent = (m[10] ? 'Parade' : 'Projection') + ' · ' + m[27] + ' u';
   }
@@ -578,7 +695,7 @@ function frame(now) {
     angle = view.aim(mouseX, mouseY);
     $('sight').style.left = mouseX + 'px';
     $('sight').style.top = mouseY + 'px';
-    view.draw(old, sim.state, sim.shots, alpha, angle, sim.defense, sim.hammer, prev, sim.blaster, sim.launcher, sim.bubbles, sim.supplies, sim);
+    view.draw(old, sim.state, sim.shots, alpha, angle, sim.defense, sim.hammer, prev, sim.blaster, sim.launcher, sim.bubbles, sim.supplies, sim, match);
   }
   requestAnimationFrame(frame);
 }
@@ -592,8 +709,8 @@ Promise.all([initEngine(data), createView(canvas, data, reactions), prepareAudio
     setZoom(zoom, false);
     equip(HAMMER);
     reset();
-    view.draw(old, sim.state, sim.shots, 0, 0, sim.defense, sim.hammer, prev, sim.blaster, sim.launcher, sim.bubbles, sim.supplies, sim);
-    $('start').disabled = false;
+    view.draw(old, sim.state, sim.shots, 0, 0, sim.defense, sim.hammer, prev, sim.blaster, sim.launcher, sim.bubbles, sim.supplies, sim, match);
+    $('ctf').disabled = $('start').disabled = false;
     $('start').querySelector('span').textContent = 'Jouer';
     openedAt = performance.now();
     requestAnimationFrame(frame);

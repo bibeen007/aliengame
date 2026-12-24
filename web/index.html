@@ -33,14 +33,38 @@
 <div class="intro">
 <div class="tag"><span></span> ALIEN OUTPOST</div>
 <h1 aria-label="AlienGame"><span>Alien</span><em>Game</em></h1>
+<button id="ctf" disabled>⚑ &nbsp; Capture du drapeau &nbsp; · &nbsp; 3v3 local</button>
 <div class="mode">ENTRAÎNEMENT SOLO</div>
 <div class="row">
 <button class="primary" id="start" disabled><svg><use href="#play"/></svg><span>Chargement…</span></button>
 <button id="help"><svg><use href="#keys"/></svg>Commandes</button>
 </div>
 </div>
-<footer><span>PROTOTYPE WEB &nbsp; / &nbsp; 023</span><button id="credits">Crédits</button></footer>
+<footer><span>PROTOTYPE WEB &nbsp; / &nbsp; 024</span><button id="credits">Crédits</button></footer>
 </section>
+<canvas id="flags" hidden></canvas>
+<div id="arena" hidden>
+ <div id="matchHud">
+  <div class="side0">▲ <b id="score0">0</b><small id="status0"></small></div>
+  <strong id="timer">8:00</strong>
+  <div class="side1"><b id="score1">0</b> ◆<small id="status1"></small></div>
+ </div>
+ <button id="scoreKey"><span id="playerTag"></span></button>
+ <div id="notice" hidden></div>
+ <div id="carrying" hidden>⚑ Porteur · Attaque et bouclier indisponibles · Vitesse contrôlée −15 %</div>
+ <section id="scoreboard">
+  <div class="sheet">
+   <div class="tag"><span></span>CAPTURE DU DRAPEAU · 3v3 LOCAL</div>
+   <h2 id="boardTitle"></h2>
+   <p id="boardHelp">5 captures ou 8 minutes · Un joueur à la fois. Clique sur un nom pour prendre le contrôle.</p>
+   <div class="tableWrap"><table><thead><tr><th>Équipe</th><th>Élim.</th><th>Morts</th><th>Capt.</th><th>Retours</th><th>Dégâts</th><th>Bloqués</th><th>Porté</th></tr></thead><tbody id="scores"></tbody></table></div>
+   <div id="labTools"><label><input type="checkbox" id="lab"> Outils de placement local</label>
+    <span id="places" hidden><button id="redBase">Base rouge</button><button id="middle">Centre</button><button id="blueBase">Base bleue</button></span>
+   </div>
+   <div class="row"><button class="primary" id="beginMatch">Lancer</button><button class="primary" hidden id="againMatch">Rejouer</button><button id="leaveMatch">Menu principal</button></div>
+  </div>
+ </section>
+</div>
 <section id="hud" hidden>
 <div class="meter" title="Sauts disponibles"><b id="hp">100/100 HP</b><i id="jump1"></i><i id="jump2"></i></div>
 <span id="gain"></span><button id="centre" title="Centre ou départ (6)" aria-pressed="false"><kbd>6</kbd> Centre</button>
@@ -90,6 +114,8 @@
 <div><label for="rightKey">Droite · →</label><select id="rightKey"></select></div>
 <div><span>Saut et double saut</span><kbd>Espace</kbd></div>
 <div><label for="guardKey">Bouclier · maintenir</label><select id="guardKey"></select></div>
+<div><span>Tableau et joueur en CTF local</span><kbd>Tab</kbd></div>
+<p>Vole le drapeau adverse et ramène-le à ton drapeau en base. Le porteur garde son grappin, mais perd l’attaque et le bouclier. Au sol, un drapeau revient après 15 s ou dès qu’un défenseur le touche.</p>
 <div><span>Exercice de défense</span><kbd>T</kbd></div>
 <div><span>Zoom caméra</span><kbd>Molette ou + / −</kbd></div>
 <div><span>Zoom initial</span><kbd>0</kbd></div>
@@ -103,7 +129,7 @@
 <div><span>Changer de cible</span><kbd>3</kbd></div>
 <div><span>Munitions en entraînement</span><kbd>4</kbd></div>
 <p>Bubble Launcher · Vise une surface pour y coller une bulle. Elle éclate après 2 s ou immédiatement si elle percute un rival. Tire à tes pieds pour décoller sans perdre de PV. Trois bulles, un tir par seconde. Touche 4 en exercice pour remplir l’arme sélectionnée.</p>
-<p>Gum Blaster · Un clic par boulette, 20 PV par impact adverse. Relâche entre les tirs. Les 8 munitions se récupèrent uniquement sur demande en entraînement.</p>
+<p>Gum Blaster · Un clic par boulette, 20 PV par impact adverse. Relâche entre les tirs. Récupère des munitions au centre de la carte.</p>
 <p>Appuie sur 3 pour rejoindre la piste d’Outpost. Vise la cible à droite, puis frappe ou tire. R replace les deux personnages. Appuie à nouveau sur 3 pour essayer un allié, un bouclier de face, de dos, puis une riposte et enfin revenir au départ. En riposte, vise à droite et lève ton bouclier.</p>
 <div><span>Retour au départ</span><kbd>R</kbd></div>
 <div><span>Pause</span><kbd>Échap</kbd></div>
@@ -113,7 +139,7 @@
 </div>
 <div id="actions"><button class="primary" id="again"><svg><use href="#play"/></svg>Reprendre</button><button id="back">Accueil</button></div>
 <div id="notices" hidden>
-<p>AlienGame · Prototype solo 023. Bubblegum Punk · voix synthétique originale produite localement avec Piper (en_US-joe-medium, modèle CC0), prosodie et bruitages du projet, effets originaux créés avec Sound. Volt et les décors d’Alien Outpost sont des créations du projet avec assistance générative. Adaptation du moteur de Magnus Auvinen et des contributeurs de Teeworlds. Carte dérivée de ctf5. Ressources adaptées distribuées sous CC BY-SA 3.0. Rendu Three.js, polices Bangers et Barlow.</p>
+<p>AlienGame · Prototype local 024. Bubblegum Punk · voix synthétique originale produite localement avec Piper (en_US-joe-medium, modèle CC0), prosodie et bruitages du projet, effets originaux créés avec Sound. Volt et les décors d’Alien Outpost sont des créations du projet avec assistance générative. Adaptation du moteur de Magnus Auvinen et des contributeurs de Teeworlds. Carte dérivée de ctf5. Ressources adaptées distribuées sous CC BY-SA 3.0. Rendu Three.js, polices Bangers et Barlow.</p>
 <pre>__LICENSES__</pre>
 </div>
 </dialog>

@@ -225,26 +225,36 @@ export async function createView(canvas, data, reactions) {
   }
   const batch = (name, n, z, alpha) => new Batch(scene, textures[name], n, z, true, alpha);
   const terrain = bytes(data.map.collision);
-  const cable = batch('gum', 80, 200),
-    gun = batch('blaster', 8, 201);
-  const hands = createHands(batch);
-  const feet = batch('feet', 4, 203),
-    body = batch('volt', 288, 204);
-  const bolts = batch('blaster', 60, 206),
+  const cable = batch('gum', 480, 200),
+    gun = batch('blaster', 48, 201);
+  const hands = createHands((name,n,z)=>batch(name,3*n,z));
+  const feet = batch('feet', 12, 203),
+    body = batch('volt', 864, 204);
+  const bolts = batch('blaster', 144, 206),
     fx = batch('combat', 60, 199, 0.78);
   const dust = batch('particles', 40, 197, 0.48),
     sparks = batch('flux', 40, 198, 0.81);
   const shield = createShield(batch, terrain), secondShield = createShield(batch, terrain);
-  const hammer = batch('gum', 80, 201), splash = batch('gum', 12, 209);
+  const hammer = batch('gum', 480, 201), splash = batch('gum', 72, 209);
   const partner = new Float32Array(34), cover = new Float32Array(24);
   let cast = -100, release = -100, lastX = 0, lastY = 0, attached = false;
   const launcher = createLauncher(batch, terrain);
   const drawSupplies = createSupplies(batch);
   const active = [...launcher.batches, ...shield.batches, ...secondShield.batches, hammer, splash, cable, gun, hands.batch, feet, body, bolts, fx, dust, sparks];
+  const extra = new Map();
+  function rig(id) {
+    if(!extra.has(id)) {
+      const shield=createShield(batch,terrain), launcher=createLauncher(batch,terrain);
+      active.push(...shield.batches,...launcher.batches);
+      extra.set(id,{shield,launcher});
+    }
+    return extra.get(id);
+  }
   const marker = document.getElementById('marker');
   const motes = [], impacts = [];
   function reset() {
     motes.length = impacts.length = 0;
+    for(const r of extra.values()) { r.shield.reset(); r.launcher.reset(); }
     shield.reset();
     secondShield.reset();
     launcher.reset();
@@ -307,13 +317,10 @@ export async function createView(canvas, data, reactions) {
     if (st[7] & 16) add(sparks, st[4], st[5], 0, -1, 320, 0, 28, 8);
   }
 
-  function draw(old, st, shots, t, angle, defense, m, prev, blaster, load, bubbles, supplies, sim) {
+  function draw(old, st, shots, t, angle, defense, m, prev, blaster, load, bubbles, supplies, sim, match) {
     if (dpr !== devicePixelRatio) resize();
     const x = mix(old[0], st[0], t),
       y = mix(old[1], st[1], t);
-    const ax = Math.cos(angle),
-      ay = Math.sin(angle),
-      flip = ax < 0;
     camera.position.x = x;
     camera.position.y = y;
     for (const { px, py, b } of layers.values()) {
@@ -331,7 +338,7 @@ export async function createView(canvas, data, reactions) {
     const now = time * defense[7];
     drawSupplies(supplies, time);
     launcher.draw(time, t, load, bubbles);
-    launcher.trail(reactions.local, now, x, y, st[2], st[3]);
+    launcher.trail(match?.current.reactions.local ?? reactions.local, now, x, y, st[2], st[3]);
     if (m[1]) {
       const px = mix(prev[12], m[12], t), py = mix(prev[13], m[13], t);
       marker.style.transform = 'translate(-50%, -100%) translate(' +
@@ -378,113 +385,132 @@ export async function createView(canvas, data, reactions) {
       }
       secondShield.draw(cover, partner, px, py, t);
     }
-    if (m[7] < 13) splat(splash, m[8], m[9], Math.atan2(m[23], m[22]), m[7] + t);
-    let weapon, rope, swingAge = Infinity;
-    let facing = flip ? -1 : 1;
-    const retract = clamp((time - release) / 5);
-    // Never stretch the cosmetic release tail back through a platform.
-    if (st[6] > 0 || (retract < 1 && sim.engine.ropeClear(x,y,lastX,lastY))) {
-      // Query a copy of the simulation path at the interpolated player
-      // position. Only the last section receives the remaining slack.
-      const path = st[6] === 5 ? sim.ropePath(x,y) : null;
-      const n = path?.[0] || 0;
-      const hx = n ? path[2] : st[6] <= 0 ? mix(lastX, x, retract) : old[6] > 0 ? mix(old[4], st[4], t) : st[4],
-        hy = n ? path[3] : st[6] <= 0 ? mix(lastY, y, retract) : old[6] > 0 ? mix(old[5], st[5], t) : st[5];
-      const dir = Math.atan2(hy - (n>1 ? path[5] : y), hx - (n>1 ? path[4] : x));
-      const dx = Math.cos(dir), dy = Math.sin(dir);
-      const tension = mix(old[33], st[33], t);
-      const tipX = n ? path[2*n] : hx, tipY = n ? path[2*n+1] : hy;
-      if(n) {
-        lastX = tipX;
-        lastY = tipY;
+    if(match) {
+      for(const p of match.actors) {
+        if(p.sim===sim || !p.active) continue;
+        const u=mix(p.old[0],p.s[0],t),v=mix(p.old[1],p.s[1],t);
+        const r=rig(p.id);
+        r.launcher.draw(time,t,p.sim.launcher,p.sim.bubbles);
+        const visible=match.visible(p,u,v,x,y);
+        if(visible) r.launcher.trail(p.reactions.local,now,u,v,p.s[2],p.s[3]);
+        drawActor(u,v,p.angle,p.old,p.sim,r.shield,r.launcher,p.reactions.local,p.flag,false,visible);
       }
-      const slack = n ? Math.max(0, mix(old[32],st[32],t) - path[1] - Math.hypot(tipX-x,tipY-y)) : 0;
-      const strand = drawCable(cable, terrain, x, y, tipX, tipY, slack,
-        mix(old[2], st[2], t), mix(old[3], st[3], t), tension, sim.engine.ropeClear);
-      for(let i=2; i<2*n; i+=2) {
-        drawCable(cable,terrain,path[i],path[i+1],path[i+2],path[i+3],0,0,0,tension);
-        // A small gum bead covers the two strip ends on a sharp bend.
-        cable.quad(path[i+2],path[i+3],8,8,420,674,152,156,dir);
+      match.overlay(x,y,w,h,t);
+    }
+    drawActor(x,y,angle,old,sim,shield,launcher,match?.current.reactions.local??reactions.local,match?.current.flag,true,true);
+    function drawActor(x,y,angle,old,sim,shield,launcher,actor,carrying,local,visible) {
+      const {state:st,hammer:m,blaster,launcher:load,shots,defense,supplies}=sim;
+      const ax=Math.cos(angle),ay=Math.sin(angle),flip=ax<0;
+      if(visible) {
+        if (m[7] < 13) splat(splash, m[8], m[9], Math.atan2(m[23], m[22]), m[7] + t);
+        let weapon, rope, swingAge = Infinity;
+        let facing = flip ? -1 : 1;
+        const retract = !local ? 1 : clamp((time - release) / 5);
+        // Never stretch the cosmetic release tail back through a platform.
+        if (st[6] > 0 || (retract < 1 && sim.engine.ropeClear(x,y,lastX,lastY))) {
+          // Query a copy of the simulation path at the interpolated player
+          // position. Only the last section receives the remaining slack.
+          const path = st[6] === 5 ? sim.ropePath(x,y) : null;
+          const n = path?.[0] || 0;
+          const hx = n ? path[2] : st[6] <= 0 ? mix(lastX, x, retract) : old[6] > 0 ? mix(old[4], st[4], t) : st[4],
+            hy = n ? path[3] : st[6] <= 0 ? mix(lastY, y, retract) : old[6] > 0 ? mix(old[5], st[5], t) : st[5];
+          const dir = Math.atan2(hy - (n>1 ? path[5] : y), hx - (n>1 ? path[4] : x));
+          const dx = Math.cos(dir), dy = Math.sin(dir);
+          const tension = mix(old[33], st[33], t);
+          const tipX = n ? path[2*n] : hx, tipY = n ? path[2*n+1] : hy;
+          if(n && local) {
+            lastX = tipX;
+            lastY = tipY;
+          }
+          const slack = n ? Math.max(0, mix(old[32],st[32],t) - path[1] - Math.hypot(tipX-x,tipY-y)) : 0;
+          const strand = drawCable(cable, terrain, x, y, tipX, tipY, slack,
+            mix(old[2], st[2], t), mix(old[3], st[3], t), tension, sim.engine.ropeClear);
+          for(let i=2; i<2*n; i+=2) {
+            drawCable(cable,terrain,path[i],path[i+1],path[i+2],path[i+3],0,0,0,tension);
+            // A small gum bead covers the two strip ends on a sharp bend.
+            cable.quad(path[i+2],path[i+3],8,8,420,674,152,156,dir);
+          }
+          const spread = st[6] === 5 ? 1 + 0.27 * Math.sin((time - cast) * 1.5) * Math.exp(-(time - cast) / 10) : 0.55;
+          cable.quad(hx, hy, 17, 23 * spread, 0, 680, 256, 288, dir);
+          if (st[6] === 5) cable.quad(hx - dx * 7, hy - dy * 7, 8, 8, 420, 674, 152, 156, dir);
+          if (st[6] > 0) {
+            const hold = 24 + Math.max(0,-dy)*9 + Math.min(2,tension);
+            rope = strand || (n > 1 ? {x:tipX-x,y:tipY-y} : {x:dx*hold,y:dy*hold});
+          }
+        }
+        shield.draw(defense, st, x, y, t, m);
+        if (!supplies[0] || carrying) {
+          // During the KO both wrists hang loose. No floating held sprite.
+          weapon = null;
+        } else if (st[30]) {
+          weapon = [{x:29*ax,y:29*ay}];
+        } else if (m[0] === 2) {
+          weapon = cannon(launcher.barrel, x, y, angle, load, t);
+        } else if (m[0] === 1) {
+          const age = m[4] + t;
+          const impact = Math.atan2(m[6], m[5]);
+          const delta = Math.atan2(Math.sin(angle - impact), Math.cos(angle - impact));
+          const dir = angle - delta * clamp((17.5 - age) / 7.5);
+          swingAge = age;
+          facing = Math.cos(dir) < 0 ? -1 : 1;
+          weapon = mallet(hammer, x, y, dir, time, age, !m[11] && m[7] === m[4] - 7, m[21]);
+        } else {
+          weapon = drawBlaster(gun, x, y, angle, st[27] + t, blaster[5]);
+        }
+        // One support plane for both soles. The core rests 14 units above
+        // the last free pixel. Positive Y points down in this camera.
+        const support = y + 15;
+        const air = 1 - mix(old[9], st[9], t);
+        const speed = mix(old[2], st[2], t);
+        const walk = (1 - air) * clamp(Math.abs(speed) / 6);
+        const phase = (x / 100) * TAU;
+        const stride = walk * Math.sin(phase);
+        const lift = walk * Math.cos(phase);
+        const slide = mix(old[16], st[16], t);
+        const kick = mix(old[15], st[15], t);
+        // ag_volt.png, left 128px cell. Opaque bounds [19,109) x [48,96).
+        // Rotate the cropped shoe about its sole, independent of the face.
+        const scale = 22 / 128;
+        const halfHeight = 24 * scale;
+        for (let side = -1; side <= 1; side += 2) {
+          const swing = Math.max(0, side * lift);
+          const roll = side * (air * (0.28 + kick) + swing * 0.22);
+          const soleX = x + side * (8 + stride * 4 + air * 2) + slide;
+          const soleY = support - swing * 3 - air * 1.5;
+          feet.quad(
+            soleX + Math.sin(roll) * halfHeight,
+            soleY - Math.cos(roll) * halfHeight,
+            92 * scale,
+            50 * scale,
+            18,
+            47,
+            92,
+            50,
+            roll,
+            flip,
+          );
+        }
+        // Overlap only the cuffs. Keep the contact point stable on landing.
+        const pose = actor.sample(st, now);
+        posture(pose, facing, swingAge, ax, !supplies[0]);
+        const frame = portrait(
+          body,
+          pose,
+          x - ax * st[21] * 1.35,
+          support - halfHeight - ay * st[21] * 1.35 - Math.abs(lift),
+          ax,
+          ay,
+        );
+        hands.draw(x, y, frame, facing, weapon, rope, !supplies[0]);
       }
-      const spread = st[6] === 5 ? 1 + 0.27 * Math.sin((time - cast) * 1.5) * Math.exp(-(time - cast) / 10) : 0.55;
-      cable.quad(hx, hy, 17, 23 * spread, 0, 680, 256, 288, dir);
-      if (st[6] === 5) cable.quad(hx - dx * 7, hy - dy * 7, 8, 8, 420, 674, 152, 156, dir);
-      if (st[6] > 0) {
-        const hold = 24 + Math.max(0,-dy)*9 + Math.min(2,tension);
-        rope = strand || (n > 1 ? {x:tipX-x,y:tipY-y} : {x:dx*hold,y:dy*hold});
+      for (let i = 0; i < shots.length; i += 5) {
+        if (!shots[i + 4]) continue;
+        const sx = mix(shots[i], shots[i + 2], t),
+          sy = mix(shots[i + 1], shots[i + 3], t);
+        const dx = shots[i + 2] - shots[i], dy = shots[i + 3] - shots[i + 1];
+        if (shots[i + 4] === 1)
+          pellet(bolts, sx, sy, dx || dy ? Math.atan2(dy, dx) : angle, blaster[6], Math.hypot(dx, dy));
       }
-    }
-    shield.draw(defense, st, x, y, t, m);
-    if (!supplies[0]) {
-      // During the KO both wrists hang loose. No floating held sprite.
-      weapon = null;
-    } else if (st[30]) {
-      weapon = [{x:29*ax,y:29*ay}];
-    } else if (m[0] === 2) {
-      weapon = cannon(launcher.barrel, x, y, angle, load, t);
-    } else if (m[0] === 1) {
-      const age = m[4] + t;
-      const impact = Math.atan2(m[6], m[5]);
-      const delta = Math.atan2(Math.sin(angle - impact), Math.cos(angle - impact));
-      const dir = angle - delta * clamp((17.5 - age) / 7.5);
-      swingAge = age;
-      facing = Math.cos(dir) < 0 ? -1 : 1;
-      weapon = mallet(hammer, x, y, dir, time, age, !m[11] && m[7] === m[4] - 7, m[21]);
-    } else {
-      weapon = drawBlaster(gun, x, y, angle, st[27] + t, blaster[5]);
-    }
-    // One support plane for both soles. The core rests 14 units above
-    // the last free pixel. Positive Y points down in this camera.
-    const support = y + 15;
-    const air = 1 - mix(old[9], st[9], t);
-    const speed = mix(old[2], st[2], t);
-    const walk = (1 - air) * clamp(Math.abs(speed) / 6);
-    const phase = (x / 100) * TAU;
-    const stride = walk * Math.sin(phase);
-    const lift = walk * Math.cos(phase);
-    const slide = mix(old[16], st[16], t);
-    const kick = mix(old[15], st[15], t);
-    // ag_volt.png, left 128px cell. Opaque bounds [19,109) x [48,96).
-    // Rotate the cropped shoe about its sole, independent of the face.
-    const scale = 22 / 128;
-    const halfHeight = 24 * scale;
-    for (let side = -1; side <= 1; side += 2) {
-      const swing = Math.max(0, side * lift);
-      const roll = side * (air * (0.28 + kick) + swing * 0.22);
-      const soleX = x + side * (8 + stride * 4 + air * 2) + slide;
-      const soleY = support - swing * 3 - air * 1.5;
-      feet.quad(
-        soleX + Math.sin(roll) * halfHeight,
-        soleY - Math.cos(roll) * halfHeight,
-        92 * scale,
-        50 * scale,
-        18,
-        47,
-        92,
-        50,
-        roll,
-        flip,
-      );
-    }
-    // Overlap only the cuffs. Keep the contact point stable on landing.
-    const pose = reactions.local.sample(st, now);
-    posture(pose, facing, swingAge, ax, !supplies[0]);
-    const frame = portrait(
-      body,
-      pose,
-      x - ax * st[21] * 1.35,
-      support - halfHeight - ay * st[21] * 1.35 - Math.abs(lift),
-      ax,
-      ay,
-    );
-    hands.draw(x, y, frame, facing, weapon, rope, !supplies[0]);
-    for (let i = 0; i < shots.length; i += 5) {
-      if (!shots[i + 4]) continue;
-      const sx = mix(shots[i], shots[i + 2], t),
-        sy = mix(shots[i + 1], shots[i + 3], t);
-      const dx = shots[i + 2] - shots[i], dy = shots[i + 3] - shots[i + 1];
-      if (shots[i + 4] === 1)
-        pellet(bolts, sx, sy, dx || dy ? Math.atan2(dy, dx) : angle, blaster[6], Math.hypot(dx, dy));
     }
     for (const hit of impacts) burst(bolts, hit, time - hit.born);
     if (st[25]) fx.quad(x, y + 14, 68 - 28 * st[25], 11, 640, 384, 128, 128);

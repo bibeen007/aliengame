@@ -1,9 +1,9 @@
-# AlienGame Web 023 · Alien Outpost
+# AlienGame Web 024 · Alien Outpost
 
-Ce prototype solo vient de la branche 005C au commit `0dd925ef`.
+Ce prototype local vient de la branche 005C au commit `0dd925ef`.
 Ouvrir la page à la racine du site ou **AlienGame.html** dans un navigateur récent avec WebAssembly et WebGL 2.
-Cliquer sur **Jouer**. Le fichier autonome contient le moteur de mouvement, les
-textures, les polices, 30 prises vocales et 51 bruitages. Aucune requête réseau en jeu.
+Cliquer sur **Capture du drapeau · 3v3 local** pour le [CTF](CTF.md) ou sur **Jouer** pour l’entraînement. Le fichier autonome contient le moteur de mouvement, les
+textures, les polices, 42 prises vocales et 51 bruitages. Aucune requête réseau en jeu.
 
 ## Ravitaillement
 
@@ -78,8 +78,7 @@ accessible depuis le menu.
 
 Le client Web présente Volt en vert, la grille complète d’Alien Outpost,
 les quads et leur parallaxe, les deux calques de terrain et le grappin.
-Le Gum Blaster tire sur une cible locale de 100 PV, avec huit boulettes par réservoir. Un lanceur facultatif permet de tester les interceptions. Les ressources de santé et de munitions sont disponibles au centre. Aucun adversaire en réseau, drapeau actif ou compte.
-Les parties CTF et le multijoueur restent dans le client natif.
+Le Gum Blaster tire sur une cible locale de 100 PV, avec huit boulettes par réservoir. Un lanceur facultatif permet de tester les interceptions. Les ressources de santé et de munitions sont disponibles au centre. Le CTF simule deux équipes de trois sur cet appareil. Tab affiche les statistiques et permet de sélectionner un personnage. Aucun serveur Web ou adversaire réseau.
 
 `bridge.cpp` adapte les indices de la couche Game à IMap et utilise
 CLayers, CCollision, CCharacterCore et CVoltMotion directement. Les quatre
@@ -110,6 +109,7 @@ sh compile.sh
 python3 build.py
 sh test.sh
 python3 tests/browser.py
+python3 tests/ctf.py
 python3 tests/audio.py
 python3 tests/launcher.py
 ```

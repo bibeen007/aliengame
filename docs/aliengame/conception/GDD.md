@@ -1,6 +1,6 @@
 # Game Design Document — Alpha 0.1
 
-**Mission 009 · Bubble Launcher.** [Direction artistique](ART_DIRECTION.md). Le prototype Web 017 est un entraînement local. Le CTF multijoueur décrit ci-dessous reste la cible de conception. Le nom commercial du jeu reste ouvert.
+**Mission 011 · CTF 3v3 local.** [Direction artistique](ART_DIRECTION.md). Web 024 propose l’entraînement et une simulation à six personnages sur un poste. Le jeu en réseau reste à développer. Le nom commercial du jeu reste ouvert.
 ## 1. Vision
 Arena shooter 2D PC temps réel, clavier/souris, PvP 3v3. Univers extraterrestre original cartoon mature, compétitif et lisible. Mouvement rapide, momentum, maîtrise du grappin, stratégies collectives. L'objectif est un jeu facile à comprendre mais difficile à maîtriser. Référence technique : moteur libre Teeworlds (à auditer); identité, cartes et équipements propres au projet. Pas de nom définitif.
 
@@ -70,7 +70,7 @@ Nombre de soins (2 en première carte) et nombre de munitions à ajuster. Répar
 ## 7. CTF 3v3
 Mode traditionnel. Deux équipes de trois, un drapeau par base. Voler l'ennemi, ramener son drapeau alors que le sien est à la base. Drapeau lâché automatiquement à l'élimination; récupération alliée renvoie son drapeau à sa base; aucune passe volontaire pour l'alpha. Ne pas ajouter de drapeau lancé ou intercepté en vol.
 **Paramètres PROVISOIRES** : 8 min, victoire à 5 captures ou score supérieur à la fin, prolongation à capture décisive en cas d'égalité, respawn 4 s, retour du drapeau abandonné après 15 s. Symétrie des cartes sans changement de côté proposé. Après capture, seul le drapeau capturé retourne à sa base : conserver santé, munitions, positions et état des pickups. Réinitialiser toutes les ressources au début du match.
-Points ouverts : retour du drapeau hors zone jouable, déconnexion du porteur, gestion d'abandon/forfait, limite éventuelle de prolongation. Choisir la règle la plus simple pour la partie privée et la documenter.
+Le [mode Web local](../../../web/CTF.md) commence après 5 secondes. La prolongation est illimitée. Déconnexion et changement de camp font tomber le drapeau. Un emplacement invalide provoque le retour immédiat. Sur un drapeau tombé, le défenseur a priorité en cas de contact simultané. La prise annule la garde avec son délai normal. Le porteur conserve le double saut, la corde, les projections et le ravitaillement. Le contrôle de vitesse baisse de 15 % hors traction. Le résultat fige la partie jusqu’à la relance.
 
 ## 8. Cartes
 Grandes, hybrides, symétriques, non destructibles. Trois familles de routes reliées : haute (grappin et mobilité), centrale (ressources contestées), basse (contournement). Plusieurs entrées/sorties des bases et alternatives pour les porteurs. Protéger les zones d'apparition sans rendre la défense infranchissable.
