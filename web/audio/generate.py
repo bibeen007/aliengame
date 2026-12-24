@@ -84,6 +84,8 @@ def voices(args):
     reader = EspeakPhonemizer()
     with (HERE / "lines.tsv").open(encoding="utf8") as sheet:
         for row in csv.DictReader(sheet, delimiter="\t"):
+            if args.only_new and (ASSETS / "voices" / "volt" / row["category"] / (row["name"]+".wav")).exists():
+                continue
             phones = row['phonemes'] or sum(reader.phonemize('en-us', row['line']), [])
             ids = phonemes_to_ids(list(phones))
             length = float(row["length"]) * args.formants / (1.32 * args.speed)
@@ -104,8 +106,11 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=816)
     parser.add_argument("--fx-pitch", type=float, default=1)
     parser.add_argument("--variants", type=int, choices=range(1, 9), default=2)
+    parser.add_argument("--only-new", action="store_true", help="Generate missing voices only")
     args = parser.parse_args()
     if args.model:
         voices(args)
+    if args.only_new:
+        raise SystemExit(0)
     import effects
     effects.generate(ASSETS, RATE, master, args)

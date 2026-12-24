@@ -1,4 +1,4 @@
-# Volt · Production sonore Web 017
+# Volt · Production sonore Web 024
 
 ## Écoute
 
@@ -8,7 +8,7 @@ Dans **Commandes** ou **Pause**, régler **Voix des aliens** (75 % initialement)
 
 ## Banque livrée
 
-[lines.tsv](audio/lines.tsv) donne les répliques, le chemin de chaque prise et sa direction vocale. Les 30 WAV de `assets/voices/volt` couvrent les 24 demandes ainsi que quatre répliques de ravitaillement et deux réactions brèves à l'expiration de la garde. Les 48 WAV de `assets/effects` donnent deux variantes de chaque son ci-dessous. Les sept originaux dans `assets/` restent les sources du mixage. Le build inclut en outre les trois bruitages historiques de saut, double saut et refus du grappin.
+[lines.tsv](audio/lines.tsv) donne les répliques, le chemin de chaque prise et sa direction vocale. Les 30 premiers WAV de `assets/voices/volt` couvrent les 24 demandes ainsi que quatre répliques de ravitaillement et deux réactions brèves à l'expiration de la garde. Les 48 WAV de `assets/effects` donnent deux variantes de chaque son ci-dessous. Les sept originaux dans `assets/` restent les sources du mixage. Le build inclut en outre les trois bruitages historiques de saut, double saut et refus du grappin.
 
 | Équipement | Fichiers sans le suffixe de variante | Déclencheur |
 |---|---|---|
@@ -20,7 +20,7 @@ Dans **Commandes** ou **Pause**, régler **Voix des aliens** (75 % initialement)
 
 Le soin joue heal, les billes pellets et la capsule pod. Les banques HEALTH_PICKUP et AMMO_PICKUP contiennent chacune deux répliques de Volt. Les réactions positives restent secondaires et occasionnelles.
 
-Les effets alternent entre prises, avec variation de vitesse sur les impacts fréquents. La voix et le visage partent du même événement confirmé. Les dégâts ordinaires espacés de moins de 1 450 ms peuvent appeler la catégorie répétée. La limite vocale reste de 1 000 ms. À 0 PV, « I'm done! » a priorité. Si la cible rivale est toujours à terre 580 ms plus tard, le tireur peut répondre avec un rire et une des trois répliques de KO. Une remise à zéro annule la réponse. Aucun résultat de match ou frag n'est attribué.
+Les effets alternent entre prises, avec variation de vitesse sur les impacts fréquents. La voix et le visage partent du même événement confirmé. Les dégâts ordinaires espacés de moins de 1 450 ms peuvent appeler la catégorie répétée. La limite vocale reste de 1 000 ms. À 0 PV, « I'm done! » a priorité. Si la cible rivale est toujours à terre 580 ms plus tard, le tireur peut répondre avec un rire et une des trois répliques de KO. Une remise à zéro annule la réponse. En entraînement, aucun résultat de match ou frag n’est attribué.
 
 Le navigateur décode les fichiers avant d'activer Jouer. Il n'ouvre la sortie audio qu'après une interaction. Une prise corrompue est exclue sans rendre muettes les autres. Aucun modèle, service réseau ou outil Python n'est nécessaire au joueur. Voir aussi [les réactions](REACTIONS.md).
 
@@ -54,3 +54,7 @@ La synthèse anglaise est suivie d'une resynthèse synchrone à la hauteur avec 
 ## Vérifications
 
 Les tests comparent le comportement natif et WebAssembly. Le test audio suit les tampons décodés dans Chromium, mesure la sortie avec un analyseur Web Audio et vérifie les événements, les volumes indépendants et le retour du bouclier. La piste est solo. Les six simulations isolées du test de performance ne valident pas un mixage en partie réseau.
+
+## Annonces CTF
+
+Douze prises supplémentaires de la même voix synthétique originale couvrent le départ, le vol, la chute, la reprise, le retour, la capture, la dernière minute, la prolongation, la victoire et la défaite, ainsi que deux réactions individuelles. L’option `--only-new` avec `--model` complète les WAV manquants sans réécrire les prises validées. Les annonces utilisent le bus vocal et les mêmes limites de simultanéité. Une victoire ou une défaite peut interrompre une annonce en cours. Le bandeau visuel reste disponible si une phrase est écartée.

@@ -4,10 +4,12 @@ export const policy = {
   DAMAGE_LIGHT: [70, 1], DAMAGE_LOW: [75, 1], DAMAGE_CRITICAL: [80, 1],
   DAMAGE_REPEATED: [70, 1], BLAST: [70, 1], HAMMER_HIT: [60, 1], ALLY_BOOST: [50, 0.85],
   SHIELD_BLOCK: [25, 0.33], SHIELD_EXPIRED: [20, 0.6],
+  START:[92,1],STEAL:[90,1],DROP:[92,1],RECOVER:[91,1],RETURN:[91,1],
+  CAPTURE:[96,1],MINUTE:[55,1],OVERTIME:[99,1],
   KILL: [90, 0.7], DEATH: [100, 1],
   HEALTH_PICKUP: [15, 0.25], AMMO_PICKUP: [15, 0.25],
   FLAG_CAPTURE: [50, 0.7], FLAG_RETURN: [40, 0.5],
-  VICTORY: [80, 1], DEFEAT: [80, 1], TAUNT: [5, 0.2], LAUGH: [10, 0.3],
+  VICTORY: [101, 1], DEFEAT: [101, 1], TAUNT: [5, 0.2], LAUGH: [10, 0.3],
 };
 export const limits = { gapMs: 1000, simultaneous: 3, fullDistance: 128, silentDistance: 900, gain: 0.22 };
 export const volumeKey = 'aliengame.voices.v1';
@@ -44,7 +46,7 @@ export class VoiceBus {
     if (distance >= silentDistance || this.random() >= probability) return false;
     // A death can interrupt anything. Urgent damage may replace a quip,
     // but ordinary successive impacts must still respect the per-actor gap.
-    if (last && time - last.time < gapMs && category !== 'DEATH' &&
+    if (last && time - last.time < gapMs && category !== 'DEATH' && priority<=100 &&
         !(priority >= 70 && last.priority < 70)) return false;
 
     let replace = this.active.get(actor);
