@@ -20,7 +20,7 @@ Le moteur balaie le segment entre deux positions du personnage. La distance de p
 
 Aucun soin ni rechargement par le temps. À zéro HP, le personnage reste hors jeu 200 pas puis revient à 100 HP, 8 et 3 munitions. **R** ne recharge pas Volt. **4** reste un outil de test du chargeur sélectionné dans les exercices. La piste de tir recrée sa cible lors d’une remise à zéro manuelle. Le marteau reste sans dégâts.
 
-Le Web actuel tourne dans une seule instance locale. Le test de concurrence utilise deux corps dans une instance WebAssembly de test. Il ne valide ni transport réseau, ni arbitrage distant. Un futur serveur devra exécuter la même résolution et publier les échéances et inventaires confirmés. Le raccourci de placement est réservé à l’entraînement.
+L’entraînement tourne dans une seule instance locale. Le [CTF Web](CTF.md) partage les six réserves entre six instances locales. Le test de concurrence utilise deux corps dans une instance WebAssembly de test. Il ne valide ni transport réseau, ni arbitrage distant. Un futur serveur devra exécuter la même résolution et publier les échéances et inventaires confirmés. Le raccourci de placement est réservé à l’entraînement.
 
 ## Vérification
 

@@ -130,5 +130,23 @@ export async function scenarios(data) {
   at(m.actors[0],m.flags[0].home);m.tick();
   pass(m,rules.duration*rules.hz-2);
   check(m.winner===0&&m.phase==='FINISHED','timer win');
-  return 'OK: CTF 3v3, two full clocks, overtime, rules, combat, respawn and stats';
+  // Full match on unmodified Outpost. No placement commands, refill or clock edit.
+  // Cross the middle lane using only horizontal movement and the two jumps.
+  m=await game();
+  const volt=m.actors[0];
+  const hops=new Set([134,187,253,420,491,550,568,615,636,
+    794,858,922,1040,1179,1252,1381,1402,1450,1471]);
+  for(let lap=1;lap<=5;lap++) {
+    let step=0;
+    for(let i=0;i<1650 && m.score[0]<lap;i++) {
+      const dir=volt.flag?-1:1;
+      // Align to the exit of the base after changing direction.
+      if(!step && volt.s[0]>=38*32) step=10;
+      if(step) step++;
+      m.tick(cmd(0,1,[dir,+hops.has(step),0,dir,0]));
+    }
+    check(m.score[0]===lap&&!volt.stats.deaths,'full traversal '+lap);
+  }
+  check(m.winner===0&&volt.stats.captures===5&&m.phase==='FINISHED','unassisted win');
+  return 'OK: CTF 3v3, five base-to-base runs, two full clocks, overtime, rules, combat, respawn and stats';
 }
