@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="768" height="768" viewBox="0 0 768 768">
+<defs>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff8ac"/><stop offset=".22" stop-color="#ffd739"/><stop offset=".58" stop-color="#ff9433"/><stop offset=".60" stop-color="#ea5026"/><stop offset=".9" stop-color="#af234c"/><stop offset="1" stop-color="#ff7675"/></linearGradient>
+ <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#e6dbff"/><stop offset=".23" stop-color="#7660ac"/><stop offset=".48" stop-color="#453461"/><stop offset=".5" stop-color="#251535"/><stop offset=".94" stop-color="#492c76"/><stop offset="1" stop-color="#785390"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#ecffff"/><stop offset=".44" stop-color="#69ffe1"/><stop offset=".61" stop-color="#16baab"/><stop offset="1" stop-color="#306195"/></linearGradient>
+ <radialGradient id="pink" cx=".41" cy=".24" r=".77"><stop stop-color="#ffdbf9"/><stop offset=".34" stop-color="#ff79bb"/><stop offset=".7" stop-color="#ff3389"/><stop offset=".86" stop-color="#cc135e"/><stop offset="1" stop-color="#ff77c6"/></radialGradient>
+ <linearGradient id="jet"><stop stop-color="#ff4387" stop-opacity="0"/><stop offset=".92" stop-color="#ff6192"/><stop offset="1" stop-color="#ffe78f"/></linearGradient>
+ <g id="glob">
+  <path fill="url(#pink)" stroke="#321035" stroke-width="9" d="M14 99C12 44 55 12 97 13C151 12 181 54 179 105C177 154 144 182 94 180Q12 176 14 99Z"/>
+  <path fill="none" stroke="#fff8fa" stroke-width="12" d="M39 69Q44 48 69 39M86 33L92 32"/>
+  <path stroke="#ffaccb" stroke-width="6" d="M48 151Q63 165 82 165"/>
+ </g>
+ <g id="eye" stroke="#270f2c" stroke-width="7">
+  <ellipse fill="#fffde3" rx="29" ry="37"/><ellipse fill="#291332" rx="10" ry="15" cx="7" cy="3"/><circle cx="11" cy="-6" r="4" fill="#fff" stroke="none"/>
+ </g>
+ <g id="tooth"><path fill="#fff1b0" stroke="#1d1033" stroke-width="6" d="M0 0Q15 0 24 9L6 38Z"/></g>
+</defs>
+<g stroke="#170d25" stroke-linecap="round" stroke-linejoin="round" stroke-width="12">
+<!-- Pump, paw grip and ribbed compression piston -->
+<path fill="url(#steel)" d="M118 203L207 218L184 266L217 275L188 301L103 289L100 265Z"/>
+<path fill="url(#glass)" d="M110 227C-12 260 -20 66 108 111L123 142Q21 127 70 196L135 184Z"/>
+<path fill="url(#steel)" d="M53 128L84 81L188 105L251 64L364 80L386 233L282 259L103 234L68 201Z"/>
+<path fill="url(#glass)" d="M266 92H382V221H253Z"/>
+<path fill="url(#steel)" d="M292 74L324 72Q299 150 320 240L288 245Q265 149 292 74ZM351 79L381 81Q358 147 380 233L351 235Q327 140 351 79Z"/>
+<path fill="#fff3b6" stroke-width="6" d="M95 71L85 17L141 54L179 10L198 73Z"/>
+<path fill="url(#glass)" d="M62 137Q39 43 166 39Q282 30 270 140L249 185L79 169Z"/>
+<path fill="url(#pink)" stroke="#a71a60" stroke-width="5" d="M68 140Q70 92 111 106C130 48 191 71 194 102Q241 80 261 124L247 170L95 160Z"/>
+<path fill="none" stroke="white" stroke-width="12" d="M85 104Q90 78 130 66M147 62L156 61"/>
+<circle cx="216" cy="75" r="10" fill="#fff" stroke="none"/>
+<path fill="url(#gold)" d="M47 143L205 155L242 113L279 119L260 196L279 247L170 258L100 240L66 204Z"/>
+<path stroke="#271434" stroke-width="14" d="M87 173L112 209M132 179L147 197"/>
+<circle cx="212" cy="199" r="49" fill="url(#steel)"/>
+<path stroke="none" fill="#a1ff56" d="M197 175L223 170L211 193L239 188L202 231L209 207L185 209Z"/>
+<!-- Soft flared muzzle with a hungry mouth -->
+<path fill="url(#steel)" d="M414 95Q517 88 597 35L676 51L681 258L605 276Q513 228 416 217Q451 145 414 95Z"/>
+<path fill="url(#gold)" d="M444 74Q535 68 598 31L626 261L445 239Q414 165 444 74Z"/>
+<path fill="url(#steel)" d="M458 113L578 97L570 159L457 164Z"/>
+<path stroke="#b1ff60" stroke-width="11" d="M479 132L480 143M508 129L509 142M537 127L539 140"/>
+<path stroke="#fff0a0" d="M466 91L507 79M529 76L542 72"/>
+<path fill="url(#glass)" d="M584 38Q531 160 586 275L658 294L676 16Z"/>
+<path fill="url(#gold)" d="M626 20Q673 4 709 26Q775 135 706 282Q675 302 623 285Q558 146 626 20Z"/>
+<ellipse cx="683" cy="153" rx="68" ry="139" fill="url(#steel)"/>
+<ellipse cx="693" cy="156" rx="52" ry="109" fill="#250e31" stroke="#11051f" stroke-width="8"/>
+<path fill="url(#pink)" stroke-width="5" d="M645 144Q646 112 669 114Q710 101 718 165Q718 218 678 227Q649 218 645 144Z"/>
+<path stroke="#fff" stroke-width="9" d="M660 144Q662 131 674 131"/>
+<use xlink:href="#tooth" transform="translate(665 62) rotate(-14)"/>
+<use xlink:href="#tooth" transform="translate(701 51) rotate(17)"/>
+<use xlink:href="#tooth" transform="translate(713 251) rotate(169)"/>
+<path fill="url(#pink)" stroke-width="7" d="M650 210Q663 229 688 219C667 240 706 298 671 305C637 310 677 249 650 210Z"/>
+<path stroke="#fff2e1" d="M638 64L656 43M653 269L638 251"/>
+<!-- Four expressions, upright even on the ceiling. -->
+<g transform="translate(0 320)">
+ <use xlink:href="#glob"/>
+ <path fill="#fff7cd" stroke-width="8" d="M38 64L95 91L158 57Q160 119 112 110L94 96Q43 129 38 64Z"/>
+ <path stroke-width="15" d="M78 85L79 98M133 77L133 92"/>
+ <path stroke-width="8" fill="#491136" d="M70 129Q109 137 146 108Q129 169 70 129Z"/>
+ <path fill="#fff" stroke="none" d="M115 126L130 119L126 136Z"/>
+</g>
+<g transform="translate(192 320)">
+ <use xlink:href="#glob"/>
+ <use xlink:href="#eye" transform="translate(71 87) rotate(-12)"/>
+ <use xlink:href="#eye" transform="translate(130 83) rotate(15)"/>
+ <ellipse cx="101" cy="137" rx="9" ry="12" fill="#210d2b" stroke-width="6"/>
+</g>
+<g transform="translate(384 320)">
+ <use xlink:href="#glob"/>
+ <use xlink:href="#eye" transform="translate(62 90) rotate(13) scale(1 .85)"/>
+ <use xlink:href="#eye" transform="translate(123 89) rotate(-13) scale(1.08 .9)"/>
+ <path fill="none" stroke-width="10" d="M30 71L74 44M111 44L155 64"/>
+ <path stroke-width="7" fill="#fff" d="M62 140Q91 93 130 141L125 150L104 142L97 149L87 140L67 149Z"/>
+</g>
+<g transform="translate(576 320)">
+ <use xlink:href="#glob"/>
+ <use xlink:href="#eye" transform="translate(56 68) scale(1.35)"/>
+ <use xlink:href="#eye" transform="translate(136 67) scale(-1.35 1.35)"/>
+ <path fill="#330e25" stroke-width="7" d="M64 142Q87 88 127 130L137 154Q99 170 60 156Z"/>
+ <path stroke="#ff819b" stroke-width="10" d="M83 150Q92 135 110 149"/>
+</g>
+<!-- Burst, shock front, streak, bubble and pressure marks -->
+<g transform="translate(0 512)">
+ <path stroke="#a12067" stroke-width="6" fill="url(#pink)" d="M127 79C159 96 102 4 137 7S150 85 176 76S254 5 261 33S181 86 207 104S303 57 305 93S222 111 221 139S322 173 297 198S222 149 205 167S228 252 200 247S180 179 153 183S115 254 92 233S140 177 97 171S10 226 7 193S96 157 74 131S25 148 12 117S102 136 94 100S20 47 50 23S105 69 127 79Z"/>
+ <path fill="#fff59e" stroke="none" d="M129 115L92 68L144 104L177 63L170 111L258 97L196 135L224 166L165 149L133 194L135 152L74 155L115 131L53 101Z"/>
+ <path fill="#fff" stroke="none" d="M131 118L158 116L177 101L173 128L191 137L160 137L140 157L141 135L109 123Z"/>
+ <path stroke="#ffedff" stroke-width="8" d="M61 34L79 48M224 55L243 38M27 186L58 171M139 25L142 40"/>
+</g>
+<g transform="translate(320 512)" fill="none">
+ <circle cx="128" cy="128" r="116" stroke="#ff519d" stroke-width="12" stroke-opacity=".52"/>
+ <circle cx="128" cy="128" r="119" stroke="#ffefad" stroke-width="3" stroke-dasharray="74 16 21 12"/>
+</g>
+<path fill="url(#jet)" stroke="none" d="M577 520L750 534L760 549L592 563L680 545Z"/>
+<path fill="url(#pink)" stroke-width="5" d="M589 623Q666 548 670 605Q670 634 589 623Z"/>
+<path stroke="white" stroke-width="6" d="M635 602L650 597"/>
+<path fill="#fff471" stroke-width="7" d="M597 661L631 649L643 716L629 721ZM635 730L652 727L657 746L639 748Z"/>
+</g></svg>

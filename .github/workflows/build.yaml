@@ -1,6 +1,19 @@
 name: Build
 
-on: [push, pull_request]
+# Standalone browser releases have their own build and no desktop packages.
+on:
+  push:
+    paths-ignore:
+      - 'web/**'
+      - 'docs/aliengame/**'
+      - '.github/workflows/web.yml'
+      - '.github/workflows/build.yaml'
+  pull_request:
+    paths-ignore:
+      - 'web/**'
+      - 'docs/aliengame/**'
+      - '.github/workflows/web.yml'
+      - '.github/workflows/build.yaml'
 
 jobs:
   build-cmake:

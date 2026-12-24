@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AlienGame — Alien Outpost</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="guard" viewBox="0 0 24 24"><path d="M12 2 3 5v6q1 7 9 11 8-4 9-11V5Z"/><path d="m8 11 3 3 5-6"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M5 3Q5 1 7 2L22 11Q23 12 22 13L7 22Q5 23 5 21Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9H7L12 4V20L7 15H3Z"/><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></symbol>
+<symbol id="screen" viewBox="0 0 24 24"><path d="M3 9V4H9M15 4H21V9M3 15V20H9M15 20H21V15"/></symbol>
+<symbol id="keys" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.1M9.5 9h.1M14 9h.1M18.5 9h.1M5 12h.1M9.5 12h.1M14 12h.1M18.5 12h.1M8 15h8"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="5"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+</defs></svg>
+<main>
+<canvas id="world" aria-label="Alien Outpost, terrain d’entraînement de Volt"></canvas>
+<section id="home">
+<div class="sky"></div><div class="land"></div><div class="shade"></div>
+<div class="dots"></div>
+<div class="hero" aria-hidden="true">
+<div class="burst"></div>
+<div class="volt">
+<div class="boot rear"></div><div id="face"></div><div class="boot fore"></div>
+<div class="fist left"></div><div class="fist right"></div>
+</div>
+</div>
+<div class="rocks"></div>
+<div class="intro">
+<div class="tag"><span></span> ALIEN OUTPOST</div>
+<h1 aria-label="AlienGame"><span>Alien</span><em>Game</em></h1>
+<button id="ctf" disabled>⚑ &nbsp; Capture du drapeau &nbsp; · &nbsp; 3v3 local</button>
+<div class="mode">ENTRAÎNEMENT SOLO</div>
+<div class="row">
+<button class="primary" id="start" disabled><svg><use href="#play"/></svg><span>Chargement…</span></button>
+<button id="help"><svg><use href="#keys"/></svg>Commandes</button>
+</div>
+</div>
+<footer><span>PROTOTYPE WEB &nbsp; / &nbsp; 024</span><button id="credits">Crédits</button></footer>
+</section>
+<canvas id="flags" hidden></canvas>
+<div id="arena" hidden>
+ <div id="matchHud">
+  <div class="side0">▲ <b id="score0">0</b><small id="status0"></small></div>
+  <strong id="timer">8:00</strong>
+  <div class="side1"><b id="score1">0</b> ◆<small id="status1"></small></div>
+ </div>
+ <button id="scoreKey"><span id="playerTag"></span></button>
+ <div id="notice" hidden></div>
+ <div id="carrying" hidden>⚑ Porteur · Attaque et bouclier indisponibles · Vitesse contrôlée −15 %</div>
+ <section id="scoreboard">
+  <div class="sheet">
+   <div class="tag"><span></span>CAPTURE DU DRAPEAU · 3v3 LOCAL</div>
+   <h2 id="boardTitle"></h2>
+   <p id="boardHelp">5 captures ou 8 minutes · Un joueur à la fois. Clique sur un nom pour prendre le contrôle.</p>
+   <div class="tableWrap"><table><thead><tr><th>Équipe</th><th>Élim.</th><th>Morts</th><th>Capt.</th><th>Retours</th><th>Dégâts</th><th>Bloqués</th><th>Porté</th></tr></thead><tbody id="scores"></tbody></table></div>
+   <div id="labTools"><label><input type="checkbox" id="lab"> Outils de placement local</label>
+    <span id="places" hidden><button id="redBase">Base rouge</button><button id="middle">Centre</button><button id="blueBase">Base bleue</button></span>
+   </div>
+   <div class="row"><button class="primary" id="beginMatch">Lancer</button><button class="primary" hidden id="againMatch">Rejouer</button><button id="leaveMatch">Menu principal</button></div>
+  </div>
+ </section>
+</div>
+<section id="hud" hidden>
+<div class="meter" title="Sauts disponibles"><b id="hp">100/100 HP</b><i id="jump1"></i><i id="jump2"></i></div>
+<span id="gain"></span><button id="centre" title="Centre ou départ (6)" aria-pressed="false"><kbd>6</kbd> Centre</button>
+<button id="zoom" title="Zoom · cliquer pour revenir à 100 %" aria-label="Réinitialiser le zoom">100 %</button>
+<button id="practice" aria-pressed="false" title="Activer ou arrêter les attaques depuis la droite (T)"><svg><use href="#guard"/></svg><span>Exercice</span><kbd>T</kbd></button>
+<button id="target" title="Changer la cible ou quitter la piste de tir"><span>Cibles</span><kbd>3</kbd></button>
+<span hidden id="flight" title="Déplacement horizontal depuis le contact"></span>
+<span hidden id="marker"></span>
+<div id="gear">
+<button id="mallet" aria-pressed="true"><kbd>1</kbd> Bubble Hammer<i id="windup"></i></button>
+<button id="rifle" aria-pressed="false"><kbd>2</kbd> Gum Blaster <b id="ammo"></b></button>
+<button id="cannon" aria-pressed="false"><kbd>5</kbd> Bubble Launcher <b id="bombAmmo"></b><i id="pressure"></i></button>
+<button id="refill" hidden title="Munitions d’entraînement"><kbd>4</kbd> + Munitions</button>
+</div>
+<div id="guardStatus"><svg><use href="#guard"/></svg><span id="guardLabel"></span><b id="guardValue"></b><span class="guardTrack"><i id="guardFill"></i></span></div>
+<div id="ropeMeter" hidden><span id="reelKeys"></span><b id="ropeLength"></b>
+<button data-key="Wind" aria-label="Raccourcir la corde">↑</button><button data-key="PayOut" aria-label="Allonger la corde">↓</button></div>
+<div id="hint">3 pour choisir une cible · Clic droit maintenu pour le grappin</div>
+<div id="touch">
+<button data-key="Left" aria-label="Aller à gauche">◀</button>
+<button data-key="Right" aria-label="Aller à droite">▶</button>
+<button data-key="Shield" aria-label="Maintenir le bouclier"><svg><use href="#guard"/></svg></button>
+<button data-key="Space" aria-label="Sauter">↑</button>
+</div>
+<div id="sight"></div>
+</section>
+<nav>
+<button id="retry" hidden title="Retour au départ (R)" aria-label="Retour au départ"><svg><use href="#reset"/></svg></button>
+<button id="audio" aria-label="Son" title="Son (M)" aria-pressed="true"><svg><use href="#speaker"/></svg></button>
+<button id="fullscreen" title="Plein écran (F)" aria-label="Plein écran"><svg><use href="#screen"/></svg></button>
+<button id="pauseButton" hidden title="Pause (Échap)" aria-label="Pause"><svg><use href="#pause"/></svg></button>
+</nav>
+<div id="problem" hidden role="alert"></div>
+</main>
+<dialog id="panel">
+<button id="closePanel" aria-label="Fermer"><svg><use href="#close"/></svg></button>
+<h2 id="heading"></h2>
+<div id="controls">
+<div class="voiceSetting"><label for="voiceVolume">Voix des aliens</label>
+<input type="range" id="voiceVolume" min="0" max="100" step="5" value="75">
+<output for="voiceVolume" id="voiceLevel"></output></div>
+<div class="voiceSetting"><label for="fxVolume">Bruitages</label>
+<input type="range" id="fxVolume" min="0" max="100" step="5" value="85">
+<output for="fxVolume" id="fxLevel"></output></div>
+<p id="voiceNote" hidden>Certains sons sont indisponibles dans ce navigateur.</p>
+<div><label for="leftKey">Gauche · Q ou ←</label><select id="leftKey"></select></div>
+<div><label for="rightKey">Droite · →</label><select id="rightKey"></select></div>
+<div><span>Saut et double saut</span><kbd>Espace</kbd></div>
+<div><label for="guardKey">Bouclier · maintenir</label><select id="guardKey"></select></div>
+<div><span>Tableau et joueur en CTF local</span><kbd>Tab</kbd></div>
+<p>Vole le drapeau adverse et ramène-le à ton drapeau en base. Le porteur garde son grappin, mais perd l’attaque et le bouclier. Au sol, un drapeau revient après 15 s ou dès qu’un défenseur le touche.</p>
+<div><span>Exercice de défense</span><kbd>T</kbd></div>
+<div><span>Zoom caméra</span><kbd>Molette ou + / −</kbd></div>
+<div><span>Zoom initial</span><kbd>0</kbd></div>
+<div><span>Viser</span><kbd>Souris</kbd></div>
+<div><label for="swing">Grappin pendulaire</label><input id="swing" type="checkbox" checked></div>
+<div><label for="hookKey">Grappin · clic droit ou</label><select id="hookKey"></select></div>
+<div><label for="reelIn">Raccourcir la corde</label><select id="reelIn"></select></div>
+<div><label for="reelOut">Allonger la corde</label><select id="reelOut"></select></div>
+<div><span>Frapper ou tirer</span><kbd>Clic gauche</kbd></div>
+<div><span>Hammer / Blaster / Launcher</span><kbd>1 / 2 / 5</kbd></div>
+<div><span>Changer de cible</span><kbd>3</kbd></div>
+<div><span>Munitions en entraînement</span><kbd>4</kbd></div>
+<p>Bubble Launcher · Vise une surface pour y coller une bulle. Elle éclate après 2 s ou immédiatement si elle percute un rival. Tire à tes pieds pour décoller sans perdre de PV. Trois bulles, un tir par seconde. Touche 4 en exercice pour remplir l’arme sélectionnée.</p>
+<p>Gum Blaster · Un clic par boulette, 20 PV par impact adverse. Relâche entre les tirs. Récupère des munitions au centre de la carte.</p>
+<p>Appuie sur 3 pour rejoindre la piste d’Outpost. Vise la cible à droite, puis frappe ou tire. R replace les deux personnages. Appuie à nouveau sur 3 pour essayer un allié, un bouclier de face, de dos, puis une riposte et enfin revenir au départ. En riposte, vise à droite et lève ton bouclier.</p>
+<div><span>Retour au départ</span><kbd>R</kbd></div>
+<div><span>Pause</span><kbd>Échap</kbd></div>
+<p>Maintiens la touche du bouclier et vise les tirs. Durée maximale de 3 s, puis 10 s de recharge même après une activation brève. Relâche et appuie à nouveau une fois le bouclier prêt. En défense, tu peux sauter mais tu lâches le grappin et ranges ton arme. L’exercice alterne tirs et grappins près du départ.</p>
+<p>Accroche un rail et balance-toi autour des coins. La corde se déroule au retour. Raccourcis-la pour monter et relâche le grappin pour conserver ton élan. Hors accroche, W permet aussi de sauter. Les touches déjà utilisées sont grisées. Décoche « Grappin pendulaire » pour retrouver la traction classique. Les bandes orange le repoussent. Évite les crânes roses.</p>
+<p class="touchhelp">Sur écran tactile, maintiens le doigt sur le décor pour viser et tirer le grappin. Une fois accroché, utilise les boutons ↑ et ↓ du compteur de corde. Touche brièvement le décor pour frapper ou tirer. Maintiens le bouton bouclier et vise avec un autre doigt.</p>
+</div>
+<div id="actions"><button class="primary" id="again"><svg><use href="#play"/></svg>Reprendre</button><button id="back">Accueil</button></div>
+<div id="notices" hidden>
+<p>AlienGame · Prototype local 024. Bubblegum Punk · voix synthétique originale produite localement avec Piper (en_US-joe-medium, modèle CC0), prosodie et bruitages du projet, effets originaux créés avec Sound. Volt et les décors d’Alien Outpost sont des créations du projet avec assistance générative. Adaptation du moteur de Magnus Auvinen et des contributeurs de Teeworlds. Carte dérivée de ctf5. Ressources adaptées distribuées sous CC BY-SA 3.0. Rendu Three.js, polices Bangers et Barlow.</p>
+<pre>__LICENSES__</pre>
+</div>
+</dialog>
+<script id="assets" type="application/json">__ASSETS__</script>
+<script>__SCRIPT__</script>
+</body>
+</html>

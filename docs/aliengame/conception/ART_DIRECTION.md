@@ -1,6 +1,24 @@
-# AlienGame · Direction artistique 005C
+# AlienGame · Bubblegum Punk
 
-**Un jeu qui ne se prend pas au sérieux, mais dont les joueurs prennent la compétition très au sérieux.**
+**Un univers absurde. Un gameplay exigeant. Une compétition sérieuse.**
+
+Bubblegum Punk est la direction artistique de la mission 007. Le nom du jeu reste provisoire. La gomme donne sa cohérence à l’arsenal et prolonge le jeu d’acteur des extraterrestres. Elle colle, se tend, plisse, puis claque. Les contours en encre violette, les ombres framboise et les grandes virgules de lumière crème font lire le volume dès le dézoom. Garder les accents menthe et jaune acide pour les attaches et les éclats. Préserver les couleurs d’équipe et les visages.
+
+## Jeu d’acteur de Volt
+
+La première lecture vient du visage. Un coup reçu coupe le sourire, les paupières se resserrent et la mâchoire tombe. L’inquiétude s’installe à mi-santé. Au dernier quart, les pupilles cherchent une issue. La projection alliée lui arrache un rire, celle du rival une grimace de panique. Quand la garde tient, Volt relève un sourcil. Le corps accompagne l’expression sans perdre sa silhouette.
+
+La voix visée est légèrement aiguë, effrontée et spontanée. Réserver les cris longs aux grandes envolées. Laisser de la place au bruit de la gomme. Voir [les indications de jeu et la banque vocale](../../../web/AUDIO.md).
+
+## Une matière, cinq silhouettes
+
+- **Bubble Hammer** — énorme maillet de gomme cabossée sur un manche court. La masse tarde à suivre le poignet, s’étire, s’écrase puis rebondit. Quelques fils collants et une onde brève signalent le contact. Son grave et élastique « BOUÏÏÏNK ! » avec de petites variations de hauteur.
+- **Bubble Shield** — membrane gonflée translucide. Le bourrelet externe indique le vrai secteur frontal. Le pli interne se creuse au contact et oscille. Un « PLOÏNG ! » plus aigu distingue une interception.
+- **Gum Rope** — filament brillant aminci par la tension, terminé par un tampon adhésif. La pointe s’étale à l’accroche et revient au gant au relâchement. « FZWIIIIIP ! » bref et sec. La souplesse du dessin respecte la longueur simulée.
+- **Bubble Launcher** — gueule dentée, piston turquoise et réservoir rose. La bulle passe du sourire insolent à la surprise puis à la panique. Ses yeux gonflent pendant le couinement final. Les gouttes et l’onde du « KABLOPOP ! » suivent le souffle.
+- **Gum Blaster** — pompe violette à réservoir transparent, canon menthe évasé et ouverture étoilée. La gomme se comprime, le canon recule et la boulette rose laisse une traînée courte. « PLOP » au départ, « SPLATCH » sur Volt, « PLOC » sur une paroi, « PLOÏNG » sur une garde et aspiration à vide.
+
+L’anticipation se lit dans la matière et ne retarde jamais une commande. Les filaments disparaissent sans immobiliser la cible. Pas d’éclat plein écran, de sang ni de faux rayon de dégâts. Les sons courts laissent passer les informations de jeu. Conserver les asymétries insolentes de Volt et le décor d’Outpost.
 
 Cette direction remplace les consignes visuelles contradictoires de la V1.
 La [planche historique](references/skins_alien_direction_validee.jpg) documente
@@ -64,7 +82,7 @@ les limites des poses et les besoins de dessin sont dans le
   le visage, les yeux qui tournent et le petit fantôme dépité. En cas de cause
   inconnue, préférer le fantôme. Effacer le clip à la réapparition, sans
   attendre sa fin. Aucun sang, aucune gêne sur un autre joueur.
-- **Son.** Ressort au saut, KABONG au marteau, FZWIP au grappin, PLOK aux
+- **Son.** Ressort au saut, BOUÏÏÏNK au marteau, FZWIIIIIP au grappin, PLOK aux
   impacts, POP à la gomme, KABLOUUM à la grenade et POUF à la réapparition.
   Enregistrer des voix originales sans mots. Tester un seul gag audible à
   la fois, avec un délai local de deux secondes entre gags, réglable en essai.

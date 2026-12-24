@@ -1,4 +1,12 @@
 # Technical Design Document — V1
+## Web 024 · Simulation CTF locale
+
+Pour cette livraison, la cible est le navigateur. Les sections natives ci-dessous décrivent les fondations historiques et la cible réseau. Le [guide CTF](../../../web/CTF.md) précise les limites et le protocole de test.
+
+`Match.tick(commands)` dans `web/ctf.js` traite les entrées des six places à 50 Hz sans dépendance au DOM. WAITING → COUNTDOWN → PLAYING → OVERTIME si égalité → FINISHED. Chaque drapeau passe entre AT_BASE, CARRIED et DROPPED. Le match détient l’unique état des drapeaux, équipes, réserves communes, compteurs et résultats. Le rendu lit ces états.
+
+Les six instances de `bridge.cpp` partagent le même binaire. `ctf.h` et `ctf_api.h` adaptent les balayages, projections et règles du porteur. La simulation collecte les contacts sur les positions avant et après mouvement, applique les effets, puis traite les ressources, les objectifs et la fin du temps. Le serveur Web n’existe pas encore. Une future autorité distante devra posséder cette boucle et exclure les outils de placement du protocole.
+
 ## Fondations
 Approche recommandée : évaluer le code moteur C++ libre de https://github.com/teeworlds/teeworlds. Déterminer version/commit, licence du moteur, de chaque dépendance et des ressources; retenir uniquement les éléments dont les droits permettent la distribution prévue. Examiner CMake/Bam et les scripts existants avant de choisir le pipeline. Ne pas partir sur une réécriture Phaser/Godot/Unity ou sur un port web. Le projet doit avoir ses propres niveaux, assets et identité.
 Les cartes disponibles publiquement ne constituent pas une permission générale de redistribution : auditer les licences; utiliser les dépôts uniquement pour apprendre les formats et les principes. Conserver notices, attribution et provenance des dépendances. Aucune ressource originale d'un autre jeu n'est destinée à la version publique.

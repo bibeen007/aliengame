@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="pop" x2=".28" y2="1">
+  <stop stop-color="#fff0af"/><stop offset=".16" stop-color="#ff9cca"/><stop offset=".42" stop-color="#ff52a3"/><stop offset=".74" stop-color="#f11b76"/><stop offset="1" stop-color="#9a1a74"/>
+ </linearGradient>
+ <radialGradient id="berry" cx=".38" cy=".22" r=".82">
+  <stop stop-color="#ffafd6"/><stop offset=".48" stop-color="#ff509c"/><stop offset=".77" stop-color="#ec1a77"/><stop offset="1" stop-color="#841361"/>
+ </radialGradient>
+ <linearGradient id="skin">
+  <stop stop-color="#bd3188" stop-opacity=".08"/><stop offset=".32" stop-color="#f952c0" stop-opacity=".21"/>
+  <stop offset=".73" stop-color="#ff70bb" stop-opacity=".32"/><stop offset=".85" stop-color="#f92888" stop-opacity=".7"/>
+  <stop offset=".94" stop-color="#ff9ed9"/><stop offset="1" stop-color="#fff6db"/>
+ </linearGradient>
+ <linearGradient id="strand" x2="0" y2="1">
+  <stop stop-color="#350c36"/><stop offset=".1" stop-color="#ffaacd"/><stop offset=".22" stop-color="#fffde3"/><stop offset=".41" stop-color="#ff6faf"/><stop offset=".64" stop-color="#ff328b"/><stop offset=".86" stop-color="#b5196a"/><stop offset="1" stop-color="#410e4b"/>
+ </linearGradient>
+</defs>
+<!-- Taffy mallet, twin flared striking pads, bitten left seam and gum drips -->
+<g stroke="#240d30" stroke-width="9" stroke-linejoin="round">
+ <path fill="url(#pop)" d="M33 112Q5 112 13 71Q18 29 61 22Q84 5 124 17C171 13 216 26 233 46Q253 69 236 104Q233 111 223 116C220 140 195 136 205 173C209 196 222 196 232 211C255 231 246 279 223 282C209 309 154 292 145 300C118 318 97 291 76 297Q13 307 12 254C4 226 22 208 34 202Q53 189 46 174L38 145Q26 143 33 112Z"/>
+ <path fill="url(#berry)" d="M20 212C48 193 77 208 97 198Q112 192 128 199C165 210 194 185 226 206C246 221 248 263 230 274Q223 282 211 279Q186 301 142 292C121 309 105 289 83 294Q40 304 23 284C5 263 9 226 20 212Z"/>
+ <path fill="url(#berry)" d="M22 106C-1 94 17 36 54 27Q81 7 111 18C158 12 208 27 223 39C252 61 245 101 226 113Q215 119 199 115C180 138 175 93 145 101C114 111 121 143 99 137C81 132 101 108 71 109C54 108 55 137 39 128Q31 124 34 108Z"/>
+</g>
+<path fill="#831056" d="M49 136Q63 111 79 119C90 123 85 154 107 147Q133 142 135 119C167 96 178 146 206 125L199 149Q179 139 160 130Q136 157 128 154Q128 182 184 175L204 192Q151 206 119 189Q98 185 80 196L52 195Q74 161 49 136"/>
+<path fill="#ff71b0" d="M119 183C148 182 138 141 161 139Q181 139 187 156Q156 141 167 177Q153 171 119 183"/>
+<path fill="#fe4096" d="M22 92Q23 74 47 66Q33 90 60 94Q91 88 98 108Q105 124 111 101Q142 69 178 92Q229 114 232 64Q244 99 215 106Q193 104 193 115Q174 82 142 97Q119 101 113 124Q99 144 98 118Q97 95 63 105L44 117Q42 93 22 92"/>
+<path fill="#ffadd4" d="M23 73Q26 33 83 27Q139 17 188 35Q207 42 217 59Q191 44 175 53C147 57 134 26 106 49Q85 62 69 50Q43 44 23 73"/>
+<path fill="#ac125e" d="M20 251Q43 285 75 271Q111 266 130 277Q141 282 153 275Q183 282 210 257Q226 259 236 234Q238 269 210 272Q192 289 140 286Q127 297 101 287Q38 305 20 251"/>
+<path fill="#ff81be" d="M25 228Q35 202 84 211Q110 194 135 207Q172 211 193 205Q164 230 149 224Q127 219 120 239Q106 257 97 234Q94 217 74 231Q56 240 25 228"/>
+<path fill="#fffdde" d="M33 66C34 45 65 32 81 37Q93 41 81 48Q62 49 44 68Q32 79 33 66M96 34Q104 24 118 33Q120 40 104 42Q93 42 96 34M146 36Q201 33 215 63Q198 48 164 46Q137 46 146 36M27 235Q28 210 63 214Q76 220 59 226Q39 229 33 241Q26 245 27 235M94 213Q110 198 132 217Q121 211 109 222Q97 227 94 213M201 209Q221 208 227 225Q221 218 204 219Q193 217 201 209"/>
+<path fill="#fff3c3" d="M96 96Q106 96 104 119Q101 116 96 96M45 107Q47 95 57 99L46 113M200 86Q204 73 218 76Q216 87 200 86M44 243Q55 238 53 249Q44 255 44 243"/>
+<path fill="#f69adf" d="M37 280Q65 288 76 279L92 286Q49 292 37 280M158 281Q188 269 196 273Q178 286 158 281M215 104Q230 83 232 88Q230 104 215 104"/>
+<!-- Compressed stretchy grip, braid, acid collar and two studs -->
+<g stroke="#210f30" stroke-linejoin="round">
+ <path fill="#4e3375" stroke-width="8" d="M278 15L445 19L462 8L494 13L501 56L467 69L442 56L282 63Q265 41 278 15"/>
+ <path fill="#a36bc5" stroke-width="5" d="M284 18L322 22L297 59L280 58ZM333 21L361 19L336 57L309 57ZM373 21L402 21L379 55L348 56ZM410 21L441 22L424 55L389 55Z"/>
+ <path fill="#86eeeb" stroke-width="6" d="M278 10L296 13L290 64L274 65Q266 38 278 10"/>
+ <path fill="#e6ff49" stroke-width="6" d="M445 14L468 6L479 65L454 72Z"/>
+</g>
+<path fill="#fff5d7" d="M279 17L290 18L281 43L277 41ZM320 25L348 23L340 31L313 33ZM367 25L392 25L388 32L360 32ZM415 25L430 26L424 34L408 33ZM452 20L464 13L463 42Z"/>
+<!-- Inflated shield strip. Right edge maps to the arc, top and bottom to its endpoints. -->
+<path fill="url(#skin)" stroke="#480e4e" stroke-width="5" d="M467 91Q494 90 498 101L498 249Q496 262 465 262C346 257 279 212 279 177Q278 122 467 91"/>
+<path fill="#ff439d" opacity=".74" d="M476 94C391 111 348 139 352 162Q360 179 404 176Q345 195 404 224L474 258C227 213 252 133 476 94"/>
+<path fill="#ffa9cf" d="M474 93Q316 134 305 159Q310 124 474 93M364 207Q403 236 475 252C401 245 359 227 364 207"/>
+<path fill="#fff9d9" d="M484 101Q497 99 485 144Q478 152 467 147Q459 143 472 125ZM453 154Q475 150 470 159Q445 165 453 154M484 180L490 212Q476 242 470 207ZM406 111Q453 96 457 104L415 118Q381 124 406 111"/>
+<path fill="#ea8dff" opacity=".85" d="M420 186Q434 176 460 186Q434 197 420 186M355 144Q387 135 382 146Q356 152 355 144"/>
+<!-- Filament with matched ends -->
+<path fill="url(#strand)" stroke="#340d36" stroke-width="3" d="M269 283Q352 283 385 279T505 283V319Q430 319 400 316T269 319Z"/>
+<path fill="#fff6c7" d="M309 295Q337 284 383 289L370 294ZM400 288Q418 282 430 290Q409 295 400 288"/>
+<!-- Sticky contact patch, splash spikes, small bubbles and hand-inked ripple -->
+<g stroke="#320f39" stroke-linejoin="round" stroke-width="6" fill="url(#pop)">
+ <path d="M18 405C42 398 52 384 56 369Q61 339 78 362C86 383 96 339 109 367Q114 387 101 399Q121 416 101 430Q125 473 98 473Q89 448 72 463C52 472 64 437 48 434L15 430Q5 416 18 405"/>
+ <path d="M154 412C132 371 191 348 199 382C210 415 185 419 176 422Q158 437 145 464Q137 452 154 412Z"/>
+ <path d="M227 357Q265 336 272 366C285 402 238 413 224 391Q215 369 227 357"/>
+</g>
+<path fill="#ffffe5" d="M63 403Q65 374 80 385Q91 393 72 404Q62 412 63 403M84 422Q95 412 96 434ZM157 392Q154 373 178 373Q171 394 157 392M230 373Q233 354 253 360Q234 380 230 373"/>
+<path fill="#ffe974" stroke="#58133c" stroke-width="5" d="M234 432L251 445L270 427L265 450L282 464L258 465L247 486L242 463L217 459L238 451Z"/>
+<g fill="none" stroke-linecap="round">
+ <path stroke="#ed217f" stroke-width="10" d="M320 439Q303 385 354 361M384 351Q452 330 481 399M485 428Q472 489 382 492M352 482L331 469"/>
+ <path stroke="#ffe1ae" stroke-width="5" d="M322 434Q305 394 355 364M385 351Q457 336 478 398M483 428Q469 487 380 490"/>
+</g>
+</svg>

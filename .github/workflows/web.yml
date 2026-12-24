@@ -1,0 +1,50 @@
+name: AlienGame Web
+
+on:
+  push:
+    paths: ['web/**', 'src/game/**', 'datasrc/**', '.github/workflows/web.yml']
+  pull_request:
+    paths: ['web/**', 'src/game/**', 'datasrc/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install ziglang==0.13.0 playwright
+          echo "ZIG=$(python -c 'import ziglang, pathlib; print(pathlib.Path(ziglang.__file__).parent / "zig")')" >> "$GITHUB_ENV"
+          npm ci
+      - name: Build and compare native and WebAssembly simulations
+        run: |
+          sh compile.sh
+          python3 build.py
+          sh test.sh
+      - name: Exercise desktop and touch in Chrome
+        run: |
+          export BROWSER_BIN="$(command -v google-chrome)"
+          python3 tests/browser.py
+          python3 tests/wrapping.py
+          python3 tests/ctf.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AlienGame-Web
+          path: web/dist/index.html
+          if-no-files-found: error
